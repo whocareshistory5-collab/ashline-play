@@ -3,7 +3,7 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ashline">
 <meta name="theme-color" content="#100e1c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<script>window.ashWeb="2.9.6"</script>
+<script>window.ashWeb="2.9.7"</script>
 <title>Ashline — Neon Run</title>
 <style>
 *{box-sizing:border-box}body{margin:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;background:#100e1c;height:100dvh;overflow:hidden;display:grid;place-items:center;color:#fff1cd;font:16px/1.45 Consolas,monospace}
@@ -539,8 +539,8 @@ function shopFurniture(o){
 function checkpoint(){vigorAll();if(!viable(G))return;if(room){if(hosting()){netSave=structuredClone(G);try{localStorage.setItem(netKey,JSON.stringify(G))}catch{}}return}saveData=structuredClone(G);try{localStorage.setItem(saveKey,JSON.stringify(G))}catch{storage=false}}
 function creator(){seat=0;draft=crew();teamSize=1;mode='Road trip';go('create')}
 function newTrip(){
-G={seed:rand(999999),players:teamSize,crew:draft,van:newVan(),mode,level:1,route:0,car:newCar(),bag:[9,6,4,0,6,65],kills:0,finds:0,aid:0,guest:null,weapon:0,armor:0,gun:0,toys:1,log:[],echo:[],risk:0,phase:'fork',node:'reno',path:['reno'],used:[],story:0,ending:null,go:null,report:'The blast swallowed Reno. Radios across the border say the air is clear. Four ways out. Pick your road south.'};
-G.crew.forEach((p,i)=>{initStats(p,i);p.pack=[i===0?3:2,i<2?2:1,1,0,i<2?2:1,i?0:1]});unload();recount();openFork();rollFilm()}
+G={seed:rand(999999),players:teamSize,crew:draft,van:newVan(),mode,level:1,route:0,car:newCar(),bag:[9,8,4,0,6,65],kills:0,finds:0,aid:0,guest:null,weapon:0,armor:0,gun:0,toys:1,log:[],echo:[],risk:0,phase:'fork',node:'reno',path:['reno'],used:[],story:0,ending:null,go:null,report:'The blast swallowed Reno. Radios across the border say the air is clear. Four ways out. Pick your road south.'};
+G.crew.forEach((p,i)=>{initStats(p,i);p.pack=[i===0?3:2,2,1,0,i<2?2:1,i?0:1]});unload();recount();openFork();rollFilm()}
 function has(n){return G.crew.some(p=>p.role==n&&p.hp>0)}
 // Hunger: food fills it, medicine never does. Running low slows recovery and frays nerves.
 const MEAL=32,HUNGRY=30,legHunger=p=>p.flaw===4?28:20;
@@ -994,7 +994,7 @@ c.restore();if(worldOnly)return;
 r(0,0,640,36,ink);for(let i=0;i<4;i++){let x=9+i*75,p=G.crew[i];hero(p,x+6,26);{let alert=alerts(p),flip=alert.length&&clock*.8%2<1;txt(flip?alert[floor(clock*.4)%alert.length]+'!':p.name,x+17,4,flip?red:team[i],1,'left',1,47);}
  if(p.quit){r(x+16,14,50,15,p.dead?'#82223a':'#503547');txt(p.dead?'DIED':'LEFT',x+21,18,ivory);continue}
  meters(p,x+17,12,49,3);txt(human(i)?'P'+(i+1):'BOT',x+17,24,team[i]);txt(p.hp,x+65,24,statColor('HP',p),1,'right')}
-for(let i=0;i<6;i++){let x=317+i*46;icon(i,x,7);txt(G.bag[i],x+11,8,lc[i]);txt(lootNames[i],x,22,faint)}
+for(let i=0;i<6;i++){let x=317+i*46,j=barSlot();if(i===3)ammoIcon(j,x+3,15,.55);else icon(i,x,7);txt(i===3?roundsFor(j):G.bag[i],x+11,8,i===3&&!roundsFor(j)?red:lc[i]);txt(i===3?ammoType[j]:lootNames[i],x,22,faint)}
 button(600,5,32,24,'II',pause)
 drawStatus();if(!showMap){wheelStrip();bossStatus();if(opt.jobs)missionHUD();fieldHUD();pointerCue();returnArrow();rideHUD()}}
 function overlay(){
@@ -1433,7 +1433,7 @@ function drawStatus(){
  txt('STOP '+G.level+' / '+(loc?.label||nodeName()),7,332,loc?.swarm?red:ivory,1,'left',1,161);
  if(G.market)txt('TRADER STOP',174,332,gold);else if(G.roadside)txt(ride.fixed?'GET IN AND GO':'ROADSIDE REPAIR',174,332,ride.fixed?mint:gold);else txt('ITEMS '+taken+'/'+goal+'  AREAS '+districts()+'/'+ZONES+(onEnd()&&G.bossWin!==G.level?' + BOSS':'')+(onEnd()&&!power()?' + RELAY':''),174,332,okColor());
  if(G.market){if(!isGuest())button(500,328,136,15,'Back to camp',leaveMarket)}else{if(G.crew.some((p,i)=>!human(i)&&p.hp)){let s=(isGuest()?'Bots':(padMode?padName('orders'):keyName('KeyV')))+' / '+orders[G.order||0];if(!isGuest())button(435,328,94,15,s,commandCrew);else txt(s,437,332,mint)}txt(elapsed>=alarm?'SWARM!':'Swarm in '+Math.ceil(alarm-elapsed)+'s',632,332,red,1,'right')}
- txt('P'+(mySeat()+1)+' '+a[0]+' / '+a[1]+(isGun(p.w[p.eq])?' '+p.ammo[slot(p.w[p.eq])]:wearLimit[p.w[p.eq]]?' '+wear(p,p.w[p.eq]):''),7,347,gold);
+ txt('P'+(mySeat()+1)+' '+a[0]+' / '+a[1]+(isGun(p.w[p.eq])?' '+p.ammo[slot(p.w[p.eq])]:wearLimit[p.w[p.eq]]?' '+wear(p,p.w[p.eq]):''),7,347,isGun(p.w[p.eq])&&!p.ammo[slot(p.w[p.eq])]?red:gold,1,'left',1,isGun(p.w[p.eq])?178:196);if(isGun(p.w[p.eq]))ammoIcon(slot(p.w[p.eq]),195,355,.55);
  drawStats(p,208,347);
  let heading=(abs(p.y-vanSpot.y)>39?p.y>vanSpot.y?'N':'S':'')+(abs(p.x-vanSpot.x)>47?p.x>vanSpot.x?'W':'E':'');
  if(G.market){if(hasMouse&&opt.mouseAim&&inPlay()){let [x,y]=pointer;for(let j of [-7,3]){r(x+j,y,5,1,ivory);r(x,y+j,1,5,ivory)}}if(opt.map||showMap)mini();return}
@@ -1706,7 +1706,7 @@ function quickPanel(){
  let p=G.crew[kitSlot()];buttons=[];r(0,0,640,360,'#0f0d1a80');panel(68,78,504,202,mint);
  txt('On hand',84,92,ivory,2);button(498,88,60,22,'Close',()=>quick=false);
  p.w.forEach((w,i)=>{let x=83+(i%3)*161,y=122+floor(i/3)*65,h=zone(x,y,153,58,()=>useSlot(i));panel(x,y,153,58,h?ivory:p.eq===i?gold:edge);
- weaponIcon(w,x+76,y+17,1.5);mid(arms[w][0],x+76,y+31,p.eq===i?gold:ivory);mid(!isGun(w)?wearLimit[w]?wear(p,w)+' HITS':arms[w][1]+' / '+arms[w][3]+' STA':arms[w][1]+' '+p.ammo[slot(w)],x+76,y+44,faint)});
+ weaponIcon(w,x+76,y+17,1.5);mid(arms[w][0],x+76,y+31,p.eq===i?gold:ivory);mid(!isGun(w)?wearLimit[w]?wear(p,w)+' HITS':arms[w][1]+' / '+arms[w][3]+' STA':arms[w][1]+' '+p.ammo[slot(w)],x+76,y+44,isGun(w)&&!p.ammo[slot(w)]?red:faint);if(isGun(w))ammoIcon(slot(w),x+134,y+20,.8)});
  button(83,248,148,26,(padMode?padName('heal'):keyName('KeyF'))+'  Med kit / '+p.pack[2],()=>{quick=false;down.KeyF=true});
  button(235,248,202,26,(padMode?padName('lure'):keyName('KeyR'))+'  Frequency shock '+p.pack[5],()=>{quick=false;down.KeyR=true});button(441,248,117,26,'Call crew',()=>{quick=false;down.KeyC=true})
 }
@@ -1899,7 +1899,7 @@ function loadout(trunk=false){
  txt(isGun(w)?p.ammo[slot(w)]+' '+arms[w][1]:wearLimit[w]?wear(p,w)+' hits':arms[w][1],303,y+3,isGun(w)&&!p.ammo[slot(w)]?red:isGun(w)?blue:faint,1,'right')}
  let goodsHere=[['p',2],['p',5],...p.ammo.map((n,j)=>['a',j])];
  goodsHere.forEach(([k,j],i)=>{let x=32+(i%3)*93,y=211+floor(i/3)*15,n=k==='a'?p.ammo[j]:p.pack[j],sel=on(false,k,j),h=n>0&&zone(x,y,90,14,pick(false,k,j));
- box(x,y,90,14,sel?gold:h?ivory:k==='a'&&n?blue:ink,sel?'#443143':k==='a'?'#142849':dark);txt(k==='a'?ammoType[j]:j===2?'Med kits':'Shocks',x+5,y+4,n?k==='a'?blue:ivory:faint,1,'left',1,62);txt(n,x+84,y+4,n?mint:faint,1,'right')});
+ box(x,y,90,14,sel?gold:h?ivory:k==='a'&&n?blue:ink,sel?'#443143':k==='a'?'#142849':dark);if(k==='a')ammoIcon(j,x+10,y+11,.55);txt(k==='a'?ammoType[j]:j===2?'Med kits':'Shocks',x+(k==='a'?20:5),y+4,n?k==='a'?blue:ivory:faint,1,'left',1,k==='a'?50:62);txt(n,x+84,y+4,n?mint:faint,1,'right')});
  let cal=s?.k==='a'?s.j:s?.k==='w'?slot(s.w):undefined;
  // In the boot
  let cells=bootCells(),used=bootUsed(),many1=max(bootSize(),cells.length),cols=max(5,ceilTime(many1/5)),cw=floor(284/cols);panel(321,107,291,169,used>=bootSize()?red:gold);txt('Van trunk',329,113,gold);txt(used+' of '+bootSize()+' slots'+(used>=bootSize()?' / full':''),604,113,used>=bootSize()?red:mint,1,'right');
@@ -1908,7 +1908,7 @@ function loadout(trunk=false){
  let h=zone(x,y,cw-1,28,pick(true,a.k,a.j,a.w)),sel=on(true,a.k,a.j);box(x,y,cw-1,28,sel?gold:h?ivory:a.k==='a'?cal===a.j?mint:blue:edge,sel?'#443143':a.k==='a'?'#142849':dark);
  if(a.n>1&&a.k!=='a'){let m=String(a.n).length*6+8;r(x+cw-2-m,y+1,m,10,ink);txt('x'+a.n,x+cw-3,y+2,mint,1,'right')}
  if(a.k==='w'){weaponIcon(a.w,x+(a.n>1?cw*.36:cw/2-1),y+10,1,cw-(a.n>1?21:10));mid(arms[a.w][0],x+cw/2,y+19,sel?gold:ivory,1,cw-6)}
- else if(a.k==='a'){mid(ammoType[a.j],x+cw/2-1,y+5,blue,1,cw-6);mid(a.n,x+cw/2-1,y+16,sel?gold:ivory,1.2,cw-6)}
+ else if(a.k==='a'){ammoIcon(a.j,x+13,y+15,.65);mid(ammoType[a.j],x+cw/2-1,y+19,blue,1,cw-6);txt(a.n,x+cw-5,y+6,sel?gold:ivory,1.2,'right',1,cw-28)}
  else{if(a.j===2)icon(2,x+cw/2-5,y+4);else{box(x+cw/2-7,y+5,12,10,ink,edge);r(x+cw/2-5,y+7,5,4,mint);r(x+cw/2+1,y+12,2,2,gold)}mid((a.j===2?'Med kit':'Shock')+(a.n>1?'s':''),x+cw/2,y+19,sel?gold:ivory,1,cw-6)}}
  // What to do with it
  let y=280;
@@ -2308,7 +2308,7 @@ function hasRelay(){if(G?.roadside)return false;let n=node();return n.kind==='re
 function hotZone(){return !G?.roadside&&node().kind==='hazard'}
 function revealRange(){return 2+(G.scan||0)+floor(best(4)/4)+floor(best(11)/5)+(G.crew.some(p=>p.role===11&&p.hp>0)?1:0)}
 function scouted(n){return n.tier<=G.level+revealRange()||G.path.includes(n.id)}
-function fuelFor(l){return max(min(1,l.fuel),l.fuel+vehFuel(l)-(G.level%3===0&&(has(1)||best(1)>=6)?1:0)-(charm(7)?1:0))+(parcel(1)?1:0)}
+function fuelFor(l){return max(1,l.fuel+1+vehFuel(l)-(G.level%3===0&&(has(1)||best(1)>=6)?1:0)-(charm(7)?1:0))+(parcel(1)?1:0)}
 function danger(n){return n.kind==='haven'?0:min(5,1+floor((n.tier-1)/5)+(['hazard','alpha','end'].includes(n.kind)?1:0))}
 function openerText(){let n=node();if(n.id==='calexico'||n.opener==null)return BLURB[n.id]||'';return openers[n.opener]}
 function endingsFound(){try{return JSON.parse(localStorage.ashEndings||'[]')}catch{return []}}
@@ -2343,7 +2343,7 @@ function travel(){
 // Arrive at the next stop. s holds the trouble on the way, if there was any.
 function reachTown(say,s=null){
  let to=s?.to||G.go,l=node().links.find(l=>l.to===to);if(!l){G.go=G.stuck=null;return go('route')}
- let n=NODE[l.to],cost=fuelFor(l),saved=max(0,l.fuel+vehFuel(l)-cost),used=min(cost,G.bag[1]);
+ let n=NODE[l.to],cost=fuelFor(l),saved=max(0,l.fuel+1+vehFuel(l)-cost),used=min(cost,G.bag[1]);
  stock(1,-used);if(!(s&&car().dead))roadWear(l);
  G.stuck=null;G.go=null;G.node=n.id;G.path.push(n.id);G.level++;
  G.report=(s?'':G.report+' ')+'The road to '+n.name+' burned '+used+' fuel'+(saved?' ('+saved+' saved on the way)':'')+'.'+(say?' '+say:'');
@@ -3258,9 +3258,9 @@ function enter(route){
  for(let i=0;i<(4+floor(G.level/3))*size;i++){let q=freePoint(60+b(mapW-120),rig.y-30+b(90));if(dist(q,vanSpot)>190)spawn(q.x,q.y,randomMob())}
  if(bossTier()){let q=freePoint(bossSpot.x,bossSpot.y);spawn(q.x,q.y,[0,1,2,6][bossTier()-1],true);let e=mobs.at(-1);if(e?.boss)wakeBoss(e)}
  if(hasRelay()){let s=[...rooms].sort((a,z)=>Math.hypot(z.x+z.w/2-vanSpot.x,z.y+z.dep/2-vanSpot.y)-Math.hypot(a.x+a.w/2-vanSpot.x,a.y+a.dep/2-vanSpot.y))[b(3)];crates.push({...roomPoint(s,b),t:5,relay:true,used:false})}
- balanceAmmo(b);varyLoot(rng(G.seed+G.level*2203+id*71+route));fieldSetup(id);extraAmmo(rng(G.seed+G.level*1709+id*431+route));placeWrecks(rng(G.seed+G.level*911+route));placeGang(rng(G.seed*7+G.level*2741+route*17));go('raid');notify((hotZone()?'HOT ZONE / ':'')+v[0]+' / '+goal+' items in '+ZONES+' areas'+(G.missions.length?' / Missions: '+G.missions.map(m=>JOBS[m.k].n).join(', '):'')+' / '+(touchMode&&!padRaw.length?'Tap small':padMode?padName('map'):keyName('KeyM'))+' map',5)
+ balanceAmmo(b);varyLoot(rng(G.seed+G.level*2203+id*71+route));fieldSetup(id);extraAmmo(rng(G.seed+G.level*1709+id*431+route));supplyLoot(rng(G.seed+G.level*1373+id*37+route));placeWrecks(rng(G.seed+G.level*911+route));placeGang(rng(G.seed*7+G.level*2741+route*17));go('raid');notify((hotZone()?'HOT ZONE / ':'')+v[0]+' / '+goal+' items in '+ZONES+' areas'+(G.missions.length?' / Missions: '+G.missions.map(m=>JOBS[m.k].n).join(', '):'')+' / '+(touchMode&&!padRaw.length?'Tap small':padMode?padName('map'):keyName('KeyM'))+' map',5)
 }
-const ammoYield=j=>[9,5,7,2,9,6,12,6,5][j]+G.route;
+const ammoYield=j=>[11,7,8,2,11,8,15,8,6][j]+G.route;
 // Independent seed keeps map generation and quest locations unchanged.
 function extraAmmo(b){
  const boxes=shuffle(b,crates.filter(a=>a.t===3&&!a.used));
@@ -4978,7 +4978,7 @@ function phoneBench(){
 
 function phoneItem(x,y,w,h,a,sel,fn){
  let hot=zone(x,y,w,h,fn);box(x,y,w,h,sel?gold:hot?ivory:a.k==='a'?blue:edge,sel?'#443143':a.k==='a'?'#142849':dark);
- if(a.k==='w')weaponIcon(a.w,x+w/2-(a.n>1?12:0),y+16,1.3,w-34);else if(a.k==='a')T(a.n,x+w/2,y+9,sel?gold:ivory,1.75,'center');
+ if(a.k==='w')weaponIcon(a.w,x+w/2-(a.n>1?12:0),y+16,1.3,w-34);else if(a.k==='a'){ammoIcon(a.j,x+w/2-18,y+25,1);T(a.n,x+w/2+4,y+9,sel?gold:ivory,1.75,'left',w/2-8)}
  else if(a.j===2)icon(2,x+w/2-20,y+8,1.5);else sprite(boltRows,x+w/2-20,y+5,{k:ink,a:'#4a7bff',l:'#9fe9ff'},1.5);
  if(a.k!=='a'&&a.n>1||a.k==='p')T('x'+a.n,x+w-6,y+6,mint,1.5,'right');
  T((a.eq?'* ':'')+(a.k==='w'?arms[a.w][0]:a.k==='a'?ammoType[a.j]:a.j===2?'Med kit':'Shock'),x+w/2,y+h-15,sel?gold:a.k==='a'?blue:ivory,1.25,'center',w-8)
@@ -5431,7 +5431,7 @@ function breakRisk(l){
 }
 function roadWear(l){
  let k=G.mode==='Hard road'?1.3:1,n=NODE[l.to],s=veh();
- wearDown('eng',6.5*k*(s.eng||1));wearDown('tyre',(l.fuel>1?11:5)*k*(s.tyre||1));wearDown('batt',(REGIONS[n.region].wx==='snow'?9:5)*k)
+ wearDown('eng',8.5*k*(s.eng||1));wearDown('tyre',(l.fuel>1?14:7)*k*(s.tyre||1));wearDown('batt',(REGIONS[n.region].wx==='snow'?12:7)*k)
 }
 // Fixed by the run, the stop and the road, so reloading never changes the answer.
 function roadTrouble(l){
@@ -5447,8 +5447,8 @@ const patchCost=()=>hasUp('tools')?1:max(2,5-floor(best(1)/3)-(has(1)?1:0));
 function stuckOptions(s=G.stuck){
  let m=s.miss||0,p=walker();
  if(s.k==='dry')return [
-  {n:'Send '+p.name+' for fuel',good:'Costs no supplies',bad:p.name+' -'+12*m+' HP, -20 sleep, -20 fed. More foes next raid',why:p.hp<=12*m?'Nobody is fit to walk':''},
-  {n:'Flag down a driver',good:'They sell '+m+' fuel',bad:'-'+5*m+' scrap',why:G.bag[4]<5*m?'Need '+5*m+' scrap':''},
+  {n:'Send '+p.name+' for fuel',good:'Costs no supplies',bad:p.name+' -'+8*m+' HP, -20 sleep, -20 fed. More foes next raid',why:p.hp<=8*m?'Nobody is fit to walk':''},
+  {n:'Flag down a driver',good:'They sell '+m+' fuel',bad:'-'+4*m+' scrap',why:G.bag[4]<4*m?'Need '+4*m+' scrap':''},
   {n:'Trade a meal',good:'A family tows you in',bad:'-'+4*m+' food',why:G.bag[0]<4*m?'Need '+4*m+' food':''},
   {n:'Push it',good:'Costs no supplies',bad:'Everyone -'+13*m+' HP. -'+13*m+' spirit',risk:G.bag[5]<=13*m?'RUN ENDS':G.crew.some(q=>!q.quit&&q.hp>0&&q.hp<=13*m)?'SOMEONE WILL DIE':''}];
  let part=partName(s.part);
@@ -5466,8 +5466,8 @@ function chooseStuck(i){
  let s=G?.stuck;if(page!=='stuck'||isGuest()||!s)return;let o=stuckOptions(s)[i];if(!o)return;if(o.why)return notify(o.why);
  let m=s.miss||0,say='',v=car();
  if(s.k==='dry'){
-  if(i===0){let p=walker();p.hp-=12*m;p.sleep=max(0,p.sleep-20);p.fed=max(0,p.fed-20);G.risk=min(2,(G.risk||0)+1);say=p.name+' walked half the night for a can of fuel.'}
-  if(i===1){stock(4,-5*m);say='A passing driver sold us '+m+' fuel for '+5*m+' scrap.'}
+  if(i===0){let p=walker();p.hp-=8*m;p.sleep=max(0,p.sleep-20);p.fed=max(0,p.fed-20);G.risk=min(2,(G.risk||0)+1);say=p.name+' walked half the night for a can of fuel.'}
+  if(i===1){stock(4,-4*m);say='A passing driver sold us '+m+' fuel for '+4*m+' scrap.'}
   if(i===2){stock(0,-4*m);say='A family towed us in for '+4*m+' food.'}
   if(i===3){spirit(-13*m);say='Tank ran dry! Everyone pushed / -'+13*m+' HP.'+wornCrew({hp:13*m})}
  }else{
@@ -5532,7 +5532,7 @@ function stuckPage(){
 function vanAdvice(){
  let v=car(),low=PARTS.filter(a=>v[a[0]]<45).sort((a,b)=>v[a[0]]-v[b[0]])[0];if(G.offer)return 'A '+VEH[G.offer.kind].n.toLowerCase()+(G.offer.price?' is for sale':' is waiting')+'. See Train + repair, Van.';return low?'Van '+low[1].toLowerCase()+' is worn. Fix it in Train + repair.':''
 }
-const fixPrice=()=>max(1,4-+(best(1)>=4)-+(best(1)>=8)),fixGain=()=>has(1)?35:25;
+const fixPrice=()=>max(2,6-+(best(1)>=4)-+(best(1)>=8)),fixGain=()=>has(1)?35:25;
 // Engine, tyres and battery take real parts. Scrap only patches them up to a point. The body is scrap all the way.
 function fixPlan(k){
  let q=car()[PARTS[k][0]],price=fixPrice(),name=SPARES[k]?.[2],poor=G.bag[4]<price?'Need '+price+' scrap':'';
@@ -5717,7 +5717,7 @@ function addSpare(k,p){
  spares()[k]++;return '+1 '+SPARES[k][1]
 }
 // Rounds for a gun somebody nearby already carries, so they are never useless.
-function glovebox(p,m=1){let g=[p,...G.crew.filter(q=>q.hp>0&&!q.quit&&q!==p)].flatMap(q=>q.w).filter(isGun),j=g.length?slot(g[0]):0,n=ammoYield(j)*m;p.ammo[j]+=n;return '+'+n+' '+ammoType[j]}
+function glovebox(p,m=1){let g=[p,...G.crew.filter(q=>q.hp>0&&!q.quit&&q!==p)].flatMap(q=>q.w).filter(isGun),j=g.length?[...new Set(g.map(slot))].sort((a,b)=>roundsFor(a)/ammoYield(a)-roundsFor(b)/ammoYield(b))[0]:0,n=ammoYield(j)*m;return giveAmmo(p,j,n)}
 function openCurio(k,p){
  let live=G.crew.filter(q=>q.hp>0&&!q.quit);
  if(k===0){for(let q of live)delete q.wear[q.w[q.eq]]}
@@ -5751,7 +5751,7 @@ function varyLoot(b){
 const SMASH={fridge:[0,0,4],shelf:[0,4,4,10],pet:[0,4],tree:[0,4],computer:[4,3,4,9],tv:[4,3,4],scope:[4,3],arcade:[4,3,10],dish:[4,3],gear:[4,4,4,9,10],scrapbin:[4,4,9,10],rack:[3,4],drum:[1,4],pump:[1,4],bed:[2,4],seats:[4,4,10],sport:[4,10]};
 function smashDrop(o){
  let t=pick(SMASH[o.k]||[4,4,4,10]),room=/Ward|Theatre|Recovery/.test(o.roomLabel);if(room&&Math.random()<.5)t=2;
- if(t===3)return {t,ammo:o.k==='rack'?pick([0,1,2]):5};
+ if(t===3){let h=heldSlots();return {t,ammo:h.size?neediest(packs.map((_,j)=>roundsFor(j)),h,rand):o.k==='rack'?pick([0,1,2]):5}}
  if(t===9)return {t,ammo:o.k==='computer'?2:pick([1,1,2])};
  if(t===10)return {t,ammo:curioFor(o.roomLabel||'',rand)};
  return {t}
@@ -5767,7 +5767,7 @@ function wreckAt(p){let best=null,d=20;for(let w of ride.wrecks||[]){let n=wreck
 const stripTime=p=>2.1*(1-min(.4,rank(p,1)*.04))*(p.role===1?.75:1);
 function stripPull(w,p){
  let n=rand(100),k=n<18?1:n<33?2:n<41&&!w.eng?0:n<63?4:n<71?5:n<87?7:6;
- if(w.n===1&&!w.got&&k>2)k=pick([1,1,2]); // Every car gives at least one real part.
+ k=carPart(k,w.n===1&&!w.got&&k>2); // Every car gives at least one real part, unless the rack is full of them.
  w.n--;w.t=0;if(!w.found){w.found=1;taken++;G.finds++}
  let s;
  if(k<3){w.got++;if(!k)w.eng=1;s=addSpare(k,p)}
@@ -6402,6 +6402,79 @@ function shopScene(){
 }
 const goodMarket=g=>g.market==null||typeof g.market==='object'&&(g.market.sites==null||Array.isArray(g.market.sites)&&g.market.sites.length<5&&g.market.sites.every(n=>Number.isInteger(n)&&n>=0&&n<sites.length));
 </script>
+<script>/*part:supply*/
+'use strict';
+// SUPPLY: what lies around follows what the crew is short of, ammo goes to whoever can fire it, and every calibre has its own picture.
+const heldSlots=()=>{let m=new Map(),add=(w,n)=>{if(isGun(w))m.set(slot(w),(m.get(slot(w))||0)+n)};for(let p of G.crew)if(p.hp>0&&!p.quit)for(let w of p.w)add(w,1);for(let a of G.van.w)add(a.w,.4);return m};
+const roundsFor=j=>G.van.ammo[j]+G.crew.reduce((n,p)=>n+(p.quit?0:p.ammo[j]),0);
+// Who should get these rounds: the finder if they can fire them, else whoever nearby can and has least.
+function ammoTaker(p,j){
+ let can=q=>q.hp>0&&!q.quit&&q.w.some(w=>slot(w)===j);if(can(p)&&human(G.crew.indexOf(p)))return p;
+ return G.crew.filter(can).sort((a,b)=>a.ammo[j]-b.ammo[j]||human(G.crew.indexOf(b))-human(G.crew.indexOf(a)))[0]||p
+}
+function giveAmmo(p,j,n){let q=ammoTaker(p,j);q.ammo[j]+=n;return '+'+n+' '+ammoType[j]+(q===p?'':' to '+q.name)}
+// The calibre the crew is shortest of, by weight, so guns stay fed but not every box is the same.
+function neediest(have,held,b){
+ let list=[...held].map(([j,n])=>[j,Math.ceil(60*n/(.4+have[j]/(ammoYield(j)*max(1,n))))]),t=b(list.reduce((n,a)=>n+a[1],0));for(let [j,n] of list)if((t-=n)<0)return j;return list[0][0]
+}
+const LIMIT={0:n=>n<10?99:n<18?4:n<26?2:1,1:n=>n<7?99:n<11?3:n<16?1:0,2:n=>n<6?99:n<10?2:n<14?1:0,4:n=>n<140?99:n<200?2:1};
+function supplyLoot(b){
+ let held=heldSlots(),lying=[...new Set(crates.filter(a=>a.t===6&&isGun(a.w)).map(a=>slot(a.w)))],have=packs.map((_,j)=>roundsFor(j)),mine=held.size?held:new Map(lying.map(j=>[j,1]));
+ let loose=shuffle(b,crates.filter(a=>!a.used&&!a.relay&&!a.salvage&&!a.gunCache)),boxes=loose.filter(a=>a.t===3),want=new Set(errands().filter(e=>e.k==='bring').map(e=>e.w.k+(e.w.j??'')));
+ if(mine.size)for(let a of crates)if(a.t===3&&!a.used){ // One box in seven is for a gun you could still find here.
+  let odd=lying.filter(j=>!held.has(j));a.ammo=odd.length&&!b(7)?odd[b(odd.length)]:neediest(have,mine,b);have[a.ammo]+=ammoYield(a.ammo)}
+ // Too much of one thing already? Those piles become something else.
+ let extra=[],count={0:0,1:0,2:0,4:0},parts=[...spares()];
+ for(let a of loose){
+  if(LIMIT[a.t]){if(++count[a.t]>LIMIT[a.t](G.bag[a.t])&&!want.has({0:'food',1:'fuel',2:'kit'}[a.t]))extra.push(a)}
+  else if(a.t===9){if(parts[a.ammo]>=2){let k=parts.indexOf(min(...parts));if(parts[k]<2)a.ammo=k;else if(!want.has('part'+a.ammo)){extra.push(a);continue}}parts[a.ammo]++}
+ }
+ let spare=()=>extra.pop()||loose.find(a=>a.t===10)||loose.find(a=>a.t===4)||loose.find(a=>a.t===0&&G.bag[0]>9),box=(a,j)=>{a.t=3;a.ammo=j;have[j]+=ammoYield(j)};
+ // Plenty for every gun: keep four boxes, the rest turn into other finds.
+ if(held.size&&[...held].every(([j,n])=>roundsFor(j)>=4*ammoYield(j)*max(1,n)))extra.push(...boxes.splice(4));
+ // Never leave a gun with nothing to fire: at least one box for each empty calibre, three at most.
+ let made=0;if(held.size)for(let [j] of [...held].sort((a,z)=>z[1]-a[1]))if(held.get(j)>=1&&roundsFor(j)<ammoYield(j)&&made<3&&!crates.some(a=>a.t===3&&a.ammo===j)){let a=spare();if(!a){let rooms=spots.filter(s=>!s.hall),s=rooms[b(rooms.length)];a={...roomPoint(s,b),block:s.block,used:false,rare:false,w:0};crates.push(a)}box(a,j);made++}
+ for(let n=crates.filter(a=>a.t===1).length+fittings.filter(f=>f.k==='pump'&&f.fuel>0).length,need=G.bag[1]<4?4:G.bag[1]<8?3:0;n<need;n++){let a=spare();if(!a)break;a.t=1}
+ for(let a of extra){
+  let pickFrom=[10,10,...(held.size&&boxes.length<5?[3,3]:[]),...(G.bag[2]<5?[2,2]:[]),...(G.bag[0]<8?[0]:[]),...(G.bag[1]<5?[1]:[]),...(G.bag[4]<60?[4]:[])],t=pickFrom[b(pickFrom.length)];
+  if(t===3){box(a,neediest(have,held,b));boxes.push(a)}else{a.t=t;if(t===10)a.ammo=curioFor(spots[a.block]?.label||'',b)}
+ }
+ // Most pumps were drained long ago when the crew already has plenty.
+ let full=G.bag[1]>=12?1:G.bag[1]>=7?2:3,k=0;for(let f of shuffle(b,fittings.filter(f=>f.k==='pump'&&f.fuel>0)))f.fuel=k++<full?G.bag[1]>=12?1:2:0
+}
+// Stripped cars and smashed racks follow the same idea.
+function carPart(k,last){
+ let s=spares(),low=[1,2,0].sort((a,b)=>s[a]-s[b])[0];
+ if(last)return s[low]<4?low:4;if(k<3&&s[k]>=2)return s[low]<2?low:4;if(k===5&&G.bag[1]>=14)return 7;return k
+}
+
+// ---------- ammo pictures ----------
+// Drawn around 0,0 with the feet at y 1, about 20 wide.
+const AMMOCOL=['#ffcc59','#ff5b5b','#8fd08a','#ff9a4a','#ff9bd0','#5fe3ea','#c3cede','#e08a4a','#b693de'];
+const AMMOART=[
+ ()=>{box(-9,-6,18,8,ink,'#8a6a2c');r(-8,-5,16,2,'#c79a45');for(let u of [-7,-3,1,5]){box(u-1,-12,4,8,ink,gold);r(u,-13,2,3,'#c47849')}},
+ ()=>{for(let [x,y] of [[-10,-13],[-3,-13],[4,-13]]){box(x,y,7,14,ink,'#d8394a');r(x+1,y+1,2,8,'#ff8a8a');r(x+1,y+9,5,4,gold);r(x+1,y+12,5,1,'#a4702c')}},
+ ()=>{for(let x of [-9,-3,3]){box(x,-10,6,11,ink,gold);r(x+1,-9,1,9,ivory);poly([[x,-10],[x+3,-19],[x+6,-10]],ink);poly([[x+1,-10],[x+3,-17],[x+5,-10]],'#6fae74')}},
+ ()=>{box(-9,-9,14,8,ink,'#6d7a52',2);r(-8,-8,12,2,'#a8b884');poly([[4,-10],[13,-5],[4,0]],ink);poly([[5,-8],[11,-5],[5,-2]],red);poly([[-9,-9],[-13,-13],[-13,3],[-9,-1]],ink);r(-12,-10,3,10,gold);r(-4,-9,3,8,gold)},
+ ()=>{box(-6,-14,12,15,ink,'#ff7ab8',2);r(-5,-12,3,11,'#ffc4e2');box(-3,-18,6,5,ink,'#c3cede');for(let [x,y,q] of [[8,-4,4],[11,-10,3],[-9,-3,3]]){oval(x,y,q+1,q+1,ink);oval(x,y,q,q,'#ffe3f2')}},
+ ()=>{box(-9,-13,18,14,ink,'#24476a',2);for(let u of [-7,-1,5]){r(u,-11,3,10,'#5fe3ea');r(u,-11,1,10,'#d5fbff')}box(-6,-17,4,4,ink,gold);box(2,-17,4,4,ink,gold)},
+ ()=>{box(-10,-7,20,4,ink,'#a4702c');for(let u=-9;u<9;u+=4){r(u-1,-14,4,15,ink);r(u,-13,2,13,'#c3cede');r(u-1,-14,4,2,ivory)}},
+ ()=>{oval(0,-7,10,10,ink);oval(0,-7,9,9,'#59678c');for(let i=0;i<6;i++){let a=i*1.047,x=round(cos(a)*5.5),y=round(sin(a)*5.5)-7;oval(x,y,3,3,ink);oval(x,y,2,2,'#f0a060');r(x,y-1,1,1,ivory)}oval(0,-7,1,1,ink)},
+ ()=>{for(let y of [-12,-6,0]){r(-10,y-1,18,4,ink);r(-9,y,16,2,'#b693de');poly([[6,y-4],[13,y+1],[6,y+5]],ink);poly([[7,y-2],[11,y+1],[7,y+3]],ivory);r(-11,y-3,4,8,ink);r(-10,y-2,2,6,gold)}}];
+function ammoPic(j){(AMMOART[j]||AMMOART[0])()}
+function ammoIcon(j,x,y,z=.6){c.save();c.translate(round(x),round(y));c.scale(z,z);ammoPic(j);c.restore()}
+const ammoUse=j=>{let me=G.crew[kitSlot()],has=q=>q.w.some(w=>slot(w)===j);return has(me)?2:G.crew.some(q=>q.hp>0&&!q.quit&&has(q))?1:0};
+// The pile on the ground: the picture, and a tick, a dot or a cross for you, a friend, or nobody.
+function ammoPile(j){
+ let n=ammoUse(j);oval(0,0,13,4,AMMOCOL[j]+'55');if(!n)c.globalAlpha*=.6;ammoPic(j)
+}
+function ammoMark(j,Y){
+ let n=ammoUse(j),col=[faint,gold,mint][n];oval(0,Y,6,5,ink);if(n===2){line(-3,Y,-1,Y+2,col,2);line(-1,Y+2,3,Y-3,col,2)}else if(n)oval(0,Y,2,2,col);else{line(-2,Y-2,2,Y+2,col);line(2,Y-2,-2,Y+2,col)}
+}
+function ammoText(a){let n=ammoUse(a.ammo),me=G.crew[kitSlot()],gun=(q=>q&&arms[q.w.find(w=>slot(w)===a.ammo)][0])(n===2?me:n?G.crew.find(q=>q.hp>0&&!q.quit&&q.w.some(w=>slot(w)===a.ammo)):null);return ammoType[a.ammo]+' x'+ammoYield(a.ammo)+(n===2?' / your '+gun:n?' / for a friend\'s '+gun:' / no gun for it')}
+// The top bar counts the rounds that fit the gun you carry.
+const barSlot=()=>{let p=G.crew[kitSlot()],w=isGun(p.w[p.eq])?p.w[p.eq]:p.w.find(isGun);return w==null?0:slot(w)};
+</script>
 <script>
 'use strict';
 const tilt=.82,goods=['Food','Fuel','Kit','9mm','Scrap','Freq shock','Gear','Charm','Skill manual','Van part','Find'],tints=['#8ddd6a','#ffc257','#ff5364','#68bdff','#c9bdd5','#de91fe','#db9264','#ff9bf0','#8df3ff','#ffb35c','#7fe6ff'];
@@ -6515,7 +6588,7 @@ function alternateMove(i){
 }
 function loot(p,a,swapped=false){
  if(oneOf(a))return lootUnique(p,a);
- let t=a.t,n=[2,1,1,1,2,0,0][t]+G.route+(hotZone()?1:0),s='+'+n+' '+goods[t];
+ let t=a.t,n=[2,2,1,1,2,0,0][t]+G.route+(hotZone()?1:0),s='+'+n+' '+goods[t];
  if(t===6){
  let w=a.w,extra=p.role===6?1:0;
  if(swapped){if(isGun(w))supply(p,w,packs[slot(w)]+extra);s=arms[w][0]}
@@ -6523,7 +6596,7 @@ function loot(p,a,swapped=false){
  else if(hasSpace(p,w)){addWeapon(p,w);if(isGun(w))supply(p,w,packs[slot(w)]+extra);s=arms[w][0]}
  else{drops.push({x:a.x,y:a.y,w,count:isGun(w)?packs[slot(w)]:0});s='Six full / share or drop'}
  if(a.rare){stock(4,3,p);stock(6,1,p);s+=' + shock'}
- }else if(t===3){let j=a.ammo,k=ammoYield(j);p.ammo[j]+=k;s='+'+k+' '+ammoType[j];if(a.gunCache){stock(4,3,p);stock(6,1,p);s+=' + shock'}}
+ }else if(t===3){let j=a.ammo;s=giveAmmo(p,j,ammoYield(j));if(a.gunCache){stock(4,3,p);stock(6,1,p);s+=' + shock'}}
  else if(t===5){stock(6,1,p);s='+1 shock'}else if(t>8)s=lootFind(p,a);else stock(t,n,p);
  p.scrapProgress=(p.scrapProgress||0)+rank(p,0)+(p.role===0?3:0);
  if(p.scrapProgress>=20){p.scrapProgress-=20;stock(4,1,p);s+=' +1 scrap'}
@@ -6540,7 +6613,7 @@ function stockShelf(a,s,v,b,bias){
  a.t=({sport:6,pet:b(2)?0:2,computer:4,gear:b(2)?6:4,pump:1,bed:2,rack:6,shelf:bias===2?2:0,tree:0,table:0,seats:0})[s.kind]??bias;
  if(a.t===6)a.w=s.kind==='sport'?pickSeed(b,[33,34,35,36,47]):s.kind==='gear'?pickSeed(b,[22,26,27,42]):venueGear(s.kind,v[2],false,b)
 }
-function what(a){return a.t===6?arms[a.w][0]:a.t===3?ammoType[a.ammo]+' x'+ammoYield(a.ammo):a.relay?'Power relay':isVanFind(a)?findName(a):goods[a.t]}
+function what(a){return a.t===6?arms[a.w][0]:a.t===3?ammoText(a):a.relay?'Power relay':isVanFind(a)?findName(a):goods[a.t]}
 function targetAt(p){
  if(G.market)return marketTarget(p);
  let t=primaryTarget(p);
@@ -6652,13 +6725,13 @@ function bagPanel(){
  for(let i=0;i<6;i++){let y=87+i*33,w=p.w[i];if(w==null){txt('Empty slot',87,y+10,edge);continue}
  button(39,y,258,31,'',()=>bagIndex=i,bagIndex===i?'main':'');
  weaponIcon(w,66,y+15,1,46);txt((p.eq===i?'* ':'')+arms[w][0],93,y+11,i===bagIndex?ink:ivory);
- txt(isGun(w)?ammoType[slot(w)]+' x'+p.ammo[slot(w)]:wearLimit[w]?wear(p,w)+' hits':arms[w][1],282,y+11,i===bagIndex?ink:faint,1,'right')}
+ txt(isGun(w)?ammoType[slot(w)]+' x'+p.ammo[slot(w)]:wearLimit[w]?wear(p,w)+' hits':arms[w][1],isGun(w)?264:282,y+11,i===bagIndex?ink:isGun(w)&&!p.ammo[slot(w)]?red:faint,1,'right');if(isGun(w))ammoIcon(slot(w),281,y+20,.8)}
  let w=p.w[bagIndex],a=arms[w];txt(a[0],318,85,gold,1.5);txt(a[1]+' / '+trait(w)+'. '+traitInfo[trait(w)],318,101,ivory,1,'left',1,282);weaponCard(p,w,318,114,285);
  txt(isGun(w)?ammoType[slot(w)]+'   Bag '+p.ammo[slot(w)]+' / Van '+G.van.ammo[slot(w)]+'   Give ammo separately':wearLimit[w]?'Condition '+wear(p,w)+'/'+wearLimit[w]+' / repair at camp':uniqueArms.includes(w)?'One of a kind / never wears out':rareArms.includes(w)?'Rare find':isGun(w)?'Rounds '+p.ammo[slot(w)]:'Unbreakable',318,132,mint,1,'left',1,282);
  button(316,146,90,25,'Equip',()=>act('equip'));button(410,146,91,25,'Sort',()=>act('sort'));button(505,146,93,25,'Drop',()=>act('drop'))
  }else{
  if(!list.includes(bagIndex))bagIndex=2;
- list.forEach((j,i)=>{let x=39+131*(i%2),y=87+floor(i/2)*28;button(x,y,129,26,(j<6?goods[j]:ammoType[j-6])+' x'+(j<6?p.pack[j]:p.ammo[j-6]),()=>bagIndex=j,bagIndex===j?'main':'')});
+ list.forEach((j,i)=>{let x=39+131*(i%2),y=87+floor(i/2)*28;button(x,y,129,26,(j<6?goods[j]:ammoType[j-6])+' x'+(j<6?p.pack[j]:p.ammo[j-6]),()=>bagIndex=j,bagIndex===j?'main':'');if(j>5)ammoIcon(j-6,x+15,y+17,.8)});
  txt(bagIndex<6?goods[bagIndex]:ammoType[bagIndex-6],318,95,gold,1.5);
  txt(['','','Heals '+(charm(6)?60:45)+' HP','','','Stuns every enemy in range for 7s'][bagIndex]||'Bag '+p.ammo[bagIndex-6]+' / Van '+G.van.ammo[bagIndex-6]+' / '+q.name+' '+q.ammo[bagIndex-6],318,118,ivory,1,'left',1,279);
  if(bagIndex>=6)txt('Fits  '+(p.w.filter(w=>slot(w)===bagIndex-6).map(w=>arms[w][0]).join(', ')||'No matching gun in bag'),318,143,blue,1,'left',1,280);
@@ -6683,7 +6756,7 @@ function bagPanel(){
 const combatSkills=[7,13,3,6,0],roadSkills=[8,5,2,1,4,11,9,10,12];
 const tips=['Extra scrap from loot','Save fuel every 3rd leg','Stronger camp kits','Melee damage','See farther ahead','More sleep per bunk','Harder to see and hear','Aim assist and spread','Better camp meals','Less irritation','Healthier recruits','Scout more towns','Cheaper repairs','Capacity and recovery'];
 function openBench(){desk=true;deskSeat=kitSlot();deskMode=0;buttons=[]}
-function repairCost(p,w){return max(1,Math.ceil((1-wear(p,w)/wearLimit[w])*10)-floor(best(12)/2))}
+function repairCost(p,w){return max(1,Math.ceil((1-wear(p,w)/wearLimit[w])*14)-floor(best(12)/2))}
 function benchAction(i,op,k){
  let p=G.crew[i];if(page!=='camp'||!p?.hp||!Number.isInteger(k)||k<0)return;
  if(op==='fix')fixPart(p,k);if(['up','swap','strip','paint'].includes(op))garage(p,op,k);
@@ -6760,7 +6833,7 @@ function pickupArt(a){
  if(a.sx){oval(x,y,12,6,ink);r(x-9,y+1,18,2,h);glow(x,y-4,17,13,h)}else oval(x,y+2,11,4,'#08122baa');
  c.save();c.translate(x,y);c.scale(1,1/tilt);
  if(t>8)vanFindArt(a);else if(t>6)uniqueArt(t);
- else if(t===6){weaponIcon(a.w,0,-4,.84);if(rareArms.includes(a.w)||uniqueArms.includes(a.w)){r(7,-14,1,6,gold);r(5,-12,5,1,gold)}}
+ else if(t===6){weaponIcon(a.w,0,-4,.84);if(isGun(a.w))ammoIcon(slot(a.w),12,4,.5);if(rareArms.includes(a.w)||uniqueArms.includes(a.w)){r(7,-14,1,6,gold);r(5,-12,5,1,gold)}}
  else if(t===0){
  if(x%2){box(-6,-11,12,12,ink,'#428d55');r(-5,-10,10,2,ivory);r(-5,-6,10,3,'#afdf50');r(-3,-5,3,2,'#f7743e');r(2,-9,2,8,'#92ce73');r(-5,-1,10,1,faint)}
  else{oval(-2,-4,7,5,ink);oval(-2,-4,6,4,'#efa45f');for(let u of [-6,-3,0])r(u,-7,1,3,ivory);r(5,-8,3,7,mint);r(6,-9,4,2,'#97d754')}
@@ -6769,12 +6842,12 @@ function pickupArt(a){
  }else if(t===2){
  box(-4,-12,8,4,ink,faint);box(-8,-10,16,11,ink,'#bf3746');r(-7,-9,14,2,red);r(-1,-8,3,8,ivory);r(-4,-5,9,2,ivory);r(-7,-4,1,3,tan)
  }else if(t===3){
- box(-8,-6,16,7,ink,'#415b9e');for(let u of [-6,-2,2]){box(u,-10,4,8,ink,gold);r(u+1,-11,2,3,tan);r(u+1,-7,1,3,ivory)}r(-7,-3,14,2,h)
+ ammoPile(a.ammo||0);c.globalAlpha=1
  }else if(t===4){
  for(let i of [-4,4]){oval(i,-4,5,5,ink);oval(i,-4,4,4,i<0?'#c47849':faint);r(i-1,-5,3,3,edge);r(i-1,-9,3,2,ivory)}line(-5,0,4,-9,'#dbc4af',2)
  }else if(t===5&&!a.relay){box(-6,-9,13,10,ink,'#47486d');r(-4,-7,7,2,mint);r(-4,-3,8,1,blue);line(3,-9,6,-17,ivory);r(5,-17,3,2,blue)}else if(t===5){box(-10,-18,20,20,ink,edge,2);box(-7,-15,14,9,ink,mint);r(-5,-13,4,3,ink);r(-6,-4,4,3,red);r(1,-4,5,3,gold)}
  let Y=-20+bob;
- if(a.relay||oneOf(a)){r(-1,Y-5,3,6,gold);r(-1,Y+2,3,2,gold)}
+ if(t===3)ammoMark(a.ammo||0,Y-5);else if(a.relay||oneOf(a)){r(-1,Y-5,3,6,gold);r(-1,Y+2,3,2,gold)}
  else{oval(0,Y,4,3,ink);r(-2,Y-1,5,2,h);r(-1,Y-2,3,4,h)}
 
  c.restore()
@@ -7014,7 +7087,7 @@ function glow(x,y,w,h,col){
 }
 let room=null,netSave=null,joining=null,errorLine='',loadingPeer;
 const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'};
-const netKey='ashline-crew-v8',hostPrefix='ashline-v24-',alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const netKey='ashline-crew-v8',hostPrefix='ashline-v25-',alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const hosting=()=>room?.host===true,isGuest=()=>room?.host===false,mySeat=()=>room?.me||0,human=i=>room?room.seats[i]:i<G.players;
 try{netSave=JSON.parse(localStorage.getItem(netKey)||localStorage.getItem('ashline-crew-v7'))}catch{}
 const el=id=>document.getElementById(id),dialogBox=el('popup'),modalOpen=()=>dialogBox.open;
@@ -7067,10 +7140,10 @@ async function ticket(pc,description){
  if(!pc.localDescription||pc.signalingState==='closed')throw Error('closed');
  let text=pc.localDescription.sdp;
  if(!text.includes('a=candidate:'))throw Error('No network route');
- return (description.type==='offer'?'ASH24-':'REPLY24-')+btoa(text)
+ return (description.type==='offer'?'ASH25-':'REPLY25-')+btoa(text)
 }
 function readTicket(str,type){
- let v=str.replace(/\s+/g,''),start=type==='offer'?'ASH24-':'REPLY24-';
+ let v=str.replace(/\s+/g,''),start=type==='offer'?'ASH25-':'REPLY25-';
  if(!v.startsWith(start)||v.length>32000)throw Error('Invalid invite');
  let sdp=atob(v.slice(start.length));
  if(!sdp.includes('m=application ')||/^m=(?!application )/m.test(sdp))throw Error('Not a game');
@@ -7121,9 +7194,9 @@ async function directInvite(){
  }catch{if(room===h&&pc.signalingState!=='closed'){cancel();notify('Invite failed. Check your connection.',4)}}
 }
 function directJoin(){
- directBox('Join direct','Paste the entire ASH24 invite from your host. Only accept invites from people you trust.',[['Make reply',async f=>{
+ directBox('Join direct','Paste the entire ASH25 invite from your host. Only accept invites from people you trust.',[['Make reply',async f=>{
  let offer;
- try{offer=readTicket(f.value,'offer')}catch{el('hint').textContent='Paste a complete ASH24 invite.';return}
+ try{offer=readTicket(f.value,'offer')}catch{el('hint').textContent='Paste a complete ASH25 invite.';return}
  let a=joining={peer:directPeer(),note:'Waiting for host...'};
  let pc=linkFor(a.peer),cancel=()=>endRoom();
  ask('Join direct','Making your reply...',[['Cancel',cancel]]);
