@@ -3,7 +3,7 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ashline">
 <meta name="theme-color" content="#100e1c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<script>window.ashWeb="2.8.2"</script>
+<script>window.ashWeb="2.9.0"</script>
 <title>Ashline — Neon Run</title>
 <style>
 *{box-sizing:border-box}body{margin:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;background:#100e1c;height:100dvh;overflow:hidden;display:grid;place-items:center;color:#fff1cd;font:16px/1.45 Consolas,monospace}
@@ -540,7 +540,7 @@ function shopFurniture(o){
 function checkpoint(){vigorAll();if(!viable(G))return;if(room){if(hosting()){netSave=structuredClone(G);try{localStorage.setItem(netKey,JSON.stringify(G))}catch{}}return}saveData=structuredClone(G);try{localStorage.setItem(saveKey,JSON.stringify(G))}catch{storage=false}}
 function creator(){seat=0;draft=crew();teamSize=1;mode='Road trip';go('create')}
 function newTrip(){
-G={seed:rand(999999),players:teamSize,crew:draft,van:newVan(),mode,level:1,route:0,bag:[9,6,4,0,6,65],kills:0,finds:0,aid:0,guest:null,weapon:0,armor:0,gun:0,toys:1,log:[],echo:[],risk:0,phase:'fork',node:'reno',path:['reno'],used:[],story:0,ending:null,go:null,report:'The blast swallowed Reno. Radios across the border say the air is clear. Four ways out. Pick your road south.'};
+G={seed:rand(999999),players:teamSize,crew:draft,van:newVan(),mode,level:1,route:0,car:newCar(),bag:[9,6,4,0,6,65],kills:0,finds:0,aid:0,guest:null,weapon:0,armor:0,gun:0,toys:1,log:[],echo:[],risk:0,phase:'fork',node:'reno',path:['reno'],used:[],story:0,ending:null,go:null,report:'The blast swallowed Reno. Radios across the border say the air is clear. Four ways out. Pick your road south.'};
 G.crew.forEach((p,i)=>{initStats(p,i);p.pack=[i===0?3:2,i<2?2:1,1,0,i<2?2:1,i?0:1]});unload();recount();openFork();rollFilm()}
 function has(n){return G.crew.some(p=>p.role==n&&p.hp>0)}
 // Hunger: food fills it, medicine never does. Running low slows recovery and frays nerves.
@@ -579,7 +579,7 @@ function randomMob(){return rand(min(7,2+floor(G.level/3)))}
 function mark(p,m,col=ivory){fx.push({x:p.x,y:p.y-19,m,col,life:1})}
 function burst(p,col,count=7){for(let i=0;i<count;i++)dust.push({x:p.x,y:p.y-7,u:rand(75)-37,v:-rand(62),life:.25+Math.random()*.2,col})}
 function spirit(n){G.bag[5]=clamp(G.bag[5]+n,0,100)}
-function hurt(p,n,acid=false){if(p.inv>0||p.hp<=0)return;n=max(1,round((n-(charm(1)?2:0)-G.armor)*(acid&&p.perk==0?.5:1)*(G.mode=='Hard road'?1.35:1)));p.hp=max(0,p.hp-n);p.inv=.68;shake=.11;mark(p,'-'+n,red);burst(p,red);beep(112,.14,.05,'sawtooth',46);if(!p.hp){spirit(-5);upset(p,9)}}
+function hurt(p,n,acid=false){if(p.inv>0||p.hp<=0||p.aboard&&!vanOpen)return;n=max(1,round((n-(charm(1)?2:0)-G.armor)*(acid&&p.perk==0?.5:1)*(G.mode=='Hard road'?1.35:1)));p.hp=max(0,p.hp-n);p.inv=.68;shake=.11;mark(p,'-'+n,red);burst(p,red);beep(112,.14,.05,'sawtooth',46);if(!p.hp){spirit(-5);upset(p,9)}}
 function hit(e,d,p,k=5,w=-1){
  if(e.hp<=0||e.shell>0)return;
  if(e.t===0&&!e.boss&&e.opening>0&&!p?.dot)d*=1.35;if(!p?.dot&&(!e.flash||e.flash<=0||d>=40))fx.push({x:e.x,y:e.y-32,m:String(round(d)),col:d>=50?gold:ivory,life:.46});e.hp-=d;e.flash=.095;if(!p?.dot)roused(e,p);burst(e,colors[e.t],3);
@@ -786,12 +786,12 @@ if(!p.sprinting&&!p.restDelay&&p.sw<=0)p.energy=min(capacity(p),p.energy+dt*stam
  if(!human(i)&&abs(p.x-ox)>.1&&p.sw<=0)p.flip=p.x<ox;p.moving=dist(p,{x:ox,y:oy})>.1;if(p.sprinting&&Math.random()<dt*16)dust.push({x:p.x+rand(7)-3,y:p.y-1,u:rand(30)-15,v:-18-rand(16),life:.26,col:'#8a7e94'});
 if(!human(i)&&p!==lead)for(let q of live)if(q!=p&&dist(q,p)<16)step(p,(p.x-q.x||.1)*dt*4,(p.y-q.y||.1)*dt*4)
 }
-live=live.filter(p=>p.hp);if(!live.length)return fail("The spores took the last survivor.");fieldTick(live,dt);swarmSense(dt,live);missionTick(dt,live);let prey=live.concat(civilians());for(let e of [...mobs])if(e.hp>0)mobTick(e,prey,dt);mutantTick(prey,dt);
+live=live.filter(p=>p.hp);if(!live.length)return fail("The spores took the last survivor.");fieldTick(live,dt);swarmSense(dt,live);missionTick(dt,live);let prey=live.filter(p=>!p.aboard).concat(civilians());for(let e of [...mobs])if(e.hp>0)mobTick(e,prey,dt);mutantTick(prey,dt);
 for(let a of shots)moveShot(a,dt,prey);
 acidTick(prey,dt);
 for(let a of fx){a.life-=dt;a.y-=dt*19}
 for(let a of dust){a.life-=dt;a.x+=a.u*dt;a.y+=a.v*dt;a.v+=dt*193}
-mobs=mobs.filter(e=>e.hp>0);shots=shots.filter(p=>p.life>0);pools=pools.filter(p=>p.life>0);fx=fx.filter(p=>p.life>0);dust=dust.filter(p=>p.life>0)
+mobs=mobs.filter(e=>e.hp>0);shots=shots.filter(p=>p.life>0);pools=pools.filter(p=>p.life>0);fx=fx.filter(p=>p.life>0);dust=dust.filter(p=>p.life>0);rideTick(dt)
 }
 const stories=[
 // Each card uses the same effects for its preview and settlement.
@@ -936,7 +936,7 @@ button(27,306,83,30,'Back',()=>go('home'));button(120,306,130,30,'Randomise',()=
 function bag(y){
 for(let i=0;i<6;i++){let x=27+i*99;box(x,y,94,22,edge,ink);icon(i,x+6,y+7);txt(lootNames[i],x+20,y+8,faint);txt(G.bag[i],x+87,y+6,lc[i],1.5,'right',1,29)}}
 function stepTitle(a){bg(a,'STOP '+String(G.level).padStart(2,'0')+'  /  '+nodeName()+'  /  '+regionOf().n);bag(55)}
-function guideLines(n){return n===2?[['01  Road map','Pick each next town. Navigation and Scouts see further. '+(phoneNow?'Tap the small map in a raid.':'Press '+keyName('KeyM')+' in a raid for the town map.')],['02  Stat colours','Under 30 fed: 20% less health, stamina and damage. Under 50 sleep: -1 all skills. Under 25: -2.'],['03  Food and medicine',phoneNow?'Eat at camp. In raids, tap the med kit or the frequency shock.':'Eat at camp. In raids, use F for a med kit or R for a frequency shock.'],['04  Crew',phoneNow?'Tap ORDERS for Follow, Defend or Quiet. CALL regroups bots. See the journal at camp.':'V or R3 cycles Follow, Defend and Quiet. C regroups bots. See Crew journal at camp.'],['05  Extract','Find the goal items in 3 areas. Train every 2 clears. Leaving short costs 4 spirit.'],['06  Load up',(phoneNow?'Tap USE':'Use E')+' at the rear of the van to store gear. The trunk has 25 slots. Matching items stack.'],['07  Ways out','Four exits: Mexicali gate, the Ensenada ferry, the La Paz airlift and San Luis.']]:[['01  Missions','Follow the gold stars. Optional, but they pay in skill points, reveals, manuals and rare gear.'],['02  Being seen','Monsters must see, hear or bump into you. Walls and shut doors block sight. ? looking, ! hunting.'],['03  Noise','Gunshots carry furthest and draw monsters to the spot. Melee is quiet. Sneak up from behind.'],['04  Doors','Use opens and shuts them. A shut door buys seconds. Monsters break it down.'],['05  Bosses','Every alpha drops a unique weapon, a charm and a skill manual. You may leave without fighting.'],['06  The border','One guardian with 5 forms, or 3 guardians in a row. Bring kits, ammo, shocks and rested crew.'],['07  Charms',(G?.charms||[]).length?G.charms.map(k=>CHARMS[k][0]+(G.charms.length<4?' ('+CHARMS[k][1]+')':'')).join(', '):'Found on bosses and sent by people you save. They help the whole crew for the rest of the trip.']]}
+function guideLines(n){return n===2?[['01  Road map','Pick each next town. Navigation and Scouts see further. '+(phoneNow?'Tap the small map in a raid.':'Press '+keyName('KeyM')+' in a raid for the town map.')],['02  Stat colours','Under 30 fed: 20% less health, stamina and damage. Under 50 sleep: -1 all skills. Under 25: -2.'],['03  Food and medicine',phoneNow?'Eat at camp. In raids, tap the med kit or the frequency shock.':'Eat at camp. In raids, use F for a med kit or R for a frequency shock.'],['04  Crew',phoneNow?'Tap ORDERS for Follow, Defend or Quiet. CALL regroups bots. See the journal at camp.':'V or R3 cycles Follow, Defend and Quiet. C regroups bots. See Crew journal at camp.'],['05  Extract','Find the goal items in 3 areas. Train every 2 clears. Leaving short costs 4 spirit.'],['06  Load up',(phoneNow?'Tap USE':'Use E')+' at the rear of the van to store gear. The trunk has 25 slots. Matching items stack.'],['07  Ways out','Four exits: Mexicali gate, the Ensenada ferry, the La Paz airlift and San Luis.'],['08  Driving',(phoneNow?'USE':'Use E')+' at the van gets you in. Hold it to start the engine. The noise draws monsters. Press again to go.'],['09  Van repairs','Engine, tyres, battery and body wear out. Fix them at camp under Train + repair, or risk a breakdown.']]:[['01  Missions','Follow the gold stars. Optional, but they pay in skill points, reveals, manuals and rare gear.'],['02  Being seen','Monsters must see, hear or bump into you. Walls and shut doors block sight. ? looking, ! hunting.'],['03  Noise','Gunshots carry furthest and draw monsters to the spot. Melee is quiet. Sneak up from behind.'],['04  Doors','Use opens and shuts them. A shut door buys seconds. Monsters break it down.'],['05  Bosses','Every alpha drops a unique weapon, a charm and a skill manual. You may leave without fighting.'],['06  The border','One guardian with 5 forms, or 3 guardians in a row. Bring kits, ammo, shocks and rested crew.'],['07  Charms',(G?.charms||[]).length?G.charms.map(k=>CHARMS[k][0]+(G.charms.length<4?' ('+CHARMS[k][1]+')':'')).join(', '):'Found on bosses and sent by people you save. They help the whole crew for the rest of the trip.']]}
 function help(){
 if(phoneNow&&phoneGuide())return;
 bg('Field manual','ASHLINE / PC');['Keyboard','Controller','Survival','Raids','Bestiary'].forEach((a,i)=>button(27+i*119,57,109,26,a,()=>guide=i,i==guide?'main':''));panel(27,96,585,203);
@@ -962,11 +962,11 @@ button(27,310,110,28,'Back',()=>go(back));txt('Online / everyone uses P1 control
 function raid(){
 camera();let later=[],jolt=shake>0?opt.shake/100:0,jx=round((rand(5)-2)*jolt),jy=round((rand(5)-2)*jolt),view=()=>{c.save();c.translate(0,36);c.scale(cam.z,cam.z*tilt);c.translate(-cam.x+jx,-cam.y+jy)};view();c.drawImage(ground,0,0);
 strikeTick();for(let p of pools)puddle(p);
-doorsAtNight();drawFixtures();siteArt();for(let s of stains)smear(s);
+doorsAtNight();drawFixtures();drawVan();siteArt();for(let s of stains)smear(s);
 for(let a of drops)pickupArt({...a,t:6});
 for(let a of crates)if(!a.used)pickupArt(a);
 drawMissions(later);drawClouds();drawMutantAttacks();strikeGround();if(deco)transmitterArt(deco);
-for(let e of [...mobs,...G.crew].sort((a,b)=>a.y-b.y)){
+for(let e of [...mobs,...G.crew.filter(p=>!p.aboard)].sort((a,b)=>a.y-b.y)){
 let x=round(e.x),y=round(e.y);oval(x,y,11,4,'#00092399');
 if(e.t!==undefined){
 let jam=inWave(e),dance=!e.boss&&e.t===1&&e.wind>0;
@@ -991,7 +991,7 @@ r(0,0,640,36,ink);for(let i=0;i<4;i++){let x=9+i*75,p=G.crew[i];hero(p,x+6,26);{
  meters(p,x+17,12,49,3);txt(human(i)?'P'+(i+1):'BOT',x+17,24,team[i]);txt(p.hp,x+65,24,statColor('HP',p),1,'right')}
 for(let i=0;i<6;i++){let x=317+i*46;icon(i,x,7);txt(G.bag[i],x+11,8,lc[i]);txt(lootNames[i],x,22,faint)}
 button(600,5,32,24,'II',pause)
-drawStatus();if(!showMap){wheelStrip();bossStatus();if(opt.jobs)missionHUD();fieldHUD();pointerCue();returnArrow()}}
+drawStatus();if(!showMap){wheelStrip();bossStatus();if(opt.jobs)missionHUD();fieldHUD();pointerCue();returnArrow();rideHUD()}}
 function overlay(){
 if(phoneNow&&page==='pause')return phonePause();
 if(page=='pause'){raid();r(0,0,640,360,'#100e1dbb')}else{scene();r(0,0,640,360,'#100e1d99')}
@@ -1005,7 +1005,7 @@ else{mid('Stop '+G.level+' / '+nodeName()+' / '+G.mode,320,113,ivory,1,380);butt
 function draw(){
 phoneCheck();webNotice();
 if(newsDue&&page==='home'&&!optOver&&!room)go('news');
-buttons=[];if(optOver)optionsPage();else{({news:newsPage,home,intro:introFrame,hitch,sync,online:onlineMenu,create:makeCrew,help,fork,route:routePage,won:endingPage,event:eventPage,camp:night,shop:musicShop,challenge,outcome,loadout,exit:confirmExit,raid}[page]||overlay)();
+buttons=[];if(optOver)optionsPage();else{({news:newsPage,home,intro:introFrame,hitch,sync,online:onlineMenu,create:makeCrew,help,fork,route:routePage,won:endingPage,event:eventPage,stuck:stuckPage,camp:night,shop:musicShop,challenge,outcome,loadout,exit:confirmExit,raid}[page]||overlay)();
 if(room&&page!=='intro')networkHUD();if(page==='camp'&&desk)workbench();if(quick&&page==='raid')quickPanel();if(bagOpen&&page=="raid")bagPanel()}if(noticeTime>0&&(optOver||!bagOpen&&!quick&&!showMap)){let big=phoneNow&&page!=='raid'?1.5:1,w=min(616,notice.length*6*big+20),y=big>1?262:optOver?286:page=='raid'?306:room?17:339;box(320-w/2,y,w,big>1?24:17,ink,dark,2);mid(notice,320,y+(big>1?7:5),gold,big,w-10)}
 if(!storage&&page=='home'&&!optOver)mid('Session saves only',315,343,tan);
 if(padMode&&buttons.length&&!inPlay()&&!(page==='route'&&focus<0&&!optOver)&&page!=='intro'){if(focus>=buttons.length)focus=-1;let q=buttons[focus<0?padDefault():focus],k=sin(clock*7)>0?1:0;for(let [a,b,w,h] of [[q.x-2-k,q.y-2-k,q.w+4+2*k,1],[q.x-2-k,q.y+q.h+1+k,q.w+4+2*k,1],[q.x-2-k,q.y-2-k,1,q.h+4+2*k],[q.x+q.w+1+k,q.y-2-k,1,q.h+4+2*k]])r(a,b,w,h,mint)}
@@ -1021,7 +1021,7 @@ window.onpointerup=()=>fireMouse=false;
 let mapSince=0;
 function mapPress(){showMap=!showMap;mapSince=showMap?performance.now():0}
 function mapRelease(){if(showMap&&mapSince&&performance.now()-mapSince>350)showMap=false;mapSince=0}
-function esc(){if(optOver){if(capture)capture=null;else closeOptions();return}if(showMap&&page==='raid'&&!bagOpen&&!quick){showMap=false;return}if(journal){journal=false;return}if(desk){desk=false;return}if(quick){quick=false;return}if(page==='intro')return finishFilm();if(bagOpen)return toggleBag();if(isGuest())return quitRoom();if(page=='raid')pause();else if(page=='exit'||page=='pause')go('raid');else if(page=='shop')go('camp');else if(page=='loadout'){if(loadSel){loadSel=null;focus=-1}else openFork()}else if(page=='help')go(back);else if(page==='news')closeNews();else if(page=='online')endRoom('','home');else if(['confirm','create','fork','route','camp','won','lost'].includes(page))go('home')}
+function esc(){if(optOver){if(capture)capture=null;else closeOptions();return}if(showMap&&page==='raid'&&!bagOpen&&!quick){showMap=false;return}if(journal){journal=false;return}if(desk){desk=false;return}if(quick){quick=false;return}if(page==='intro')return finishFilm();if(bagOpen)return toggleBag();if(isGuest())return quitRoom();if(page=='raid')pause();else if(page=='exit'||page=='pause')go('raid');else if(page=='shop')go('camp');else if(page=='loadout'){if(loadSel){loadSel=null;focus=-1}else openFork()}else if(page=='help')go(back);else if(page==='news')closeNews();else if(page=='online')endRoom('','home');else if(['confirm','create','fork','route','stuck','camp','won','lost'].includes(page))go('home')}
 window.onkeydown=e=>{if(modalOpen())return;if(capture){e.preventDefault();if(!e.repeat)captureKey(e);return}if(e.altKey||e.metaKey||e.ctrlKey&&!/^Control/.test(e.code))return;let raw=e.code,k=gameKey(raw);if(raw==='Escape'||raw==='F11')k=raw;if(k=='F11'){if(!e.repeat&&window.chrome?.webview){e.preventDefault();full()}return;}e.preventDefault();if(e.repeat)return;padMode=false;if(controls[0].slice(0,4).includes(k)||inPlay()&&(room||G.players===1)&&/^(Arrow(Up|Down|Left|Right)|Numpad[24568])$/.test(k))hasMouse=false;audio();if(page==='intro'&&['Enter','Space','Escape'].includes(k))return finishFilm();if(k=='Escape')return esc();if(k=='KeyM'&&inPlay())return mapPress();if(k=='Tab'&&!optOver&&page==='raid'){quick=false;return toggleBag()}if(k=='Digit0')return toggleSound();if(!inPlay()){k=raw;if(k=='Enter'||k=='Space'||k==='NumpadEnter')click(buttons[max(0,focus)]);else if(['Tab','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(k)&&buttons.length){let d=e.shiftKey||k=='ArrowUp'||k=='ArrowLeft'?-1:1;focus=(focus+d+buttons.length)%buttons.length}return}
 if(showMap&&k==='KeyB'){showMap=false;mapSince=0;return}
 if(k==='KeyV')return commandCrew();if(k){keys[k]=true;down[k]=true}}
@@ -1290,7 +1290,7 @@ function districts(){return new Set(crates.filter(a=>a.used&&!a.relay&&!a.salvag
 function camera(){
  let party=G.crew.filter((p,i)=>human(i)&&p.hp>0),me=G.crew[kitSlot()];
  if(room||!party.length)party=[me.hp>0?me:G.crew.find(p=>p.hp>0)||me];
- let xs=party.map(p=>p.x),ys=party.map(p=>p.y),z=min(1.65,640/(max(...xs)-min(...xs)+108),292/tilt/(max(...ys)-min(...ys)+75));z=clamp(z*opt.zoom/100,.47,2.2);
+ let xs=party.map(p=>p.aboard?vanSpot.x:p.x),ys=party.map(p=>p.aboard?vanSpot.y:p.y),z=min(1.65,640/(max(...xs)-min(...xs)+108),292/tilt/(max(...ys)-min(...ys)+75));z=clamp(z*opt.zoom/100,.47,2.2);
  cam={x:round(clamp((min(...xs)+max(...xs))/2-320/z,0,max(0,mapW-640/z))),y:round(clamp((min(...ys)+max(...ys))/2-146/z/tilt,0,max(0,mapH-292/z/tilt))),z}
 }
 function gunInfo(p){return arms[p.w[p.eq]]}
@@ -1353,19 +1353,19 @@ function landThrown(a,struck){
  for(let d=0;d<=40;d+=2){let X=a.x-a.u/n*d,Y=a.y-a.v/n*d;if(!solid(X,Y,8)){x=X;y=Y;break}}
  let q=freePoint(round(x),round(y));drops.push({x:q.x,y:q.y,w,count,left,t0:elapsed})
 }
-function driveAway(){if(!canLeave())return go('raid');for(let p of absent())p.left=true;settle()}
+function driveAway(){if(!canLeave())return go('raid');for(let p of absent())p.left=true;for(let p of G.crew)p.aboard=false;G.roadside?roadsideDone():settle()}
 function confirmExit(){
  raid();buttons=[];r(0,0,640,360,'#100e1dbb');
  let out=absent(),down=G.crew.filter(p=>!p.quit&&!p.hp),bots=out.some(p=>!human(G.crew.indexOf(p))),lines=[...out.map(p=>[p.name+' is out of range and will be left behind.',red]),...down.map(p=>[p.name+' is down and will die if you leave.',red])];
  if(!lines.length)lines.push(['The whole crew is at the van.',mint]);
- let risky=lines.some(l=>l[1]===red);lines.push(...leftBehind());
+ let risky=lines.some(l=>l[1]===red);if(!G.roadside)lines.push(...leftBehind());
  let bh=phoneNow?42:30,h=88+bh+lines.length*14,y=round(172-h/2);panel(104,y,432,h,risky?red:gold);
  mid(out.length?'Crew out of range!':ready()?'Ready to leave?':'Leave early?',320,y+15,out.length?red:gold,2);
  lines.forEach(([m,k],i)=>mid(m,320,y+41+i*14,k,phoneNow?1.25:1,412));
  mid((crates.filter(a=>!a.used&&!a.relay).length)+' items and '+drops.length+' dropped weapons will be left behind.',320,y+45+lines.length*14,faint,phoneNow?1.25:1,412);
  let by=y+h-12-bh;if(isGuest()){mid('The host decides when to leave.',320,by+10,faint);return}
- if(bots){button(118,by,130,bh,'Call them back',()=>{go('raid');callCrew(G.crew[exitBy],true);notify('Crew called to the van. Hold on.',3)},'main');button(255,by,130,bh,'Keep searching',()=>go('raid'));button(392,by,130,bh,'Leave them',driveAway,'danger')}
- else{button(130,by,177,bh,'Keep searching',()=>go('raid'));button(328,by,177,bh,out.length?'Leave them':'Drive away',driveAway,out.length?'danger':'main')}
+ if(bots){button(118,by,130,bh,'Call them back',()=>{go('raid');callCrew(G.crew[exitBy],true);notify('Crew called to the van. Hold on.',3)},'main');button(255,by,130,bh,'Keep searching',()=>go('raid'));button(392,by,130,bh,'Leave them',pullAway,'danger')}
+ else{button(130,by,177,bh,'Keep searching',()=>go('raid'));button(328,by,177,bh,out.length?'Leave them':'Drive away',pullAway,out.length?'danger':'main')}
 }
 function night(){if(phoneNow)return phoneCamp();if(journal)return crewBook();
  stepTitle('Night camp');txt(G.result,28,86,gold,1,'left',1,581);txt(G.testResult,28,100,G.outcome&&!G.outcome.ok?red:mint,1,'left',1,581);
@@ -1424,7 +1424,7 @@ function trade(i){
  stock(4,-cost);checkpoint();beep(750,.18,.06,'square',1150)
 }
 function playerControl(id,p,dt,speed){
- let u=hosting()&&id!==0?remoteInput(id):localInput(id);
+ let u=hosting()&&id!==0?remoteInput(id):localInput(id);if(p.aboard)return rideInput(p,u,dt);
  let n=max(1,Math.hypot(u.dx,u.dy)),x0=p.x,y0=p.y;
  if(p.energy>=24)p.windOff=false;
  let dash=u.sprint&&(u.dx||u.dy)&&!p.windOff&&p.energy>0;
@@ -1438,7 +1438,7 @@ function playerControl(id,p,dt,speed){
  if(u.swap)cycle(p);if(u.heal)heal(p);if(u.lure)lure(p);if(u.call)callCrew(p);
  let pump=u.holdUse&&!u.exchange&&!u.fire&&targetAt(p)?.pump;
  if(pump)drainPump(pump,p,dt);
- else if(u.exchange)dropOrThrow(p,u);else if(u.use)interact(p);
+ else if(u.exchange)dropOrThrow(p,u);else if(G.roadside&&!ride.fixed&&u.holdUse&&byVan(p)&&!atTrunk(p)){fixVan(p,dt);return}else if(u.use)interact(p);
  if(page!='raid'||bagOpen)return;
  if(Number.isFinite(u.angle)){p.angle=u.angle;p.flip=cos(p.cut?.angle??p.angle)<0}
  if(u.fire&&p.cd<=0)attack(p,u.angle)
@@ -1460,7 +1460,7 @@ function drawStatus(){
  r(0,328,640,32,ink);
  let loc=spotAt(p);
  txt('STOP '+G.level+' / '+(loc?.label||nodeName()),7,332,loc?.swarm?red:ivory,1,'left',1,161);
- txt('ITEMS '+taken+'/'+goal+'  AREAS '+districts()+'/'+ZONES+(onEnd()&&G.bossWin!==G.level?' + BOSS':'')+(onEnd()&&!power()?' + RELAY':''),174,332,okColor());
+ if(G.roadside)txt(ride.fixed?'GET IN AND GO':'ROADSIDE REPAIR',174,332,ride.fixed?mint:gold);else txt('ITEMS '+taken+'/'+goal+'  AREAS '+districts()+'/'+ZONES+(onEnd()&&G.bossWin!==G.level?' + BOSS':'')+(onEnd()&&!power()?' + RELAY':''),174,332,okColor());
  if(G.crew.some((p,i)=>!human(i)&&p.hp)){let s=(isGuest()?'Bots':(padMode?padName('orders'):keyName('KeyV')))+' / '+orders[G.order||0];if(!isGuest())button(435,328,94,15,s,commandCrew);else txt(s,437,332,mint)}txt(elapsed>=alarm?'SWARM!':'Swarm in '+Math.ceil(alarm-elapsed)+'s',632,332,red,1,'right');
  txt('P'+(mySeat()+1)+' '+a[0]+' / '+a[1]+(isGun(p.w[p.eq])?' '+p.ammo[slot(p.w[p.eq])]:wearLimit[p.w[p.eq]]?' '+wear(p,p.w[p.eq]):''),7,347,gold);
  drawStats(p,208,347);
@@ -2331,9 +2331,9 @@ function node(){return NODE[G?.node]||NODE.reno}
 function nodeName(){return node().name}
 function regionOf(){return REGIONS[node().region]||REGIONS.desert}
 function roads(n=node()){return n.links.map(l=>({...l,n:NODE[l.to]}))}
-function bossTier(){let n=node();return n.kind==='end'?4:n.kind==='alpha'?clamp(round(G.level/5),1,3):G?.missions?.some(m=>m.k==='alpha')?clamp(Math.ceil(G.level/7),1,3):0}
-function hasRelay(){let n=node();return n.kind==='relay'||n.kind==='end'}
-function hotZone(){return node().kind==='hazard'}
+function bossTier(){if(G?.roadside)return 0;let n=node();return n.kind==='end'?4:n.kind==='alpha'?clamp(round(G.level/5),1,3):G?.missions?.some(m=>m.k==='alpha')?clamp(Math.ceil(G.level/7),1,3):0}
+function hasRelay(){if(G?.roadside)return false;let n=node();return n.kind==='relay'||n.kind==='end'}
+function hotZone(){return !G?.roadside&&node().kind==='hazard'}
 function revealRange(){return 2+(G.scan||0)+floor(best(4)/4)+floor(best(11)/5)+(G.crew.some(p=>p.role===11&&p.hp>0)?1:0)}
 function scouted(n){return n.tier<=G.level+revealRange()||G.path.includes(n.id)}
 function fuelFor(l){return max(min(1,l.fuel),l.fuel-(G.level%3===0&&(has(1)||best(1)>=6)?1:0)-(charm(7)?1:0))}
@@ -2349,7 +2349,7 @@ function pickStory(){
 // Old v7 saves ran straight down Highway 395, so they map onto the spine.
 function migrateSave(g){
  if(!g)return g;for(let p of [...(g.crew||[]),g.candidate])if(p)p.fed??=90;
- for(let e of g.echo||[])e.at=min(20,e.at);g.charms??=[];g.missions=null;if(!g.van){g.van=newVan();for(let p of g.crew||[])if(!p.quit)for(let k of [0,1,4]){g.van.pack[k]+=p.pack[k];p.pack[k]=0}}
+ for(let e of g.echo||[])e.at=min(20,e.at);g.charms??=[];g.missions=null;g.car??=newCar();delete g.roadside;if(!g.van){g.van=newVan();for(let p of g.crew||[])if(!p.quit)for(let k of [0,1,4]){g.van.pack[k]+=p.pack[k];p.pack[k]=0}}
  if(g.node)return g;let lv=clamp(g.level||1,1,20);
  g.node=SPINE[lv-1];g.path=SPINE.slice(0,lv);g.used=[...Array(lv-1).keys()];g.story=max(0,lv-2);g.go=null;if(g.phase==='won')g.ending='calexico';return g
 }
@@ -2365,16 +2365,19 @@ function startTravel(i){
  G.go=l.to;travelAt=clock;audio();beep(140,.5,.05,'sawtooth',90);beep(90,.9,.04,'triangle',160,.2)
 }
 function travel(){
- let from=node(),l=from.links.find(l=>l.to===G.go);if(!l){G.go=null;return}
- let n=NODE[l.to],cost=fuelFor(l),saved=l.fuel-cost,empty=max(0,cost-G.bag[1]),strain=empty*13;
- stock(1,empty-cost);
- let lost=[];if(strain){spirit(-strain);for(let p of G.crew){if(p.quit)continue;p.hp=max(0,p.hp-strain);if(!p.hp){p.quit=true;p.dead=true;lost.push(p.name)}}}
- G.go=null;G.node=n.id;G.path.push(n.id);G.level++;
- G.report+=' The road to '+n.name+' burned '+(cost-empty)+' fuel'+(saved?' ('+saved+' saved by the mechanic)':'')+'.'+(empty?' Tank ran dry! Everyone pushed / -'+strain+' HP.':'');
- if(lost.length)G.report+=' Lost '+lost.join(', ')+' on the road.';
+ let l=node().links.find(l=>l.to===G.go);if(!l){G.go=null;return}
+ let bad=roadTrouble(l);if(bad)return goStuck(bad);reachTown('')
+}
+// Arrive at the next stop. s holds the trouble on the way, if there was any.
+function reachTown(say,s=null){
+ let to=s?.to||G.go,l=node().links.find(l=>l.to===to);if(!l){G.go=G.stuck=null;return go('route')}
+ let n=NODE[l.to],cost=fuelFor(l),saved=l.fuel-cost,used=min(cost,G.bag[1]);
+ stock(1,-used);if(!(s&&car().dead))roadWear(l);
+ G.stuck=null;G.go=null;G.node=n.id;G.path.push(n.id);G.level++;
+ G.report=(s?'':G.report+' ')+'The road to '+n.name+' burned '+used+' fuel'+(saved?' ('+saved+' saved by the mechanic)':'')+'.'+(say?' '+say:'');
  if(!G.bag[5]||G.crew.every(p=>!p.hp))return fail('The van rolled to a stop in the middle of nowhere. Nobody got out.');
  for(let e of G.echo.filter(e=>e.at==G.level)){if(e.gift){let s=openGift(e);G.report+=s;log(s.trim());continue}stock(e.t,e.n);if(!e.n)G.risk=-1;G.report+=' '+e.msg;log(e.msg)}if(charm(5)){stock(0,2);G.report+=' The cool box held 2 food.'}
- if(n.kind==='haven'){for(let p of G.crew)if(!p.quit){p.hp=min(p.max,p.hp+15);upset(p,-10)}spirit(4);elapsed=0;taken=0;G.report+=' Safe haven! Crew patched up.'}
+ if(n.kind==='haven'){for(let p of G.crew)if(!p.quit){p.hp=min(p.max,p.hp+15);upset(p,-10)}spirit(4);elapsed=0;taken=0;for(let a of PARTS)car()[a[0]]=min(100,car()[a[0]]+12);G.report+=' Safe haven! Crew patched up, van looked over.'}
  recount();pickStory();G.phase='event';go('event');checkpoint()
 }
 function kindColor(k){return {start:red,town:ivory,hazard:red,haven:mint,relay:blue,alpha:gold,end:gold}[k]||faint}
@@ -2525,9 +2528,10 @@ function routePage(){
   kindMark(seen?n.kind:'town',473,82,seen?'normal':'hidden');txt(seen?K.n:'Unscouted',486,79,seen?kindColor(n.kind):faint,1,'left',1,140);
   txt(rg.n+' / '+WEATHER[rg.wx],466,96,faint,1,'left',1,160);
   txt('ROAD',466,110,ivory);txt(cost+' fuel'+(sel.fuel>1?' / back road':' / highway'),500,110,cost>G.bag[1]?red:sel.fuel>1?tan:mint,1,'left',1,128);
-  txt('RISK',466,123,ivory);let dg=seen?danger(n):-1;for(let k=0;k<5;k++){let x=500+k*11;box(x,121,9,9,ink,dg<0?edge:k<dg?red:'#2a2f4a',1)}if(!dg)txt('SAFE',560,123,mint);
-  wrap(seen?K.d:'Too far to read the road. Train Navigation or bring a Scout to see further.',466,138,27,seen?mint:tan,1,11);
-  r(466,173,160,1,edge);wrap(seen?BLURB[n.id]||openers[n.opener]||'':'Rumours only.',466,180,27,ivory,1,11);
+  {let q=breakRisk(sel);txt('VAN',466,122,ivory);txt(cost>G.bag[1]?'Will run dry!':q?q+'% breakdown':'Running well',500,122,cost>G.bag[1]?red:q>=25?red:q?gold:mint,1,'left',1,128)}
+  txt('RISK',466,134,ivory);let dg=seen?danger(n):-1;for(let k=0;k<5;k++){let x=500+k*11;box(x,132,9,9,ink,dg<0?edge:k<dg?red:'#2a2f4a',1)}if(!dg)txt('SAFE',560,134,mint);
+  wrap(seen?K.d:'Too far to read the road. Train Navigation or bring a Scout to see further.',466,146,27,seen?mint:tan,1,11);
+  r(466,180,160,1,edge);wrap(seen?BLURB[n.id]||openers[n.opener]||'':'Rumours only.',466,186,27,ivory,1,11);
   let ends=Object.keys(ENDINGS).filter(id=>reachable(n.id).has(id)).map(id=>ENDINGS[id].title);
   r(466,255,160,1,edge);txt('LEADS TO',466,261,faint);txt(ends.join(' / ')||'Nowhere',466,273,gold,1,'left',1,160);
  }
@@ -3152,7 +3156,7 @@ function layout(){
  let key=inside.find(n=>works[id][3].test(n));
  if(key&&key!==first)inside=[first,key,...inside.filter(n=>n!==first&&n!==key)];
  if(id===14)inside=['Screen one','Screen two','Projection',...inside.filter(n=>!['Screen one','Screen two','Projection'].includes(n))];
- let paint=plans[planOf[id]||'store'](b,v,inside,outside),el=document.createElement('canvas');el.width=mapW;el.height=mapH;let old=c;c=el.getContext('2d');
+ let paint=(G.roadside?roadsidePlan:plans[planOf[id]||'store'])(b,v,inside,outside),el=document.createElement('canvas');el.width=mapW;el.height=mapH;let old=c;c=el.getContext('2d');
  ground0(b);wall(rig.x,rig.y,87,42);paint();for(let s of spots)if(!s.outside&&!s.hall)furnish(s,b,84);scatter(b);
  regionGround(b);districtArt();
  // Swarm nests: indoor rooms first, never beside the van.
@@ -3164,7 +3168,7 @@ function layout(){
  if(s.swarm)glow(s.x+round(s.w/2),s.y+round(s.dep/2),round(min(90,s.w/3)),round(min(50,s.dep/3)),'#ff3b4f')
  }
  for(let f of signs)f();
- ruinedCar(rig.x,rig.y,true,b);glow(rig.x+86,rig.y+19,26,14,gold);glow(rig.x+1,rig.y+27,16,9,red);for(let j=0;j<4;j++)r(rig.x+86+j*7,rig.y+16-j,7,6+j*2,'#ffd56c21');
+ vanBase(el);ruinedCar(rig.x,rig.y,true,b);glow(rig.x+86,rig.y+19,26,14,gold);glow(rig.x+1,rig.y+27,16,9,red);for(let j=0;j<4;j++)r(rig.x+86+j*7,rig.y+16-j,7,6+j*2,'#ffd56c21');
  for(let s of doors)if(s.manual){wall(s.door-s.n,s.gate,2*s.n,9);s.barrier=walls.at(-1)}
  c=old;ground=el;sealCheck()
 }
@@ -3245,7 +3249,7 @@ function edgePoint(){
  return null
 }
 function enter(route){
- attacks=[];mist=[];for(let p of G.crew)p.exposure=p.poison=0;G.order=0;G.anchor=null;raidSerial++;swarmRemainder=5;G.route=route;mobs=[];crates=[];fx=[];pools=[];shots=[];dust=[];lastPath={};drops=[];stains=[];rally=0;rings=[];swarmClock=0;lureReady=0;elapsed=taken=shake=0;deco=null;safeSet=null;
+ attacks=[];mist=[];ride=newRide();for(let p of G.crew)p.aboard=false;for(let p of G.crew)p.exposure=p.poison=0;G.order=0;G.anchor=null;raidSerial++;swarmRemainder=5;G.route=route;mobs=[];crates=[];fx=[];pools=[];shots=[];dust=[];lastPath={};drops=[];stains=[];rally=0;rings=[];swarmClock=0;lureReady=0;elapsed=taken=shake=0;deco=null;safeSet=null;
  layout();safeSet=reachSet();
  let id=G.sites[route],kind=planOf[id],size={station:.62,store:.8,town:.9,arena:.85,farm:.9}[kind]||1.12;
  G.crew.forEach((p,i)=>Object.assign(p,{x:rig.x-4+33*i,y:rig.y-15+(i%2)*4,cd:0,inv:0,sw:0,cut:null,gun:false,flip:false,moving:false,auto:0,energy:capacity(p),sprinting:false,windOff:false,restDelay:0,angle:0,panic:0,reaction:0,left:false,asked:-99,still:0,detour:null,sorted:0,shutAt:0,fetch:null,turned:0,heard:-9,combo:0,lastHit:-9}));
@@ -3599,7 +3603,7 @@ function botPatch(p,friend,foes){
 
  if(p.pack[2]>1&&friend.hp>0&&friend.hp<friend.max*.3&&dist(p,friend)<44&&los(p,friend))heal(friend,p)
 }
-function support(p,i,lead,speed,live,dt){
+function support(p,i,lead,speed,live,dt){if(p.aboard)return;
  // Stay with one human until another is appreciably closer.
  let isLeader=q=>q?.hp>0&&(q===lead||human(G.crew.indexOf(q)));
  let friend=closest(p,live,Infinity,isLeader)||lead,prev=G.crew[p.escort];
@@ -3636,7 +3640,7 @@ function support(p,i,lead,speed,live,dt){
    }
  }
  let duty=fallen||goal,blocked=!los(p,duty,6);
- let stop=fallen?20:called?48+i*5:guard?26:blocked?18:58+i*3;
+ let stop=fallen?20:called?ride.running?14:48+i*5:guard?26:blocked?18:58+i*3;
  let hurry=rally>0?1.85:n>190?1.8:n>110?1.55:n>75?1.32:1.1;
  if(dist(p,duty)>stop)travelBot(p,duty,speed*hurry,dt);
  else{
@@ -3688,7 +3692,7 @@ const CHARMS=[['Loaded dice','All damage +8%'],['Guard badge','Hits hurt 2 less'
 function charm(k){return !!G?.charms?.includes(k)}
 const onEnd=()=>node().kind==='end';
 // The same stop always offers the same jobs, so the road choice can be made on them.
-function missionPlan(route){
+function missionPlan(route){if(G.roadside)return [];
  let n=node(),b=rng(G.seed*13+G.level*211+route*57+n.idx);if(n.kind==='end'||n.kind==='haven')return [];
  let out=n.kind==='alpha'?['alpha']:n.kind==='relay'?['relay']:[];
  if(!out.length&&G.level>=4&&b(100)<(n.kind==='hazard'?32:12)+route*6)out.push('alpha');
@@ -3764,7 +3768,7 @@ function missionTick(dt,live){
  }
 }
 // Leaving early is always allowed, except at the border. Coming up short costs the crew its level up.
-function canLeave(){return !onEnd()||ready()}
+function canLeave(){return G.roadside?ride.fixed:!onEnd()||ready()}
 function goalMet(){return nearZones()&&taken>=goal}
 function leftBehind(){
  let out=jobs().filter(m=>m.st<2).map(m=>[(m.k==='rescue'?'Save '+m.name:JOBS[m.k].n)+' / '+JOBS[m.k].win,gold]);
@@ -4219,8 +4223,8 @@ function touchArea(){
 function touchButtons(all=false,A=touchArea()){
  let p=G?.crew?.[kitSlot()],R=A.size,gap=5/A.u,m=opt.lefty?-A.L:A.R-640,far=opt.lefty?A.R-640:-A.L,bar=A.B-360,list=[],put=(a,x,y,q=R)=>list.push([a,opt.lefty?640-x:x,y,q]);
  let main=['swap','heal','lure','bag'],row=bar>=2*R+gap;
- let using=all||p&&(targetAt(p)||[...touches.values()].some(t=>t.a==='use')),lost=all||p&&G.crew.some((q,i)=>q!==p&&!q.quit&&q.hp>0&&!human(i)&&dist(p,q)>150);
- let left=[];if(!opt.map&&!all)left.push('map');if(lost)left.push('call');
+ let using=all||p&&(p.aboard||targetAt(p)||[...touches.values()].some(t=>t.a==='use')),lost=all||p&&G.crew.some((q,i)=>q!==p&&!q.quit&&q.hp>0&&!human(i)&&dist(p,q)>150);
+ let left=[];if(!opt.map&&!all)left.push('map');if(lost)left.push('call');if(!all&&p?.aboard)left.push('exchange');
  if(row){
   let y=360+bar/2;main.forEach((a,i)=>put(a,640+m-R-gap-i*(2*R+gap),y));
   if(using)put('use',640+m-R*1.25-gap,322-R*1.25,R*1.25);left.forEach((a,i)=>put(a,R+gap-far+i*(2*R+gap),y))
@@ -4303,7 +4307,7 @@ function touchIcon(a,p,x,y,R){
  else if(a==='heal')icon(2,round(x-4*z),round(y-4*z),z);
  else if(a==='bag')sprite(bagRows,round(x-5*z),round(y-5.5*z),{k:ink,a:'#b9764a',l:'#ffcc59'},z);
  else if(a==='lure'){sprite(boltRows,round(x-4*z),round(y-5*z),{k:ink,a:'#4a7bff',l:'#9fe9ff'},z);for(let d of [-1,1])for(let j=-3;j<=3;j++)r(x+d*(R*.62+(3-abs(j))*.9)-1,y+j*R*.11,2,2,blue)}
- else mid(a==='use'?'USE':a==='call'?'CALL':'MAP',x,y-3,a==='use'?mint:ivory,1,R*2-4);
+ else mid(a==='use'?'USE':a==='call'?'CALL':a==='exchange'?'OUT':'MAP',x,y-3,a==='use'?mint:ivory,1,R*2-4);
  let n=a==='heal'?p.pack[2]:a==='lure'?p.pack[5]:null;
  if(n!=null){let X=round(x+R*.62),Y=round(y+R*.6);oval(X,Y,6,6,ink);mid(String(n),X,Y-3,n?ivory:red)}
 }
@@ -4917,14 +4921,15 @@ const phoneSkills=()=>[...combatSkills,...roadSkills];
 function phoneBench(){
  buttons=[];let p=G.crew[deskSeat],mine=!room||mySeat()===deskSeat||hosting()&&!human(deskSeat);
  function doIt(op,index){if(!mine)return;if(isGuest())sendHost({t:'bench',op,index,rev:room.rev});else benchAction(deskSeat,op,index)}
- phoneTop(phoneInfo?p.name:deskMode?'Repair':'Train',false,phoneInfo?'Level '+p.level+' '+roles[p.role]:deskMode?'Scrap '+G.bag[4]:p.points+(p.points===1?' point':' points'));
+ phoneTop(phoneInfo?p.name:deskMode===2?'Van':deskMode?'Repair':'Train',false,phoneInfo?'Level '+p.level+' '+roles[p.role]:deskMode?'Scrap '+G.bag[4]:p.points+(p.points===1?' point':' points'));
  let more=null;
  if(phoneInfo){
   [['Role',skills[p.role],gold],['Edge',perks[p.perk]+' / '+gains[p.perk],mint],['Flaw',flaws[p.flaw]+' / '+costs[p.flaw],red],['Nature',p.nature+' / '+natures[p.nature],ivory],['Carries',p.pack[2]+' med, '+p.pack[5]+' shock, '+p.ammo.reduce((a,n)=>a+n,0)+' rounds',ivory],['Weapons',p.w.map(w=>arms[w][0]).join(', '),ivory]].forEach(([a,m,col],i)=>{let y=48+i*36;T(a,20,y,faint);T(m,110,y,col,1.5,'left',512);r(20,y+20,600,1,edge)});
   return phoneFoot([['Back',()=>phoneInfo=false,'main',1,true]])
  }
  phoneTabs(36,40,deskSeat,i=>{deskSeat=i},q=>[q.points?'+'+q.points:'',mint]);
- if(!mine||p.quit)T(p.quit?'Seat empty':'Each player trains their own survivor.',320,170,faint,1.5,'center');
+ if(deskMode===2)phoneVan(vanFix);
+ else if(!mine||p.quit)T(p.quit?'Seat empty':'Each player trains their own survivor.',320,170,faint,1.5,'center');
  else if(!deskMode){
   let part=phonePart(phoneSkills(),8,'train');more=part.more;
   part.show.forEach((j,k)=>{let x=12+(k%2)*310,y=83+floor(k/2)*51,v=p.known.includes(j)?base(p,j):null,col=combatSkills.includes(j)?mint:gold;
@@ -4933,7 +4938,7 @@ function phoneBench(){
  }else p.w.forEach((w,j)=>{let x=12+(j%2)*310,y=83+floor(j/2)*68,worn=wearLimit[w]&&wear(p,w)<wearLimit[w];
   if(worn)button(x,y,306,62,'',()=>doIt('repair',j),'main');else panel(x,y,306,62);
   let col=worn?ink:ivory;weaponIcon(w,x+34,y+30,1.4,54);T(arms[w][0],x+70,y+13,col,1.75,'left',226);T(worn?'Repair / '+repairCost(p,w)+' scrap / '+wear(p,w)+' of '+wearLimit[w]:wearLimit[w]?'As good as new':'No wear',x+70,y+36,worn?ink:mint,1.25,'left',226)});
- phoneFoot([['Back',()=>desk=false,'',1,true],[deskMode?'Train':'Repair',()=>deskMode=deskMode?0:1,'',1,true],['About '+p.name,()=>phoneInfo=true,'',1.4,true],more&&[...more.slice(0,2),'main',1.2,true]])
+ phoneFoot([['Back',()=>desk=false,'',1,true],...[[0,'Train'],[1,'Repair'],[2,'Van']].filter(a=>a[0]!==deskMode).map(([i,a])=>[a,()=>deskMode=i,'',1,true]),deskMode!==2&&['About '+p.name,()=>phoneInfo=true,'',1.4,true],more&&[...more.slice(0,2),'main',1.2,true]])
 }
 
 function phoneShop(){
@@ -5076,15 +5081,16 @@ function phoneRoad(sel,n,seen){
  if(mapStory){wrap(seen?BLURB[n.id]||openers[n.opener]||'Nothing known.':'Rumours only.',x,68,21,ivory,1.25,14);return T('Tap for the facts',x,276,mint,1.25)}
  T(seen?KINDS[n.kind].n:'Unscouted',x,67,seen?kindColor(n.kind):faint,1.5,'left',164);T(rg.n,x,85,faint,1.25,'left',164);
  T(cost+' fuel',x,103,cost>G.bag[1]?red:sel.fuel>1?tan:mint);T(sel.fuel>1?'Back road':'Highway',x+164,104,faint,1.25,'right',90);
- T('Risk',x,122,ivory);let dg=seen?danger(n):-1;if(!dg)T('Safe',x+54,122,mint);else for(let k=0;k<5;k++)box(x+54+k*18,120,15,13,ink,dg<0?edge:k<dg?red:'#2a2f4a',1);
- wrap(seen?KINDS[n.kind].d:'Too far to read. Train Navigation or bring a Scout.',x,143,21,seen?mint:tan,1.25,13);
+ {let q=breakRisk(sel);T(cost>G.bag[1]?'Will run dry!':q?q+'% breakdown':'Van runs well',x,121,cost>G.bag[1]||q>=25?red:q?gold:mint)}
+ T('Risk',x,139,ivory);let dg=seen?danger(n):-1;if(!dg)T('Safe',x+54,139,mint);else for(let k=0;k<5;k++)box(x+54+k*18,137,15,13,ink,dg<0?edge:k<dg?red:'#2a2f4a',1);
+ wrap(seen?KINDS[n.kind].d:'Too far to read. Train Navigation or bring a Scout.',x,157,21,seen?mint:tan,1.25,13);
  T('Leads to',x,212,faint,1.25);Object.keys(ENDINGS).filter(id=>reachable(n.id).has(id)).forEach((id,i)=>T(ENDINGS[id].title,x,226+i*12,gold,1.25,'left',164));T('Tap for the story',x,277,mint,1.25)
 }
 </script>
 <script>/*part:saves*/
 'use strict';
 // SAVES: a save code to copy, keep and paste back, on this device or another. Also the web version's update check.
-const CODE='ASH1',PLAIN='ASH0',codeMax=400000,savePhases=['fork','route','hitch','event','challenge','outcome','loadout','camp','won'];
+const CODE='ASH1',PLAIN='ASH0',codeMax=400000,savePhases=['fork','route','stuck','hitch','event','challenge','outcome','loadout','camp','won'];
 async function pumpBytes(bytes,stream,limit=4e6){
  let reader=new Blob([bytes]).stream().pipeThrough(stream).getReader(),parts=[],n=0;
  for(;;){let {done,value}=await reader.read();if(done)break;n+=value.length;if(n>limit){reader.cancel();throw Error('too big')}parts.push(value)}
@@ -5104,6 +5110,8 @@ function goodSave(g){
  if(!g||typeof g!=='object'||!int(g.level,1,100)||!savePhases.includes(g.phase)||!nums(g.bag,6)||!Array.isArray(g.crew)||g.crew.length!==4)return false;
  if(g.node!=null&&!Object.hasOwn(NODE,g.node))return false;
  if(g.van&&(!nums(g.van.pack,6)||!nums(g.van.ammo,1)||!Array.isArray(g.van.w)||!g.van.w.every(a=>arms[a?.w])))return false;
+ if(g.car&&!PARTS.every(([k])=>num(g.car[k])&&g.car[k]>=0&&g.car[k]<=100))return false;
+ if(g.phase==='stuck'&&!(g.stuck&&Object.hasOwn(NODE,g.stuck.to)&&(NODE[g.node]?.links||[]).some(l=>l.to===g.stuck.to)&&(g.stuck.k==='dry'?int(g.stuck.miss,1,5):g.stuck.k==='broke'&&['eng','tyre','batt'].includes(g.stuck.part))))return false;
  return g.crew.every(p=>p&&typeof p.name==='string'&&p.name.length<25&&num(p.hp)&&num(p.max)&&Array.isArray(p.w)&&p.w.length>0&&p.w.length<=6&&p.w.every(w=>int(w,0,arms.length)&&arms[w])&&int(p.eq,0,p.w.length)&&nums(p.pack,6)&&nums(p.ammo,1)&&nums(p.ability,skillNames.length)&&Array.isArray(p.known)&&int(p.role,0,roles.length)&&int(p.perk,0,perks.length)&&int(p.flaw,0,flaws.length)&&int(p.look,0,99)&&int(p.dye,0,99)&&int(p.skin,0,99))
 }
 async function readCode(text){
@@ -5221,6 +5229,301 @@ function keepAwake(t){
 }
 function hostTip(){if(handheld())notify('Keep Ashline on screen while you host. Leaving it pauses everyone',6)}
 </script>
+<script>/*part:vehicle*/
+// The van as a real vehicle: get in, start it, drive off, look after it, and what happens when it fails.
+// Condition lives in G.car (saved). What happens during a raid lives in ride (sent to guests, never saved).
+const PARTS=[['eng','Engine','Starts faster. Fewer breakdowns'],['tyre','Tyres','Fewer breakdowns, most of all on back roads'],['batt','Battery','Starts faster. Fewer stalls'],['body','Body','Keeps monsters off the people inside']];
+const NEARVAN=130,PULL=1.35,FIXTIME=16;
+const newCar=(n=82)=>({eng:n,tyre:n,batt:n,body:min(100,n+8)});
+function car(){return G.car??=newCar()}
+const newRide=()=>({driver:-1,prog:0,stalls:0,running:false,t:0,crank:0,bangs:0,hurt:0,fix:0,fixed:false});
+let ride=newRide(),vanBed=null,vanArt=null,crankNoise=0,runNoise=0,vanSound=0,vanOpen=false;
+const aboard=()=>G.crew.filter(p=>p.aboard&&p.hp>0);
+const wearDown=(k,n)=>{let v=car();v[k]=round(clamp(v[k]-n,k==='body'?0:5,100)*10)/10};
+const partColor=n=>n>=60?mint:n>=35?gold:red;
+const worstPart=()=>['eng','tyre','batt'].sort((a,b)=>car()[a]-car()[b])[0];
+const partName=k=>PARTS.find(a=>a[0]===k)[1].toLowerCase();
+
+// ---------- ignition ----------
+function startTime(){
+ let v=car(),n=min(v.eng,v.batt),t=n>=70?2.5:4+(70-n)*.086;
+ if(regionOf().wx==='snow')t*=1.2;if(v.dead)t+=3;
+ return max(1.6,t*(1-min(.35,best(1)*.04))*(has(1)?.85:1))
+}
+function stallChance(){let v=car(),n=min(v.eng,v.batt);return n>=70||ride.stalls>1?0:max(0,(n>=40?.15:.42)-best(1)*.03)}
+function board(p){
+ let i=G.crew.indexOf(p);p.aboard=true;p.cut=null;p.sw=0;p.moving=p.sprinting=false;
+ // Whoever was after this person turns on the van instead.
+ for(let e of mobs)if(e.prey===p){e.prey=null;e.mode='seek';seekOut(e,vanDoor,3)}
+ pickDriver();
+ beep(190,.08,.04,'square',120);
+ if(human(i)&&absent().length&&!ride.called){ride.called=true;callCrew(p,true)}
+}
+function unboard(p){
+ p.aboard=false;let q=freePoint(p.x,p.y);p.x=q.x;p.y=q.y;beep(130,.08,.04,'square',190);pickDriver();
+ if(!aboard().length)engineOff()
+}
+function pickDriver(){if(!(human(ride.driver)&&G.crew[ride.driver]?.aboard))ride.driver=G.crew.findIndex((p,i)=>p.aboard&&p.hp>0&&human(i))}
+function engineOff(){ride.running=false;ride.prog=0;ride.crank=0}
+function crank(dt){
+ ride.crank=.2;ride.prog=min(1,ride.prog+dt/startTime());
+ if((crankNoise-=dt)<=0){crankNoise=.9;makeNoise(vanDoor,230)}
+ if(ride.prog<1)return;
+ if(Math.random()<stallChance()){ride.stalls++;ride.prog=.35;ride.stalled=1.4;wearDown('batt',3);beep(150,.4,.06,'sawtooth',40);notify('It stalled! Hold again',2);return}
+ ride.running=true;ride.crank=0;runNoise=0;car().dead=undefined;makeNoise(vanDoor,260);
+ notify('Engine running! Everyone in',3);beep(70,.5,.06,'sawtooth',130)
+}
+// Aim out of the window on the side you point at. The van itself never blocks the shot.
+function windowSpot(a){
+ let x=rig.x+44,y=rig.y+21,dx=cos(a),dy=sin(a),t=min(dx?56/abs(dx):999,dy?34/abs(dy):999);return {x:x+dx*t,y:y+dy*t}
+}
+function rideInput(p,u,dt){
+ let i=G.crew.indexOf(p);p.moving=false;
+ if(ride.t>0)return;
+ if(u.exchange)return unboard(p);
+ if(u.swap)cycle(p);if(u.heal)heal(p);if(u.call)callCrew(p,true);
+ let driving=ride.driver===i;
+ if(driving&&!ride.running&&u.holdUse&&!(ride.stalled>.9))crank(dt);
+ else if(driving&&ride.running&&u.use)return leaveNow(p);
+ else if(!driving&&u.use)notify((G.crew[ride.driver]?.name||'Nobody')+' is driving',2);
+ if(Number.isFinite(u.angle)){p.angle=u.angle;p.flip=cos(u.angle)<0}
+ if(u.fire&&p.cd<=0&&!(driving&&u.holdUse)){
+  if(!isGun(p.w[p.eq]))return void(p.cd=.4,mark(p,'Guns only from the window',tan));
+  let q=windowSpot(p.angle||0);if(!solid(q.x,q.y,3))Object.assign(p,q);attack(p,u.angle)
+ }
+}
+function leaveNow(p){
+ if(!canLeave())return notify('Finish here first');
+ let down=G.crew.some(q=>!q.quit&&q.hp<=0);
+ if(absent().length||down||!G.roadside&&leftBehind().length){exitBy=G.crew.indexOf(p);go('exit');return}
+ pullAway()
+}
+function pullAway(){
+ if(page!=='raid')go('raid');if(!canLeave()||ride.t>0)return;
+ for(let p of G.crew)if(!p.quit&&p.hp>0&&dist(p,vanSpot)<=BOARD){p.aboard=true;p.cut=null;p.sw=0}
+ ride.running=true;ride.t=.001;ride.ran=[];beep(60,1.2,.07,'sawtooth',210)
+}
+const pullX=t=>150*t*t+20*t;
+
+// ---------- monsters and the van ----------
+const vanGap=e=>Math.hypot(e.x-clamp(e.x,rig.x,rig.x+87),e.y-clamp(e.y,rig.y,rig.y+42));
+// Nobody close means nobody attacks it. A van left alone is safe.
+const vanWatched=()=>G.crew.some(p=>!p.quit&&p.hp>0&&(p.aboard||dist(p,vanSpot)<=NEARVAN));
+function hitVan(n,e){
+ let v=car(),was=v.body;wearDown('body',n);ride.hurt=.18;ride.bangs++;
+ if(v.body<50)wearDown('eng',n*.3);if(e){e.strike=.17;burst({x:clamp(e.x,rig.x,rig.x+87),y:clamp(e.y,rig.y,rig.y+42)+6},gold,3)}
+ beep(96,.1,.045,'square',55);
+ if(was>30&&v.body<=30)notify('The doors will not hold much longer!',3);
+ if(v.body<=0){let p=aboard()[rand(aboard().length||1)];if(p){vanOpen=true;hurt(p,9+G.level*.4);vanOpen=false}}
+}
+function rideTick(dt){
+ ride.hurt=max(0,ride.hurt-dt);ride.crank=max(0,ride.crank-dt);ride.stalled=max(0,(ride.stalled||0)-dt);
+ if(ride.t>0)return driveTick(dt);
+ if(G.roadside)roadsideWave(dt);
+ pickDriver();
+ let seats=aboard();
+ if(seats.length&&ride.driver<0){for(let p of seats)unboard(p);seats=[]}
+ if(!ride.running&&!ride.crank)ride.prog=max(0,ride.prog-dt*.22);
+ if(ride.running){
+  if((runNoise-=dt)<=0){runNoise=1.6;makeNoise(vanDoor,170)}
+  // The engine is the signal for bots to stop fighting and jump in.
+  rally=max(rally,1);rallyVan=true;
+  G.crew.forEach((p,i)=>{if(p.hp>0&&!p.quit&&!p.aboard&&!human(i)&&vanGap(p)<44)board(p)})
+ }
+ if(!vanWatched()){ride.near=0;return}
+ let on=mobs.filter(e=>e.hp>0&&e.mode&&e.mode!=='idle'&&!(e.stun>0)&&!e.jammed&&vanGap(e)<(e.boss?34:20)&&!(e.mode==='hunt'&&e.prey?.hp>0&&!e.prey.aboard&&dist(e,e.prey)<60));
+ ride.near=on.length;
+ for(let e of on.slice(0,4)){
+  e.vanCd=(e.vanCd??.7)-dt;if(e.vanCd>0)continue;
+  e.vanCd=1.5;e.look=Math.atan2(rig.y+21-e.y,rig.x+44-e.x);hitVan((1.3+G.level*.06)*(e.boss?4:1)*(G.mode==='Hard road'?1.25:1),e)
+ }
+}
+function driveTick(dt){
+ ride.t+=dt;let x=rig.x+pullX(ride.t);shake=max(shake,.05);
+ for(let e of mobs)if(e.hp>0&&!ride.ran?.includes(e.id)&&e.x>x-10&&e.x<x+108&&e.y>rig.y-12&&e.y<rig.y+56){
+  (ride.ran??=[]).push(e.id);if(ride.ran.length<=8)wearDown('body',1.5);
+  hit(e,e.boss?60:120,{x:x+20,y:rig.y+21,u:1,v:(e.y-rig.y-21)/40},16);beep(80,.15,.06,'square',40)
+ }
+ if(ride.t>=PULL)driveAway()
+}
+
+// ---------- drawing ----------
+// Keep a copy of the ground without the van, and the van on its own, so it can shake and pull away.
+function vanBase(el){
+ let copy=document.createElement('canvas');copy.width=150;copy.height=92;copy.getContext('2d').drawImage(el,rig.x-24,rig.y-28,150,92,0,0,150,92);vanBed=copy;
+ vanArt=document.createElement('canvas');vanArt.width=150;vanArt.height=92;let old=c;c=vanArt.getContext('2d');ruinedCar(24,28,true,()=>0);c=old
+}
+function drawVan(){
+ if(!vanBed||!vanArt||!G)return;let v=car(),busy=ride.t>0||ride.crank||ride.running||ride.hurt>0,dx=ride.t>0?round(pullX(ride.t)):0,dy=0;
+ if(ride.crank)dy=round(sin(clock*46));else if(ride.running&&!dx)dy=floor(clock*14)%2;else if(ride.hurt>0)dx=round(sin(clock*60)*2);
+ if(busy){c.drawImage(vanBed,rig.x-24,rig.y-28);c.drawImage(vanArt,rig.x-24+dx,rig.y-28+dy)}
+ let x=rig.x+dx,y=rig.y+dy;
+ // Damage that can be read at a glance: dents, a cracked window, then hanging panels.
+ if(v.body<75)for(let i=0;i<floor((80-v.body)/9);i++){let X=x+9+i*17%64,Y=y+27+i*7%11;r(X,Y,6,2,'#12333a');r(X+2,Y+2,5,1,'#8b5a48')}
+ if(v.body<50){line(x+30,y,x+37,y+6,ivory);line(x+37,y+6,x+33,y+8,ivory);r(x+33,y+3,2,2,ink)}
+ if(v.body<25){r(x+52,y-1,18,8,ink);r(x+54,y+1,3,2,'#7ca3a2');r(x+64,y+4,3,2,'#7ca3a2')}
+ if(v.tyre<35)r(x+8,y+42,12,2,ink);
+ let puffs=(v.eng<40?3:0)+(ride.crank||ride.running?3:0)+(ride.t>0?5:0);
+ for(let i=0;i<puffs;i++){let t=(clock*.9+i*.37)%1,front=v.eng<40&&i<3,X=front?x+76:x-4-t*10;oval(round(X+sin(i*9+clock)*3),round((front?y+2:y+32)-t*22),2+round(t*5),2+round(t*4),front?'#c9c3cf55':'#8d8a9a55')}
+ if(ride.running&&!ride.t)glow(x+92,y+19,34,16,gold)
+}
+const actKey=(k,key)=>padMode?padName(k):keyName(key);
+function rideHUD(){
+ let me=G.crew[kitSlot()],near=me?.hp>0&&(me.aboard||ride.driver>=0&&dist(me,vanSpot)<BOARD);
+ vanNoise();
+ if(G.roadside&&!ride.fixed){
+  let k=clamp(ride.fix,0,1);panel(196,42,248,34,gold,ink);mid('Fix the '+partName(G.roadside.part)+' / '+round(k*100)+'%',320,49,gold);r(206,62,228,6,edge);r(206,62,228*k,6,mint)
+ }
+ if(!near)return;
+ let driving=ride.driver===kitSlot(),who=G.crew[ride.driver]?.name||'',bosses=min(3,mobs.filter(m=>m.boss&&m.hp>0&&(m.mode!=='idle'||m.hp<m.max||m.phase>1||m.form>1)).length),X=150,Y=40+(bosses>1?bosses*27:bosses*34),use=actKey('use','KeyE'),v=car();
+ panel(X,Y,304,58,ride.running?mint:ride.stalled?red:gold,ink);
+ let line1=ride.t>0?'Hold on!':ride.running?driving?use+' / Drive off':me.aboard?who+' is ready to go':use+' / Get in. '+who+' is leaving':ride.stalled?'It stalled!':driving?'Hold '+use+' to start the engine':who+' is starting the engine';
+ txt(line1,X+10,Y+7,ride.running?mint:ride.stalled?red:ivory,1.25,'left',1,206);
+ txt('BODY '+Math.ceil(v.body),X+294,Y+8,partColor(v.body),1,'right');
+ r(X+10,Y+22,284,7,edge);r(X+10,Y+22,round(284*(ride.running?1:ride.prog)),7,ride.running?mint:gold);
+ G.crew.forEach((p,i)=>{let x=X+10+i*44;txt(p.name,x,Y+35,p.quit?edge:team[i],1,'left',1,40);txt(p.quit?'-':p.hp<=0?'Down':p.aboard?'In':dist(p,vanSpot)<=BOARD?'Near':'Far',x,Y+45,p.quit?edge:p.aboard?mint:p.hp<=0||dist(p,vanSpot)>BOARD?red:gold)});
+ if(ride.near)txt(ride.near+' on the van!',X+294,Y+35,red,1,'right');else if(!ride.running&&!ride.prog)txt('About '+Math.ceil(startTime())+'s',X+294,Y+35,faint,1,'right');
+ if(me.aboard&&!ride.t)txt((touchMode&&!padRaw.length?'OUT':actKey('exchange','KeyB'))+' / Get out',X+294,Y+45,tan,1,'right')
+}
+function vanNoise(){
+ if(page!=='raid'||clock<vanSound&&vanSound-clock<1)return;
+ if(ride.crank){vanSound=clock+.17;beep(92+ride.prog*40,.1,.045,'sawtooth',62)}
+ else if(ride.t>0){vanSound=clock+.12;beep(80+ride.t*70,.12,.04,'sawtooth',70+ride.t*80)}
+ else if(ride.running){vanSound=clock+.24;beep(58,.16,.022,'sawtooth',52)}
+}
+
+// ---------- the road ----------
+function breakRisk(l){
+ if(G.level<=3)return 0;let v=car();
+ return min(65,round((max(0,60-v.eng)*.7+max(0,60-v.tyre)*(l.fuel>1?1:.5)+max(0,45-v.batt)*.3)*(G.mode==='Hard road'?1.25:1)))
+}
+function roadWear(l){
+ let k=G.mode==='Hard road'?1.3:1,n=NODE[l.to];
+ wearDown('eng',6.5*k);wearDown('tyre',(l.fuel>1?11:5)*k);wearDown('batt',(REGIONS[n.region].wx==='snow'?9:5)*k)
+}
+// Fixed by the run, the stop and the road, so reloading never changes the answer.
+function roadTrouble(l){
+ let miss=max(0,fuelFor(l)-G.bag[1]);if(miss)return {k:'dry',miss,to:l.to};
+ let n=rng(G.seed*7+G.level*613+NODE[l.to].idx*41)(100);return n<breakRisk(l)?{k:'broke',part:worstPart(),to:l.to}:null
+}
+function goStuck(s){
+ G.stuck=s;G.go=null;if(s.k==='broke')car()[s.part]=min(20,car()[s.part]);
+ G.phase='stuck';go('stuck');checkpoint();beep(s.k==='dry'?120:90,.7,.06,'sawtooth',38)
+}
+const walker=()=>G.crew.filter(p=>!p.quit&&p.hp>0).sort((a,b)=>b.hp-a.hp)[0];
+const patchCost=()=>max(2,5-floor(best(1)/3)-(has(1)?1:0));
+function stuckOptions(s=G.stuck){
+ let m=s.miss||0,p=walker();
+ if(s.k==='dry')return [
+  {n:'Send '+p.name+' for fuel',good:'Costs no supplies',bad:p.name+' -'+12*m+' HP, -20 sleep, -20 fed. More foes next raid',why:p.hp<=12*m?'Nobody is fit to walk':''},
+  {n:'Flag down a driver',good:'They sell '+m+' fuel',bad:'-'+5*m+' scrap',why:G.bag[4]<5*m?'Need '+5*m+' scrap':''},
+  {n:'Trade a meal',good:'A family tows you in',bad:'-'+4*m+' food',why:G.bag[0]<4*m?'Need '+4*m+' food':''},
+  {n:'Push it',good:'Costs no supplies',bad:'Everyone -'+13*m+' HP. -'+13*m+' spirit',risk:G.bag[5]<=13*m?'RUN ENDS':G.crew.some(q=>!q.quit&&q.hp>0&&q.hp<=13*m)?'SOMEONE WILL DIE':''}];
+ let part=partName(s.part);
+ return [
+  {n:'Fix it here',good:'Good repair: '+part+' at 65',bad:'Hold off monsters at the roadside while you work'},
+  {n:'Quick patch',good:'Moving again: '+part+' at 45',bad:'-'+patchCost()+' scrap. It may fail again',why:G.bag[4]<patchCost()?'Need '+patchCost()+' scrap':''},
+  {n:'Limp on',good:'Costs no supplies',bad:'Everyone -10 HP, -12 sleep. -6 spirit. '+part[0].toUpperCase()+part.slice(1)+(s.part==='tyre'?' stay':' stays')+' broken',risk:G.bag[5]<=6?'RUN ENDS':G.crew.some(q=>!q.quit&&q.hp>0&&q.hp<=10)?'SOMEONE WILL DIE':''},
+  {n:'Leave the van',good:'Find another worn van at the next stop',bad:'Lose the trunk and fuel. Keep 6 food, 6 scrap. -20 sleep, -8 spirit',risk:G.bag[5]<=8?'RUN ENDS':''}]
+}
+function wornCrew({hp=0,sleep=0,fed=0}){
+ let lost=[];for(let p of G.crew){if(p.quit||p.hp<=0)continue;p.hp=max(0,p.hp-hp);p.sleep=max(0,p.sleep-sleep);p.fed=max(0,p.fed-fed);if(!p.hp){p.quit=true;p.dead=true;lost.push(p.name)}}
+ return lost.length?' Lost '+lost.join(', ')+' on the road.':''
+}
+function chooseStuck(i){
+ let s=G?.stuck;if(page!=='stuck'||isGuest()||!s)return;let o=stuckOptions(s)[i];if(!o)return;if(o.why)return notify(o.why);
+ let m=s.miss||0,say='',v=car();
+ if(s.k==='dry'){
+  if(i===0){let p=walker();p.hp-=12*m;p.sleep=max(0,p.sleep-20);p.fed=max(0,p.fed-20);G.risk=min(2,(G.risk||0)+1);say=p.name+' walked half the night for a can of fuel.'}
+  if(i===1){stock(4,-5*m);say='A passing driver sold us '+m+' fuel for '+5*m+' scrap.'}
+  if(i===2){stock(0,-4*m);say='A family towed us in for '+4*m+' food.'}
+  if(i===3){spirit(-13*m);say='Tank ran dry! Everyone pushed / -'+13*m+' HP.'+wornCrew({hp:13*m})}
+ }else{
+  if(i===0)return enterRoadside();
+  if(i===1){stock(4,-patchCost());v[s.part]=45;say='Patched the '+partName(s.part)+' with wire and hope.'}
+  if(i===2){spirit(-6);say='Limped in on a broken '+partName(s.part)+'.'+wornCrew({hp:10,sleep:12})}
+  if(i===3){spirit(-8);let food=min(6,G.bag[0]),scrap=min(6,G.bag[4]);unload();G.van=newVan();G.van.pack[0]=food;G.van.pack[4]=scrap;G.van.pack[1]=1;
+   G.car={eng:45,tyre:50,batt:35,body:55,dead:true};say='Left the van behind and walked in. A dead camper is parked in town, with a splash in its tank.'+wornCrew({sleep:20})}
+ }
+ recount();reachTown(say,s)
+}
+// ---------- the roadside ----------
+function enterRoadside(){
+ let s=G.stuck;G.roadside={part:s.part,sites:[...(G.sites||[1,1])],route:G.route};G.sites=[1,1];
+ enter(0);G.missions=[];G.field=null;taken=0;goal=0;alarm=45;spawnWait=9;ride.wave=1;drops=[];
+ crates=crates.filter(a=>!a.relay&&a.t!==7).slice(0,3);let want=4+floor(G.level/4);mobs=mobs.filter(e=>!e.boss&&dist(e,vanSpot)>200).slice(0,want);
+ for(let e of mobs){e.mode='seek';e.look=0;e.home={x:e.x,y:e.y};seekOut(e,vanDoor,3)}
+ noticeTime=0;notify('Hold Use at the van to fix the '+partName(s.part)+'. Your crew will cover you',6)
+}
+// Hammering carries. They keep coming until the van is gone.
+function roadsideWave(dt){
+ if((ride.wave-=dt)>0||mobs.length>=22)return;ride.wave=ride.fixed?6:4.6;
+ for(let i=0;i<2+floor(G.level/12);i++){let q=null;
+  for(let t=0;t<30&&!q;t++){let a=Math.random()*6.28,k={x:vanSpot.x+cos(a)*280,y:vanSpot.y+sin(a)*200};if(k.x>16&&k.y>30&&k.x<mapW-16&&k.y<mapH-20&&!solid(k.x,k.y,7)&&canReach(k))q=k}
+  let n=mobs.length;if(q)arrive(q,G.crew.filter(p=>p.hp>0));if(mobs.length>n)seekOut(mobs.at(-1),vanDoor,3)}
+}
+function fixVan(p,dt){
+ if(ride.fixed)return;p.moving=false;ride.fix+=dt/(FIXTIME*(1-min(.45,rank(p,1)*.045))*(p.role===1?.8:1));
+ if(floor(elapsed*3)!==floor((elapsed-dt)*3)){beep(300+rand(90),.05,.03,'square',180);dust.push({x:p.x,y:p.y-12,u:rand(50)-25,v:-40-rand(20),life:.3,col:gold})}
+ if(floor(elapsed/1.5)!==floor((elapsed-dt)/1.5))makeNoise(vanDoor,240);
+ if(ride.fix>=1){ride.fix=1;ride.fixed=true;car()[G.roadside.part]=65;practice(p,1,2);notify('Fixed! Get in and go',4);beep(520,.25,.05,'triangle',880)}
+}
+function roadsideDone(){
+ let s=G.stuck,a=G.roadside,lost=[];
+ for(let p of G.crew){p.aboard=false;if(p.quit)continue;if(p.left||p.hp<=0){lost.push(p.name);Object.assign(p,{left:false,hp:0,quit:true,dead:true})}}
+ unload();recount();G.sites=a.sites;G.route=a.route;delete G.roadside;
+ if(!G.bag[5]||G.crew.every(p=>p.hp<=0))return fail('The roadside took everything.');
+ reachTown('Fixed the '+partName(a.part)+' at the roadside.'+(lost.length?' Lost '+lost.join(', ')+'.':''),s)
+}
+function roadsidePlan(b){
+ setSize(940,560);let y=mapH-250;parkVan(mapW*.44,y+22);
+ return ()=>{road(y,86,b);
+  let k=zoneOut('Ditch',60,60,240,120,'seats',b);wreck(k.x+30+b(60),k.y+50,b);
+  let l=zoneOut('Rest stop',mapW-330,56,260,130,'table',b);furnish(l,b,60);
+  let m=zoneOut('Dry field',mapW*.3,mapH-124,340,90,'table',b);
+  wreck(120+b(60),y+30,b);wreck(mapW-190+b(40),y+26,b);lampPost(l.x+6,l.y+l.dep-8);bossSpot={x:mapW-90,y:y+40}}
+}
+
+// ---------- pages ----------
+function stuckPage(){
+ let s=G.stuck,dry=s.k==='dry',n=NODE[s.to];stepTitle(dry?'Out of fuel':'Broken down');
+ panel(27,87,586,56,dry?gold:red);ruinedCar(500,99,true,()=>0);
+ for(let i=0;i<4;i++){let t=(clock*.6+i*.25)%1;if(!dry)oval(round(576+sin(i*7+clock)*4),round(98-t*13),3+round(t*4),2+round(t*3),'#c9c3cf66')}
+ wrap(dry?'The tank is '+s.miss+' fuel short of '+n.name+'. The road is dark and nothing is moving. How do you get there?':'The '+partName(s.part)+(s.part==='tyre'?' have':' has')+' given up on the road to '+n.name+'. Nobody else is coming. What now?',39,97,phoneNow?46:62,ivory,phoneNow?1.5:1.2,phoneNow?14:14);
+ stuckOptions(s).forEach((o,i)=>{let x=27+(i%2)*298,y=150+floor(i/2)*86,h=zone(x,y,288,80,()=>vote(i,()=>chooseStuck(i)));
+  panel(x,y,288,80,h?ivory:o.why?red:edge,h?'#39364e':dark);
+  txt(o.n,x+11,y+9,o.why?faint:gold,1.5,'left',1,264);txt(o.good,x+11,y+28,mint,1.15,'left',1,266);
+  wrap(o.bad,x+11,y+42,36,tan,1.15,12);let w=o.why||o.risk;if(w)txt(w,x+277,y+67,red,1.15,'right')});
+ if(room){let v=room.votes.map((a,i)=>a>=0&&room.seats[i]?'P'+(i+1)+' picks '+(stuckOptions(s)[a]?.n||''):'').filter(Boolean).join('   ');if(v)mid(v,320,322,mint,1,560)}
+}
+function vanAdvice(){
+ let v=car(),low=PARTS.filter(a=>v[a[0]]<45).sort((a,b)=>v[a[0]]-v[b[0]])[0];return low?'Van '+low[1].toLowerCase()+' is worn. Fix it in Train + repair.':''
+}
+const fixPrice=()=>max(1,4-+(best(1)>=4)-+(best(1)>=8)),fixGain=()=>has(1)?35:25;
+function fixPart(p,k){
+ let a=PARTS[k];if(!a)return;let v=car();if(v[a[0]]>=100)return;
+ let price=fixPrice();if(G.bag[4]<price)return notify('Need '+price+' scrap');
+ stock(4,-price,p);v[a[0]]=min(100,v[a[0]]+fixGain());practice(p,1,5);beep(320,.23,.05,'triangle',825)
+}
+function vanRows(doIt){
+ let v=car(),price=fixPrice();
+ txt('Crew scrap '+G.bag[4]+'  /  Each repair adds '+fixGain()+' for '+price+' scrap'+(has(1)?'. Mechanic bonus':''),28,103,mint);
+ PARTS.forEach(([k,n,why],i)=>{let y=122+i*38,q=v[k];txt(n,28,y+4,ivory,1.5);txt(why,28,y+21,faint);r(268,y+5,110,9,edge);r(268,y+5,round(110*q/100),9,partColor(q));txt(Math.ceil(q),388,y+6,partColor(q));
+  if(q<100)button(424,y,185,27,'Repair / '+price+' scrap',()=>doIt('fix',i),'main');else txt('As good as new',516,y+9,mint,1,'center')});
+ txt('Start '+startTime().toFixed(1)+'s   /   Stall chance '+round(stallChance()*100)+'%',28,280,tan)
+}
+function phoneVan(doIt){
+ let v=car(),price=fixPrice();
+ PARTS.forEach(([k,n],i)=>{let x=12+(i%2)*310,y=83+floor(i/2)*76,q=v[k],worn=q<100;if(worn)button(x,y,306,70,'',()=>doIt('fix',i),'main');else panel(x,y,306,70);let col=worn?ink:ivory;
+  T(n,x+12,y+10,col,1.75);T(Math.ceil(q)+' of 100',x+294,y+11,col,1.5,'right');r(x+12,y+31,282,8,ink);r(x+13,y+32,round(280*q/100),6,partColor(q));T(worn?'Repair +'+fixGain()+' / '+price+' scrap':'As good as new',x+12,y+49,col,1.25)});
+ T('Start '+startTime().toFixed(1)+'s. Stall chance '+round(stallChance()*100)+'%. Weak parts break down on the road.',14,242,faint,1.25,'left',612)
+}
+// Anyone still standing can work on the van, whichever portrait is picked.
+function vanFix(op,k){
+ if(isGuest())return sendHost({t:'bench',op,index:k,rev:room.rev});
+ let i=mySeat();if(!(G.crew[i]?.hp>0))i=G.crew.findIndex(p=>p.hp>0);benchAction(i,op,k)
+}
+</script>
 <script>
 'use strict';
 const tilt=.82,goods=['Food','Fuel','Kit','9mm','Scrap','Freq shock','Gear','Charm','Skill manual'],tints=['#8ddd6a','#ffc257','#ff5364','#68bdff','#c9bdd5','#de91fe','#db9264','#ff9bf0','#8df3ff'];
@@ -5258,7 +5561,7 @@ function drawStats(p,x,y,keys=['HP','FED','STA','SLEEP','IRR'],gap=10){for(let k
 function alerts(p){return p.quit||p.hp<=0?[]:['HP','FED','SLEEP','IRR'].filter(k=>statLevel(k,p)===2).map(k=>statWord[k])}
 function campAdvice(){
  let list=[];for(let p of G.crew)if(!p.quit)for(let a of alerts(p))list.push(p.name+' is '+{Hurt:'badly hurt. Give 1 med.','Hungry -20%':'hungry: 20% weaker. Give food.','Tired -2':p.napped?'still tired. Rest again next stop.':G.rests?'tired: -2 all skills. Give a bunk.':'tired: -2 all skills. No bunks left.',Angry:'close to leaving. Rest or feed.'}[a]);
- return list.length?list[floor(clock/3)%list.length]:''
+ let van=vanAdvice();if(van)list.push(van);return list.length?list[floor(clock/3)%list.length]:''
 }
 function energyText(p){return p.known.includes(13)?floor(p.energy):floor(p.energy/capacity(p)*100)}
 // The van. Food, fuel and scrap always ride in it. The boot has 25 slots. The same things share a slot:
@@ -5375,7 +5678,7 @@ function primaryTarget(p,skipVan=false){
  if(!skipVan&&atTrunk(p))return {trunk:true,text:'Trunk',col:mint};
  if(!skipVan&&byVan(p)){
    let out=canLeave()?absent():[];
-   return {van:true,text:!canLeave()?'Check goals':out.length?'Enter / '+(out.length>1?out.length+' too far':out[0].name+' too far'):'Enter',col:mint}
+   return {van:true,text:G.roadside&&!ride.fixed?'Hold / Fix the '+partName(G.roadside.part):!canLeave()?'Check goals':out.length?'Get in / '+(out.length>1?out.length+' too far':out[0].name+' too far'):'Get in',col:mint}
  }
  let door=nearDoor(p);if(door)return {door,text:door.rear?'Rear exit':'Open',col:gold};
  let friend=p.pack[2]&&closest(p,G.crew,32,q=>!q.hp&&!q.quit&&los(p,q));if(friend)return {friend,text:'Revive '+friend.name,col:red};
@@ -5414,7 +5717,7 @@ function interact(p,secondary=false){
  if(t.a)return collect(p,t.a);
  if(t.loose){let a=t.loose;addWeapon(p,a.w);if(a.left)p.wear[a.w]=a.left;supply(p,a.w,a.count);drops.splice(drops.indexOf(a),1);recount();mark(p,arms[a.w][0],gold);return}
  if(!t.van)return notify(t.text);
- if(canLeave()){exitBy=G.crew.indexOf(p);go('exit');return}
+ if(canLeave())return board(p);if(G.roadside)return;
  notify(!nearZones()?'Search '+(ZONES-districts())+' more area'+(districts()<ZONES-1?'s':''):taken<goal?'Find '+(goal-taken)+' more items':!crossingDone()?nextPost().label:!power()?'Activate the relay':'Boss still alive')
 }
 function crowd(p){
@@ -5501,6 +5804,7 @@ function openBench(){desk=true;deskSeat=kitSlot();deskMode=0;buttons=[]}
 function repairCost(p,w){return max(1,Math.ceil((1-wear(p,w)/wearLimit[w])*10)-floor(best(12)/2))}
 function benchAction(i,op,k){
  let p=G.crew[i];if(page!=='camp'||!p?.hp||!Number.isInteger(k)||k<0)return;
+ if(op==='fix')fixPart(p,k);
  if(op==='train'&&k<skillNames.length&&p.points>0&&base(p,k)<10){p.points--;upgrade(p,k);beep(590,.15,.04,'triangle',990)}
  if(op==='repair'&&k<p.w.length){
  let w=p.w[k];if(!wearLimit[w]||wear(p,w)>=wearLimit[w])return;
@@ -5514,9 +5818,10 @@ function workbench(){
  let p=G.crew[deskSeat],mine=!room||mySeat()===deskSeat||hosting()&&!human(deskSeat);
  function doIt(op,index){if(!mine)return;if(isGuest())sendHost({t:'bench',op,index,rev:room.rev});else benchAction(deskSeat,op,index)}
  buttons=[];r(0,0,640,340,ink);txt('Roadside garage',25,17,ivory,2.5);
- button(380,12,107,26,'Train',()=>deskMode=0,!deskMode?'main':'');button(489,12,125,26,'Repair',()=>deskMode=1,deskMode?'main':'');
+ ['Train','Repair','Van'].forEach((a,i)=>button(334+i*95,12,90,26,a,()=>deskMode=i,deskMode===i?'main':''));
  let peek=-1;G.crew.forEach((q,i)=>{let x=25+i*149;if(button(x,51,143,38,'',()=>deskSeat=i,i===deskSeat?'main':''))peek=i;hero(q,x+16,79);txt(q.name+' / '+(q.quit?'Out':q.points+' PT'),x+34,67,i===deskSeat?ink:ivory)});
- if(!mine||p.quit)mid(p.quit?'Seat empty':'Each player trains their own survivor.',320,185,faint);
+ if(deskMode===2)vanRows(vanFix);
+ else if(!mine||p.quit)mid(p.quit?'Seat empty':'Each player trains their own survivor.',320,185,faint);
  else if(!deskMode){
  for(let [col,list] of [combatSkills,roadSkills].entries()){
    let x=25+col*298,color=col?gold:mint;
@@ -5543,7 +5848,7 @@ function workbench(){
  if(damaged)button(404,y,205,25,'Repair / '+repairCost(p,w)+' scrap',()=>doIt('repair',j),'main')})
  }
  button(25,299,117,29,'Back',()=>desk=false);
- txt(deskMode?'Repairs use scrap from the whole crew.':'Inspect a portrait for skills and equipment.',164,310,tan);
+ txt(deskMode===2?'A worn van starts slowly, stalls and breaks down.':deskMode?'Repairs use scrap from the whole crew.':'Inspect a portrait for skills and equipment.',164,310,tan);
 
  if(peek>=0)rundown(G.crew[peek],peek)
 }
@@ -5595,7 +5900,7 @@ function pickupArt(a){
 
 function pointerCue(){
  if(quick||bagOpen||page!=='raid')return;
- let p=G.crew[kitSlot()];if(!p.hp)return;
+ let p=G.crew[kitSlot()];if(!p.hp||p.aboard)return;
  let t=targetAt(p);if(!t&&!p.pressed)return;
  let key=padMode?padName('use'):keyName('KeyE'),label=t?'E  '+t.text:'SWARM / SLOWED',col=t?.col||red;
  let kw=max(13,key.length*6+3),X=(p.x-cam.x)*cam.z,Y=36+(p.y-cam.y)*cam.z*tilt,w=min(624,label.length*6+9+kw);
@@ -5827,7 +6132,7 @@ function glow(x,y,w,h,col){
 }
 let room=null,netSave=null,joining=null,errorLine='',loadingPeer;
 const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'};
-const netKey='ashline-crew-v8',hostPrefix='ashline-v20-',alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const netKey='ashline-crew-v8',hostPrefix='ashline-v21-',alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const hosting=()=>room?.host===true,isGuest=()=>room?.host===false,mySeat=()=>room?.me||0,human=i=>room?room.seats[i]:i<G.players;
 try{netSave=JSON.parse(localStorage.getItem(netKey)||localStorage.getItem('ashline-crew-v7'))}catch{}
 const el=id=>document.getElementById(id),dialogBox=el('popup'),modalOpen=()=>dialogBox.open;
@@ -5880,10 +6185,10 @@ async function ticket(pc,description){
  if(!pc.localDescription||pc.signalingState==='closed')throw Error('closed');
  let text=pc.localDescription.sdp;
  if(!text.includes('a=candidate:'))throw Error('No network route');
- return (description.type==='offer'?'ASH20-':'REPLY20-')+btoa(text)
+ return (description.type==='offer'?'ASH21-':'REPLY21-')+btoa(text)
 }
 function readTicket(str,type){
- let v=str.replace(/\s+/g,''),start=type==='offer'?'ASH20-':'REPLY20-';
+ let v=str.replace(/\s+/g,''),start=type==='offer'?'ASH21-':'REPLY21-';
  if(!v.startsWith(start)||v.length>32000)throw Error('Invalid invite');
  let sdp=atob(v.slice(start.length));
  if(!sdp.includes('m=application ')||/^m=(?!application )/m.test(sdp))throw Error('Not a game');
@@ -5934,9 +6239,9 @@ async function directInvite(){
  }catch{if(room===h&&pc.signalingState!=='closed'){cancel();notify('Invite failed. Check your connection.',4)}}
 }
 function directJoin(){
- directBox('Join direct','Paste the entire ASH20 invite from your host. Only accept invites from people you trust.',[['Make reply',async f=>{
+ directBox('Join direct','Paste the entire ASH21 invite from your host. Only accept invites from people you trust.',[['Make reply',async f=>{
  let offer;
- try{offer=readTicket(f.value,'offer')}catch{el('hint').textContent='Paste a complete ASH20 invite.';return}
+ try{offer=readTicket(f.value,'offer')}catch{el('hint').textContent='Paste a complete ASH21 invite.';return}
  let a=joining={peer:directPeer(),note:'Waiting for host...'};
  let pc=linkFor(a.peer),cancel=()=>endRoom();
  ask('Join direct','Making your reply...',[['Cancel',cancel]]);
@@ -5979,7 +6284,7 @@ async function connect(code,cont=false){
  try{
  let P=await peerClass();if(joining!==a)return;
  let id=code?'friend-'+randomID():randomID(),peer=a.peer=new P(hostPrefix+id,{secure:true,debug:0,config:ICE});
- peer.on('error',e=>{if(joining===a)endRoom(e.type==='peer-unavailable'?'Room not found. Check the code and that the host is online.':'Room service unreachable. Check the internet or use Direct co-op.');else if(room?.peer===peer)notify('Network issue / '+e.type)});
+ peer.on('error',e=>{if(joining===a)endRoom(e.type==='peer-unavailable'?'Room not found. Check the code, that the host is online, and that you both have the same version.':'Room service unreachable. Check the internet or use Direct co-op.');else if(room?.peer===peer)notify('Network issue / '+e.type)});
  peer.on('disconnected',()=>{if(room?.peer===peer&&!peer.destroyed)setTimeout(()=>{if(room?.peer===peer&&peer.disconnected&&!peer.destroyed)try{peer.reconnect()}catch{}},1800)});
  peer.on('open',()=>{
  if(joining!==a)return;
@@ -6044,7 +6349,7 @@ function hostLink(h,c){
  }else if(m.t==='build'&&page==='create'&&m.p){
  if(!h.cont)for(let [k,n] of Object.entries({role:13,perk:5,flaw:5,skin:5,look:7,dye:7}))if(Number.isInteger(m.p[k])&&m.p[k]>=0&&m.p[k]<n)draft[i][k]=m.p[k];
  h.ready[i]=m.ready===true;h.next=0
- }else if(m.t==='vote'&&['fork','event','route','loadout'].includes(page)&&Number.isInteger(m.v)&&m.v>=0&&m.v<4){h.votes[i]=m.v;h.next=0}
+ }else if(m.t==='vote'&&['fork','event','stuck','route','loadout'].includes(page)&&Number.isInteger(m.v)&&m.v>=0&&m.v<4){h.votes[i]=m.v;h.next=0}
  else if(m.t==='bag'&&page==='raid')bagCommand(i,m)
  else if(m.t==='trunk'&&page==='raid'&&link.bag)loadAction(i,m)
  else if(m.t==='load'&&page==='loadout')loadAction(i,m)
@@ -6081,7 +6386,7 @@ function snapshot(h){
  f.pumps=fittings.filter(o=>o.k==="pump").map(o=>[o.idx,o.fuel,floor(o.flow*100),+!!o.counted]);f.furniture=fittings.map(o=>o.hp);f.doors=doors.map(s=>s.broken?2:+s.opened);f.m=mobs.map(a=>[round(a.x),round(a.y),a.t,ceilTime(a.hp),round(a.max),a.boss?1:0,a.wind>0?round(a.wind*100)/100:0,a.flash>0?1:0,a.id,+(a.stun>0),a.mode==='hunt'?a.mood>0?3:2:a.mode==='seek'?1:0,round((a.look||0)*10)/10,a.strike>0?round(a.strike*100)/100:0,...(a.opening>0||a.boss||a.wind>0||a.strike>0||a.rush>0?[a.phase,a.style,a.aim,a.shell,a.rush,a.angle,a.form,a.opening,a.turn]:[])]);
  f.a=crates.map(a=>[a.x,a.y,a.t,+a.used,+!!a.relay,+!!a.rare,a.block??0,a.t===6?a.w:null,a.ammo,a.sx,a.sy,+!!a.salvage]);
  f.b=shots.slice(-45).map(a=>[round(a.x),round(a.y),round(a.u),round(a.v),+a.evil,a.w]);
- f.p=pools.map(a=>[round(a.x),round(a.y),a.k||0]);Object.assign(f,{attacks,mist,stains,drops,fx:fx.slice(-9),rings:rings.slice(-4),deco,elapsed,alarm,taken,goal,shake})
+ f.p=pools.map(a=>[round(a.x),round(a.y),a.k||0]);Object.assign(f,{ride,attacks,mist,stains,drops,fx:fx.slice(-9),rings:rings.slice(-4),deco,elapsed,alarm,taken,goal,shake})
  }
  return f
 }
@@ -6102,7 +6407,7 @@ function acceptFrame(h,f){
  mobs=f.m.map(([x,y,t,hp,max,boss,wind,flash,id,stun,mind,look,strike,phase,style,aim,shell,rush,angle,form,opening,turn])=>({x,y,t,hp,max,boss,wind,flash,id,stun,strike,look,mode:['idle','seek','hunt','hunt'][mind],mood:+(mind===3),phase,style,aim,shell,rush,angle,form,opening,turn}));
  h.tween=[];if(!change){for(let p of [...mobs,...G.crew]){let old=p.id===undefined?before.crew[G.crew.indexOf(p)]:oldM.get(p.id);if(old&&dist(old,p)<18)h.tween.push([p,old.x,old.y,p.x,p.y])}}
  crates=f.a.map(([x,y,t,used,relay,rare,block,w,ammo,sx,sy,salvage])=>({x,y,t,used,relay,rare,block,w,ammo,sx,sy,salvage}));
- shots=f.b.map(([x,y,u,v,evil,w])=>({x,y,u,v,evil,w}));pools=f.p.map(([x,y,k])=>({x,y,k}));stains=f.stains;drops=f.drops;fx=f.fx;rings=f.rings||[];dust=[];deco=f.deco;attacks=f.attacks||[];mist=f.mist||[];elapsed=f.elapsed;alarm=f.alarm;taken=f.taken;goal=f.goal;shake=f.shake
+ shots=f.b.map(([x,y,u,v,evil,w])=>({x,y,u,v,evil,w}));pools=f.p.map(([x,y,k])=>({x,y,k}));stains=f.stains;drops=f.drops;fx=f.fx;rings=f.rings||[];dust=[];deco=f.deco;attacks=f.attacks||[];mist=f.mist||[];ride=f.ride||newRide();elapsed=f.elapsed;alarm=f.alarm;taken=f.taken;goal=f.goal;shake=f.shake
  }
  }
  notice=f.notice;noticeTime=f.noticeTime;keepRun(h)
@@ -6154,13 +6459,13 @@ function networkHUD(){
  if(page==='create'&&h.cont&&!phoneNow)buttons=buttons.filter(b=>b.y>=300&&b.x!==120||b.y===55&&b.x<410);
  if(page==='create'&&!phoneNow)for(let i=1;i<4;i++)if(h.seats[i]){r(28+i*62,182,54,4,h.ready[i]?mint:red);mid(h.ready[i]?'READY':'EDIT',55+i*62,115,h.ready[i]?mint:red)}
  if(isGuest()&&!bagOpen){
- buttons=buttons.filter(b=>page==='create'&&(phoneNow||!h.cont||b.y>=300&&b.x!==120)||page==='fork'&&b.y===132||page==='event'&&b.y===254||page==='camp'&&(b.x===337||b.local)||page==='route'&&(b.vote||b.local)||page==='loadout');
+ buttons=buttons.filter(b=>page==='create'&&(phoneNow||!h.cont||b.y>=300&&b.x!==120)||page==='fork'&&b.y===132||page==='event'&&b.y===254||page==='stuck'&&b.w===288||page==='camp'&&(b.x===337||b.local)||page==='route'&&(b.vote||b.local)||page==='loadout');
  if(page==='raid')button(600,5,32,24,'X',quitRoom)
  }
  if(page==='raid'){if(isGuest()&&performance.now()-h.last>1500)roomNotice();else if(!bagOpen&&bagHolders().length){let m='Paused / '+bagHolders().map(i=>G.crew[i].name).join(' + ')+' in the bag';r(318-m.length*3-10,47,m.length*6+20,17,ink);mid(m,318,52,gold)}return}
  if(['fork','event'].includes(page))for(let i=0;i<2;i++){let names=h.votes.map((v,j)=>v===i?'P'+(j+1):'').filter(Boolean).join(' ');if(names)txt(names,300+i*299,page==='fork'?274:313,mint,1,'right')}
  roomNotice();r(0,340,640,20,ink);txt(h.host?'HOST / '+h.code:'P'+(h.me+1)+' / '+(h.ms??'-')+' MS',10,347,mint);
- txt(h.seats.filter(Boolean).length+'/4    '+(h.host?'Host leads the crew':['fork','event'].includes(page)?'Pick a card to vote. Host decides.':'Host leads / ESC to leave'),148,347,faint);
+ txt(h.seats.filter(Boolean).length+'/4    '+(h.host?'Host leads the crew':['fork','event','stuck'].includes(page)?'Pick a card to vote. Host decides.':'Host leads / ESC to leave'),148,347,faint);
  if(!modalOpen())button(548,339,84,20,h.host?h.peer.direct?'Invite':'Copy code':'Leave',h.host?h.peer.direct?directInvite:copyRoom:quitRoom)
 }
 function sync(){bg('Joining','Connecting to host');mid('Receiving crew data...',320,163,mint,1.5)}
