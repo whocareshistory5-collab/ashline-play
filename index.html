@@ -3,7 +3,7 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ashline">
 <meta name="theme-color" content="#100e1c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<script>window.ashWeb="2.9.0"</script>
+<script>window.ashWeb="2.9.1"</script>
 <title>Ashline — Neon Run</title>
 <style>
 *{box-sizing:border-box}body{margin:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;background:#100e1c;height:100dvh;overflow:hidden;display:grid;place-items:center;color:#fff1cd;font:16px/1.45 Consolas,monospace}
@@ -214,14 +214,13 @@ function go(s){trunkMode=false;journal=false;if(page==='intro'&&s!=='intro')stop
 const viable=g=>g.bag[5]>0&&g.crew.some(p=>p.hp>0&&!p.quit);
 let raidSerial=0,swarmRemainder=5,journal=false;
 function swarmCount(n){swarmRemainder+=n;let plus=floor(swarmRemainder/10);swarmRemainder%=10;return n+plus}
-const orders=['Follow','Defend','Quiet'];
+const orders=['Follow','Quiet'];
 function commandCrew(){
  if(isGuest()||page!=='raid'||bagOpen||quick)return;
  let lead=G.crew[kitSlot()];if(!lead.hp)lead=G.crew.find(q=>q.hp);if(!lead)return;
- let mode=G.order=((G.order||0)+1)%3;
- G.anchor=mode===1?{x:lead.x,y:lead.y}:null;rally=0;
+ let mode=G.order=G.order?0:1;rally=0;
  for(let p of G.crew){p.escort=p.trailHeading=p.coverTarget=undefined;p.reaction=0;p.detour=null}
- notify(['Follow / stay with the crew','Defend / hold the blue flag','Quiet / soft steps, melee in self-defence only'][mode]);beep(440+mode*110)
+ notify(['Follow / stay with the crew','Quiet / soft steps. Ends by itself in a fight'][mode]);beep(440+mode*110)
 }
 function identities(){
  for(let p of G.crew){if(!p.uid)p.uid='r'+(G.uidNext=(G.uidNext||0)+1);p.bonds??={};p.memories??=[]}
@@ -469,7 +468,6 @@ function siteArt(){
   box(x-9,y-24,19,18,ink,'#141932');for(let j=0;j<7;j++)for(let i=0;i<7;i++)if(parseInt(sprite.slice(j*2,j*2+2),16)&(64>>i))r(x-7+i*2,y-22+j*2,2,2,k);
   if(!s.used){let Y=y-30+sin(clock*4)*2;line(x-4,Y-4,x,Y,k,2);line(x,Y,x+4,Y-4,k,2)}
  }
- if(G.anchor){let {x,y}=G.anchor;r(x,y-21,2,21,ivory);r(x+2,y-21,11,7,blue)}
  for(let q of f.posts){
   let {x,y}=q,k=q.done?mint:gold;glow(x,y,28,23,k);
   if(q.running&&!q.done)for(let j=0;j<48;j++){let a=j*Math.PI/24;r(x+42*cos(a),y+42*sin(a),3,3,j<6*f.held?mint:gold)}
@@ -579,7 +577,9 @@ function randomMob(){return rand(min(7,2+floor(G.level/3)))}
 function mark(p,m,col=ivory){fx.push({x:p.x,y:p.y-19,m,col,life:1})}
 function burst(p,col,count=7){for(let i=0;i<count;i++)dust.push({x:p.x,y:p.y-7,u:rand(75)-37,v:-rand(62),life:.25+Math.random()*.2,col})}
 function spirit(n){G.bag[5]=clamp(G.bag[5]+n,0,100)}
-function hurt(p,n,acid=false){if(p.inv>0||p.hp<=0||p.aboard&&!vanOpen)return;n=max(1,round((n-(charm(1)?2:0)-G.armor)*(acid&&p.perk==0?.5:1)*(G.mode=='Hard road'?1.35:1)));p.hp=max(0,p.hp-n);p.inv=.68;shake=.11;mark(p,'-'+n,red);burst(p,red);beep(112,.14,.05,'sawtooth',46);if(!p.hp){spirit(-5);upset(p,9)}}
+// Bots cannot read a boss like a person can, so blows land softer on them.
+const BOTGUARD=.75;
+function hurt(p,n,acid=false){if(p.inv>0||p.hp<=0||p.aboard&&!vanOpen)return;if(G.crew.includes(p)&&!human(G.crew.indexOf(p)))n*=BOTGUARD;n=max(1,round((n-(charm(1)?2:0)-G.armor)*(acid&&p.perk==0?.5:1)*(G.mode=='Hard road'?1.35:1)));p.hp=max(0,p.hp-n);p.inv=.68;shake=.11;mark(p,'-'+n,red);burst(p,red);beep(112,.14,.05,'sawtooth',46);if(!p.hp){spirit(-5);upset(p,9)}}
 function hit(e,d,p,k=5,w=-1){
  if(e.hp<=0||e.shell>0)return;
  if(e.t===0&&!e.boss&&e.opening>0&&!p?.dot)d*=1.35;if(!p?.dot&&(!e.flash||e.flash<=0||d>=40))fx.push({x:e.x,y:e.y-32,m:String(round(d)),col:d>=50?gold:ivory,life:.46});e.hp-=d;e.flash=.095;if(!p?.dot)roused(e,p);burst(e,colors[e.t],3);
@@ -846,7 +846,7 @@ const stories=[
 function fail(s){G.reason=s;go('lost');beep(226,.95,.09,'triangle',50)}
 function settle(){
 if(onEnd()&&!crossingDone())return notify('Finish the crossing first');if(node().kind==='end'&&G.bossWin!==G.level)return notify('Defeat '+bossInfo()[0]+' first');
-let haven=node().kind==='haven',jobText=haven?'':settleMissions();G.field=null;G.anchor=null;if(!haven)G.risk=0;let b=G.bag,left=[],lost=[];
+let haven=node().kind==='haven',jobText=haven?'':settleMissions();G.field=null;if(!haven)G.risk=0;let b=G.bag,left=[],lost=[];
 for(let p of G.crew){if(p.quit)continue;if(p.left)left.push(p.name);else if(!p.hp)lost.push(p.name);else continue;p.left=false;p.hp=0;p.quit=true;p.dead=true}
 unload();recount();let {ate,hungry}=supper(),starving=hungry.some(p=>p.fed<=0);spirit(starving?-6:hungry.length?-2:2);
 G.report=nodeName()+' / '+(haven?'a night under a real roof':taken+' items')+'. Ate '+ate+' food. '+(hungry.length?(starving?'Starving: ':'Hungry: ')+hungry.map(p=>p.name).join(', ')+'.':'Crew fed. +2 spirit.')+jobText;
@@ -936,7 +936,7 @@ button(27,306,83,30,'Back',()=>go('home'));button(120,306,130,30,'Randomise',()=
 function bag(y){
 for(let i=0;i<6;i++){let x=27+i*99;box(x,y,94,22,edge,ink);icon(i,x+6,y+7);txt(lootNames[i],x+20,y+8,faint);txt(G.bag[i],x+87,y+6,lc[i],1.5,'right',1,29)}}
 function stepTitle(a){bg(a,'STOP '+String(G.level).padStart(2,'0')+'  /  '+nodeName()+'  /  '+regionOf().n);bag(55)}
-function guideLines(n){return n===2?[['01  Road map','Pick each next town. Navigation and Scouts see further. '+(phoneNow?'Tap the small map in a raid.':'Press '+keyName('KeyM')+' in a raid for the town map.')],['02  Stat colours','Under 30 fed: 20% less health, stamina and damage. Under 50 sleep: -1 all skills. Under 25: -2.'],['03  Food and medicine',phoneNow?'Eat at camp. In raids, tap the med kit or the frequency shock.':'Eat at camp. In raids, use F for a med kit or R for a frequency shock.'],['04  Crew',phoneNow?'Tap ORDERS for Follow, Defend or Quiet. CALL regroups bots. See the journal at camp.':'V or R3 cycles Follow, Defend and Quiet. C regroups bots. See Crew journal at camp.'],['05  Extract','Find the goal items in 3 areas. Train every 2 clears. Leaving short costs 4 spirit.'],['06  Load up',(phoneNow?'Tap USE':'Use E')+' at the rear of the van to store gear. The trunk has 25 slots. Matching items stack.'],['07  Ways out','Four exits: Mexicali gate, the Ensenada ferry, the La Paz airlift and San Luis.'],['08  Driving',(phoneNow?'USE':'Use E')+' at the van gets you in. Hold it to start the engine. The noise draws monsters. Press again to go.'],['09  Van repairs','Engine, tyres, battery and body wear out. Fix them at camp under Train + repair, or risk a breakdown.']]:[['01  Missions','Follow the gold stars. Optional, but they pay in skill points, reveals, manuals and rare gear.'],['02  Being seen','Monsters must see, hear or bump into you. Walls and shut doors block sight. ? looking, ! hunting.'],['03  Noise','Gunshots carry furthest and draw monsters to the spot. Melee is quiet. Sneak up from behind.'],['04  Doors','Use opens and shuts them. A shut door buys seconds. Monsters break it down.'],['05  Bosses','Every alpha drops a unique weapon, a charm and a skill manual. You may leave without fighting.'],['06  The border','One guardian with 5 forms, or 3 guardians in a row. Bring kits, ammo, shocks and rested crew.'],['07  Charms',(G?.charms||[]).length?G.charms.map(k=>CHARMS[k][0]+(G.charms.length<4?' ('+CHARMS[k][1]+')':'')).join(', '):'Found on bosses and sent by people you save. They help the whole crew for the rest of the trip.']]}
+function guideLines(n){return n===2?[['01  Road map','Pick each next town. Navigation and Scouts see further. '+(phoneNow?'Tap the small map in a raid.':'Press '+keyName('KeyM')+' in a raid for the town map.')],['02  Stat colours','Under 30 fed: 20% less health, stamina and damage. Under 50 sleep: -1 all skills. Under 25: -2.'],['03  Food and medicine',phoneNow?'Eat at camp. In raids, tap the med kit or the frequency shock.':'Eat at camp. In raids, use F for a med kit or R for a frequency shock.'],['04  Crew',phoneNow?'Tap ORDERS for Follow or Quiet. CALL regroups bots. See the journal at camp.':'V or R3 switches Follow and Quiet. C regroups bots. See Crew journal at camp.'],['05  Extract','Find the goal items in 3 areas. Train every 2 clears. Leaving short costs 4 spirit.'],['06  Load up',(phoneNow?'Tap USE':'Use E')+' at the rear of the van to store gear. Matching items share a slot.'],['07  Ways out','Four exits: Mexicali gate, the Ensenada ferry, the La Paz airlift and San Luis.'],['08  Driving',(phoneNow?'USE':'Use E')+' at the van gets you in. Hold it to start the engine. The noise draws monsters. Press again to go.'],['09  Van care','Repair, upgrade or swap it at camp under Train + repair. Missions and havens offer other vehicles.']]:[['01  Missions','Follow the gold stars. Optional, but they pay in skill points, reveals, manuals and rare gear.'],['02  Being seen','Monsters must see, hear or bump into you. Walls and shut doors block sight. ? looking, ! hunting.'],['03  Noise','Gunshots carry furthest and draw monsters to the spot. Melee is quiet. Sneak up from behind.'],['04  Doors','Use opens and shuts them. A shut door buys seconds. Monsters break it down.'],['05  Bosses','Every alpha drops a unique weapon, a charm and a skill manual. You may leave without fighting.'],['06  The border','One guardian with 5 forms, or 3 guardians in a row. Bring kits, ammo, shocks and rested crew.'],['07  Charms',(G?.charms||[]).length?G.charms.map(k=>CHARMS[k][0]+(G.charms.length<4?' ('+CHARMS[k][1]+')':'')).join(', '):'Found on bosses and sent by people you save. They help the whole crew for the rest of the trip.']]}
 function help(){
 if(phoneNow&&phoneGuide())return;
 bg('Field manual','ASHLINE / PC');['Keyboard','Controller','Survival','Raids','Bestiary'].forEach((a,i)=>button(27+i*119,57,109,26,a,()=>guide=i,i==guide?'main':''));panel(27,96,585,203);
@@ -1394,7 +1394,7 @@ function musicShop(){
  let cost=prices(),own=onHand();['3 food','2 fuel','Medical kit','9mm pack x8','Freq shock','Blade +5','Armour +1','Shotgun','Mixed ammo','Bazooka'].forEach((v,i)=>{let x=28+299*(i%2),y=119+floor(i/2)*29,maxed=i===5&&G.weapon>=4||i===6&&G.armor>=4;
  button(x,y,280,26,'',()=>trade(i));txt(v,x+10,y+9,ivory);txt(own[i],x+98,y+9,mint,1,'left',1,118);txt(maxed?'MAX':cost[i]+' scrap',x+270,y+9,maxed?faint:cost[i]>G.bag[4]?red:gold,1,'right')});
  button(28,266,280,25,'Sell 4 food / +1 scrap',()=>trade(10));button(327,266,280,25,'Sell 1 kit / +2 scrap',()=>trade(11));
- button(28,305,115,27,'Back',()=>go('camp'));txt('Goods go in the van. Boot '+bootUsed()+' of '+BOOT+'. Sort gear before the next raid.',157,315,faint)
+ button(28,305,115,27,'Back',()=>go('camp'));txt('Goods go in the van. Boot '+bootUsed()+' of '+bootSize()+'. Sort gear before the next raid.',157,315,faint)
 }
 function prices(){return [5,7,10,5,12,18+10*G.weapon,22+12*G.armor,30,14,60]}
 function onHand(){
@@ -1686,7 +1686,7 @@ function eventPage(){
 const strangers=['Mags','Ollie','Vera','Roy','Sage','Doc','Rita','Finch','Joe','Dottie','Sam','Kay','Monty','Gus','Ada','Art','Zig','Bud','Lou','Dale','Cleo','Bert','Dawn','Oz'];
 const boasts=['I collect spare parts. Mostly from things that used to work.','That noise? Your fan belt. Or a very small horse.','I saved a man with a shoelace once. Lovely shoes.','I open jars for a living. Doors cost extra.','I can read a map upside down. Long story.','I made a bunk bed out of two beds. Proud of it.','I found these keys in a pocket. Not mine, granted.','I hit a moving target last week. It was my lunch.','I can make soup from practically anything. Try me.','I take requests. I also reserve the right to ignore them.','I got a cat down from a tree during the blast. Twice.','I can track anything on foot. Except my old dog.','I can fix a gun. Your driving is beyond me.'];
 function roadside(){
- campTalk();let haven=node().kind==='haven';G.candidate=null;G.rests=haven?4:2;G.crew.forEach(p=>p.napped=false);
+ campTalk();let haven=node().kind==='haven';G.candidate=null;G.rests=(haven?4:2)+(hasUp('bunk')?1:0);G.crew.forEach(p=>p.napped=false);
  if(haven||G.crew.some(p=>p.quit)||Math.random()<.46){
  let role=rand(13),p={name:pick(strangers.filter(n=>!G.crew.some(q=>q.name===n))),role,look:rand(7),dye:rand(7),skin:rand(5),perk:rand(5),flaw:rand(5)};
  initStats(p,0);p.level=1+rand(2+floor(G.level/3));p.max+=3*(p.level-1);p.hp=min(p.max,p.max-rand(46)+2*best(10)+(has(10)?8:0));p.anger=rand(38);p.sleep=49+rand(52);p.fed=50+rand(51);if(role!==12&&G.level>=4&&!rand(4)){p.w.push(6+rand(3));supply(p,p.w[1],3)}
@@ -1930,14 +1930,14 @@ function loadout(trunk=false){
  box(x,y,90,14,sel?gold:h?ivory:k==='a'&&n?blue:ink,sel?'#443143':k==='a'?'#142849':dark);txt(k==='a'?ammoType[j]:j===2?'Med kits':'Shocks',x+5,y+4,n?k==='a'?blue:ivory:faint,1,'left',1,62);txt(n,x+84,y+4,n?mint:faint,1,'right')});
  let cal=s?.k==='a'?s.j:s?.k==='w'?slot(s.w):undefined;
  // In the boot
- let cells=bootCells(),used=bootUsed();panel(321,107,291,169,used>=BOOT?red:gold);txt('Van trunk',329,113,gold);txt(used+' of '+BOOT+' slots'+(used>=BOOT?' / full':''),604,113,used>=BOOT?red:mint,1,'right');
- for(let i=0;i<max(BOOT,cells.length);i++){let x=326+(i%5)*56,y=124+floor(i/5)*30,a=cells[i];if(i>=BOOT)break;
- if(!a){box(x,y,55,28,'#1b2745',ink);continue}
- let h=zone(x,y,55,28,pick(true,a.k,a.j,a.w)),sel=on(true,a.k,a.j);box(x,y,55,28,sel?gold:h?ivory:a.k==='a'?cal===a.j?mint:blue:edge,sel?'#443143':a.k==='a'?'#142849':dark);
- if(a.n>1&&a.k!=='a'){let m=String(a.n).length*6+8;r(x+54-m,y+1,m,10,ink);txt('x'+a.n,x+53,y+2,mint,1,'right')}
- if(a.k==='w'){weaponIcon(a.w,x+(a.n>1?20:27),y+10,1,a.n>1?35:46);mid(arms[a.w][0],x+28,y+19,sel?gold:ivory,1,50)}
- else if(a.k==='a'){mid(ammoType[a.j],x+27,y+5,blue,1,50);mid(a.n,x+27,y+16,sel?gold:ivory,1.2,50)}
- else{if(a.j===2)icon(2,x+23,y+4);else{box(x+21,y+5,12,10,ink,edge);r(x+23,y+7,5,4,mint);r(x+29,y+12,2,2,gold)}mid((a.j===2?'Med kit':'Shock')+(a.n>1?'s':''),x+28,y+19,sel?gold:ivory,1,50)}}
+ let cells=bootCells(),used=bootUsed(),many1=max(bootSize(),cells.length),cols=max(5,ceilTime(many1/5)),cw=floor(284/cols);panel(321,107,291,169,used>=bootSize()?red:gold);txt('Van trunk',329,113,gold);txt(used+' of '+bootSize()+' slots'+(used>=bootSize()?' / full':''),604,113,used>=bootSize()?red:mint,1,'right');
+ for(let i=0;i<many1;i++){let x=326+(i%cols)*cw,y=124+floor(i/cols)*30,a=cells[i];
+ if(!a){box(x,y,cw-1,28,'#1b2745',ink);continue}
+ let h=zone(x,y,cw-1,28,pick(true,a.k,a.j,a.w)),sel=on(true,a.k,a.j);box(x,y,cw-1,28,sel?gold:h?ivory:a.k==='a'?cal===a.j?mint:blue:edge,sel?'#443143':a.k==='a'?'#142849':dark);
+ if(a.n>1&&a.k!=='a'){let m=String(a.n).length*6+8;r(x+cw-2-m,y+1,m,10,ink);txt('x'+a.n,x+cw-3,y+2,mint,1,'right')}
+ if(a.k==='w'){weaponIcon(a.w,x+(a.n>1?cw*.36:cw/2-1),y+10,1,cw-(a.n>1?21:10));mid(arms[a.w][0],x+cw/2,y+19,sel?gold:ivory,1,cw-6)}
+ else if(a.k==='a'){mid(ammoType[a.j],x+cw/2-1,y+5,blue,1,cw-6);mid(a.n,x+cw/2-1,y+16,sel?gold:ivory,1.2,cw-6)}
+ else{if(a.j===2)icon(2,x+cw/2-5,y+4);else{box(x+cw/2-7,y+5,12,10,ink,edge);r(x+cw/2-5,y+7,5,4,mint);r(x+cw/2+1,y+12,2,2,gold)}mid((a.j===2?'Med kit':'Shock')+(a.n>1?'s':''),x+cw/2,y+19,sel?gold:ivory,1,cw-6)}}
  // What to do with it
  let y=280;
  if(!s&&trunk)txt('Select a weapon, med kit, shock or ammo stack to move it.',32,287,ivory);else if(!s)txt('Blue stacks are ammo. Guns share matching rounds. When trading guns, send ammo separately.',28,287,blue,1,'left',1,584);
@@ -2336,7 +2336,7 @@ function hasRelay(){if(G?.roadside)return false;let n=node();return n.kind==='re
 function hotZone(){return !G?.roadside&&node().kind==='hazard'}
 function revealRange(){return 2+(G.scan||0)+floor(best(4)/4)+floor(best(11)/5)+(G.crew.some(p=>p.role===11&&p.hp>0)?1:0)}
 function scouted(n){return n.tier<=G.level+revealRange()||G.path.includes(n.id)}
-function fuelFor(l){return max(min(1,l.fuel),l.fuel-(G.level%3===0&&(has(1)||best(1)>=6)?1:0)-(charm(7)?1:0))}
+function fuelFor(l){return max(min(1,l.fuel),l.fuel+vehFuel(l)-(G.level%3===0&&(has(1)||best(1)>=6)?1:0)-(charm(7)?1:0))}
 function danger(n){return n.kind==='haven'?0:min(5,1+floor((n.tier-1)/5)+(['hazard','alpha','end'].includes(n.kind)?1:0))}
 function openerText(){let n=node();if(n.id==='calexico'||n.opener==null)return BLURB[n.id]||'';return openers[n.opener]}
 function endingsFound(){try{return JSON.parse(localStorage.ashEndings||'[]')}catch{return []}}
@@ -2371,14 +2371,14 @@ function travel(){
 // Arrive at the next stop. s holds the trouble on the way, if there was any.
 function reachTown(say,s=null){
  let to=s?.to||G.go,l=node().links.find(l=>l.to===to);if(!l){G.go=G.stuck=null;return go('route')}
- let n=NODE[l.to],cost=fuelFor(l),saved=l.fuel-cost,used=min(cost,G.bag[1]);
+ let n=NODE[l.to],cost=fuelFor(l),saved=max(0,l.fuel+vehFuel(l)-cost),used=min(cost,G.bag[1]);
  stock(1,-used);if(!(s&&car().dead))roadWear(l);
  G.stuck=null;G.go=null;G.node=n.id;G.path.push(n.id);G.level++;
- G.report=(s?'':G.report+' ')+'The road to '+n.name+' burned '+used+' fuel'+(saved?' ('+saved+' saved by the mechanic)':'')+'.'+(say?' '+say:'');
+ G.report=(s?'':G.report+' ')+'The road to '+n.name+' burned '+used+' fuel'+(saved?' ('+saved+' saved on the way)':'')+'.'+(say?' '+say:'');
  if(!G.bag[5]||G.crew.every(p=>!p.hp))return fail('The van rolled to a stop in the middle of nowhere. Nobody got out.');
  for(let e of G.echo.filter(e=>e.at==G.level)){if(e.gift){let s=openGift(e);G.report+=s;log(s.trim());continue}stock(e.t,e.n);if(!e.n)G.risk=-1;G.report+=' '+e.msg;log(e.msg)}if(charm(5)){stock(0,2);G.report+=' The cool box held 2 food.'}
  if(n.kind==='haven'){for(let p of G.crew)if(!p.quit){p.hp=min(p.max,p.hp+15);upset(p,-10)}spirit(4);elapsed=0;taken=0;for(let a of PARTS)car()[a[0]]=min(100,car()[a[0]]+12);G.report+=' Safe haven! Crew patched up, van looked over.'}
- recount();pickStory();G.phase='event';go('event');checkpoint()
+ G.report+=vehicleStop(n);recount();pickStory();G.phase='event';go('event');checkpoint()
 }
 function kindColor(k){return {start:red,town:ivory,hazard:red,haven:mint,relay:blue,alpha:gold,end:gold}[k]||faint}
 const KIND_ART={
@@ -2928,7 +2928,14 @@ function blocked(x,y,w,h,gap=26){
  if(x<rig.x+87+70&&x+w>rig.x-60&&y<rig.y+42+46&&y+h>rig.y-44)return true;
  return walls.some(a=>x-gap<a.x+a.w&&x+w+gap>a.x&&y-gap<a.y+a.h&&y+h+gap>a.y)||doors.some(d=>abs(d.door-(x+w/2))<d.n+w/2+14&&abs(d.gate+4-(y+h/2))<h/2+27)
 }
-function wreck(x,y,b){x=round(x);y=round(y);if(blocked(x-4,y-8,81,50))return;wall(x,y,73,35);ruinedCar(x,y,false,b);r(x+7,y+33,59,2,'#10172f')}
+let carSpots=[];
+// Every stop needs a parked car well away from the van, in case there is a vehicle to claim.
+function spareWreck(){
+ if(carSpots.some(q=>Math.hypot(q.x+36-vanSpot.x,q.y+48-vanSpot.y)>200)||G.roadside)return;let b=rng(G.seed+G.level*41+G.route);
+ for(let t=0;t<300;t++){let x=24+b(mapW-140),y=60+b(mapH-150);if(Math.hypot(x+36-vanSpot.x,y+48-vanSpot.y)<240||blocked(x-16,y-14,106,84))continue;
+  if(spots.some(s=>!s.outside&&x+80>s.x-12&&x-8<s.x+s.w+12&&y+60>s.y-24&&y-24<s.y+s.dep+20))continue;let n=carSpots.length;wreck(x,y,b);if(carSpots.length>n)return}
+}
+function wreck(x,y,b){x=round(x);y=round(y);if(blocked(x-4,y-8,81,50))return;wall(x,y,73,35);carSpots.push({x,y});ruinedCar(x,y,false,b);r(x+7,y+33,59,2,'#10172f')}
 function cargo(x,y,w,h,col,tag=''){
  x=round(x);y=round(y);if(blocked(x,y,w,h))return false;wall(x,y,w,h);oval(x+w/2+4,y+h-1,round(w*.55),7,'#050a1c88');box(x,y-16,w,h+16,ink,col,2);r(x+2,y-14,w-4,3,'#ffffff44');
  for(let X=x+6;X<x+w-4;X+=7)r(X,y-8,2,h+4,'#00000033');r(x+2,y+h-5,w-4,3,'#00000044');if(tag)mid(tag,x+w/2,y+h/2-8,'#ffffff99',1,w-10);return true
@@ -3157,7 +3164,7 @@ function layout(){
  if(key&&key!==first)inside=[first,key,...inside.filter(n=>n!==first&&n!==key)];
  if(id===14)inside=['Screen one','Screen two','Projection',...inside.filter(n=>!['Screen one','Screen two','Projection'].includes(n))];
  let paint=(G.roadside?roadsidePlan:plans[planOf[id]||'store'])(b,v,inside,outside),el=document.createElement('canvas');el.width=mapW;el.height=mapH;let old=c;c=el.getContext('2d');
- ground0(b);wall(rig.x,rig.y,87,42);paint();for(let s of spots)if(!s.outside&&!s.hall)furnish(s,b,84);scatter(b);
+ carSpots=[];ground0(b);wall(rig.x,rig.y,87,42);paint();spareWreck();for(let s of spots)if(!s.outside&&!s.hall)furnish(s,b,84);scatter(b);
  regionGround(b);districtArt();
  // Swarm nests: indoor rooms first, never beside the van.
  let far=spots.filter(s=>!s.hall&&s.w*s.dep>7000&&Math.hypot(s.x+s.w/2-vanSpot.x,s.y+s.dep/2-vanSpot.y)>250),small=planOf[id]==='station',want=(small?1:2)+(hotZone()?1:0)+(G.route&&!small?1:0);
@@ -3168,7 +3175,7 @@ function layout(){
  if(s.swarm)glow(s.x+round(s.w/2),s.y+round(s.dep/2),round(min(90,s.w/3)),round(min(50,s.dep/3)),'#ff3b4f')
  }
  for(let f of signs)f();
- vanBase(el);ruinedCar(rig.x,rig.y,true,b);glow(rig.x+86,rig.y+19,26,14,gold);glow(rig.x+1,rig.y+27,16,9,red);for(let j=0;j<4;j++)r(rig.x+86+j*7,rig.y+16-j,7,6+j*2,'#ffd56c21');
+ vanBase(el);vehicleArt(rig.x,rig.y,car());glow(rig.x+86,rig.y+19,26,14,gold);glow(rig.x+1,rig.y+27,16,9,red);for(let j=0;j<4;j++)r(rig.x+86+j*7,rig.y+16-j,7,6+j*2,'#ffd56c21');
  for(let s of doors)if(s.manual){wall(s.door-s.n,s.gate,2*s.n,9);s.barrier=walls.at(-1)}
  c=old;ground=el;sealCheck()
 }
@@ -3220,7 +3227,7 @@ function mini(){
  for(let s of doors)q(s.door-s.n,s.gate-4,s.n*2,12,s.broken?tan:s.manual&&!s.opened?red:mint);
  for(let a of crates)if(!a.used)dot(a.x,a.y,a.relay?2:.5+big*.5,a.relay?mint:a.rare||a.t>6?gold:faint);
  for(let e of mobs)if(e.boss)dot(e.x,e.y,2+big,red,true);
- missionDots(dot,big);if(G.field){let s=G.field.bench;if(s&&!s.used)dot(s.x,s.y,2+big,mint,true);for(let q of G.field.posts)if(!q.done)dot(q.x,q.y,q===nextPost()?3:2,gold,true);if(G.anchor)dot(G.anchor.x,G.anchor.y,2,blue,true)}dot(vanSpot.x,vanSpot.y,2+big,mint,true);G.crew.forEach((e,i)=>{if(e.hp)dot(e.x,e.y,1.5+big,team[i],true)});
+ missionDots(dot,big);if(G.field){let s=G.field.bench;if(s&&!s.used)dot(s.x,s.y,2+big,mint,true);for(let q of G.field.posts)if(!q.done)dot(q.x,q.y,q===nextPost()?3:2,gold,true);}dot(vanSpot.x,vanSpot.y,2+big,mint,true);G.crew.forEach((e,i)=>{if(e.hp)dot(e.x,e.y,1.5+big,team[i],true)});
  if(sin(clock*6)>0&&p.hp)dot(p.x,p.y,1,ivory);
  if(showMap){for(let s of spots){if(s.w*k<40)continue;let X=X0+(s.x+s.w/2)*k,Y=Y0+(s.y+s.dep/2)*k,m=min(s.w*k-4,s.label.length*6+4);mid(s.label,X,Y-3,ivory,1,m)}
  r(60,316,520,12,ink);mid('RED / DANGER   GOLD / MISSION OR CROSSING   MINT / SERVICE OR VAN   BLUE / HOLD',320,319,ivory,1,510)}
@@ -3249,7 +3256,7 @@ function edgePoint(){
  return null
 }
 function enter(route){
- attacks=[];mist=[];ride=newRide();for(let p of G.crew)p.aboard=false;for(let p of G.crew)p.exposure=p.poison=0;G.order=0;G.anchor=null;raidSerial++;swarmRemainder=5;G.route=route;mobs=[];crates=[];fx=[];pools=[];shots=[];dust=[];lastPath={};drops=[];stains=[];rally=0;rings=[];swarmClock=0;lureReady=0;elapsed=taken=shake=0;deco=null;safeSet=null;
+ attacks=[];mist=[];ride=newRide();for(let p of G.crew)p.aboard=false;for(let p of G.crew)p.exposure=p.poison=0;G.order=0;raidSerial++;swarmRemainder=5;G.route=route;mobs=[];crates=[];fx=[];pools=[];shots=[];dust=[];lastPath={};drops=[];stains=[];rally=0;rings=[];swarmClock=0;lureReady=0;elapsed=taken=shake=0;deco=null;safeSet=null;
  layout();safeSet=reachSet();
  let id=G.sites[route],kind=planOf[id],size={station:.62,store:.8,town:.9,arena:.85,farm:.9}[kind]||1.12;
  G.crew.forEach((p,i)=>Object.assign(p,{x:rig.x-4+33*i,y:rig.y-15+(i%2)*4,cd:0,inv:0,sw:0,cut:null,gun:false,flip:false,moving:false,auto:0,energy:capacity(p),sprinting:false,windOff:false,restDelay:0,angle:0,panic:0,reaction:0,left:false,asked:-99,still:0,detour:null,sorted:0,shutAt:0,fetch:null,turned:0,heard:-9,combo:0,lastHit:-9}));
@@ -3434,7 +3441,8 @@ function mobTick(e,live,dt){
 // Once time is up the pack knows roughly where the crew is, not exactly.
 function swarmSense(dt,live){
  for(let a of rings)a.life-=dt;rings=rings.filter(a=>a.life>0);
- if((stepClock-=dt)<=0){stepClock=.4;for(let p of live)if(p.moving&&(human(G.crew.indexOf(p))||G.order!==2))makeNoise(p,p.sprinting?80:30)}
+ if(G.order===1&&(mobs.filter(e=>e.hp>0&&e.mode==='hunt'&&G.crew.some(p=>p.hp>0&&dist(e,p)<120)).length>=2||G.crew.some(p=>p.hp>0&&p.inv>.5))){G.order=0;notify('Fight! Bots are back to normal',2)}
+ if((stepClock-=dt)<=0){stepClock=.4;for(let p of live)if(p.moving&&(human(G.crew.indexOf(p))||G.order!==1))makeNoise(p,p.sprinting?80:30)}
  if(elapsed<alarm||(swarmClock-=dt)>0)return;swarmClock=5;
  let free=mobs.filter(e=>e.hp>0&&e.mode&&e.mode!=='hunt'&&!e.boss).sort(()=>Math.random()-.5).slice(0,round(1.1*(7+floor(G.level/2))));
  for(let e of free){let p=live[rand(live.length)];seekOut(e,{x:p.x+rand(260)-130,y:p.y+rand(260)-130},2)}
@@ -3550,28 +3558,56 @@ function dodge(p,speed,dt,friend,floorRisk=16){
 }
 // ---------- getting about ----------
 // Does a straight walk from p to q cross a spill?
-function wetLine(p,q){let n=dist(p,q)||1;return pools.some(a=>{let t=clamp(((a.x-p.x)*(q.x-p.x)+(a.y-p.y)*(q.y-p.y))/n/n,0,1);return t>0&&t*n<150&&Math.hypot(p.x+(q.x-p.x)*t-a.x,p.y+(q.y-p.y)*t-a.y)<19})}
+function wetLine(p,q){let n=dist(p,q)||1;if(gasLine(p,q,n))return true;return pools.some(a=>{let t=clamp(((a.x-p.x)*(q.x-p.x)+(a.y-p.y)*(q.y-p.y))/n/n,0,1);return t>0&&t*n<150&&Math.hypot(p.x+(q.x-p.x)*t-a.x,p.y+(q.y-p.y)*t-a.y)<19})}
 // Take an open, dry way round before going through a shut door.
 function botChase(p,q,v){
  if(los(p,q,6)&&!wetLine(p,q))return chase(p,q,v);let dst=nearCell(q),src=nearCell(p);if(dst==null||src==null)return;
- let key='b'+dst,a=lastPath[key];
+ let key='b'+dst+(mist.length?'g'+mist.map(m=>round(m.x)+','+round(m.y)).join():''),a=lastPath[key];
  if(!a){let shut=new Set();for(let s of doors)if(s.manual&&!s.opened)for(let x=s.door-s.n-4;x<=s.door+s.n+4;x+=8)for(let y=s.gate-4;y<=s.gate+14;y+=6)shut.add(cell({x,y}));
- for(let s of pools)for(let x=-16;x<=16;x+=8)for(let y=-16;y<=16;y+=8)if(x*x+y*y<440)shut.add(cell({x:s.x+x,y:s.y+y}));shut.delete(dst);
+ for(let s of pools)for(let x=-16;x<=16;x+=8)for(let y=-16;y<=16;y+=8)if(x*x+y*y<440)shut.add(cell({x:s.x+x,y:s.y+y}));
+ if(mist.length)nav.forEach((q,k)=>{if(q&&gasAt(q,3))shut.add(k)});shut.delete(dst);
  a=new Int16Array(nav.length).fill(-1);let b=[dst];a[dst]=dst;for(let j=0;j<b.length;j++){let k=b[j];for(let i of nav[k].near)if(a[i]<0&&!shut.has(i)){a[i]=k;b.push(i)}}lastPath[key]=a}
  if(a[src]<0)return chase(p,q,v);
  let k=a[src];for(let i=0;i<3&&los(p,nav[a[k]],6)&&!wetLine(p,nav[a[k]]);i++)k=a[k];let t=nav[k],n=dist(p,t)||1;step(p,(t.x-p.x)*v/n,(t.y-p.y)*v/n)
 }
 const inPool=(x,y)=>pools.some(a=>Math.hypot(a.x-x,(a.y-y))<19);
+// A cloud soon fills its full 52, so bots treat it as full size from the start.
+function gasAt(q,pad=5){return mist.some(m=>m.life>.3&&dist(m,q)<52+pad&&los(m,q,1))}
+const foul=(x,y)=>inPool(x,y)||mist.length>0&&gasAt({x,y});
+function gasLine(p,q,n=dist(p,q)||1){
+ if(!mist.length)return false;let k=min(8,ceilTime(n/18));for(let i=1;i<=k;i++){let t=min(1,i*18/n);if(gasAt({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t},2))return true}return false
+}
+function shutDoorBy(p){return closest(p,doors.filter(s=>s.manual&&!s.opened).map(s=>({x:s.door,y:s.gate+4,s})),46,q=>abs(q.x-p.x)<q.s.n+14&&abs(q.y-p.y)<24)?.s}
+// The shortest walk to clean ground, round furniture and through doors, away from monsters and close to the player.
+function leaveGas(p,friend,v,dt){
+ if(!mist.length||!gasAt(p,4)){p.out=null;return false}
+ if(!p.out||(p.out.t-=dt)<=0||dist(p,p.out)<4){
+  p.out=null;let src=nearCell(p);if(src==null)return false;
+  let from=new Map([[src,-1]]),far=new Map([[src,0]]),list=[src],best=Infinity,end=-1,found=0;
+  for(let j=0;j<list.length&&j<900&&found<40;j++){let k=list[j],q=nav[k];
+   if(!gasAt(q,6)&&!inPool(q.x,q.y)&&q.near.every(i=>!gasAt(nav[i],6))){found++;let foe=closest(q,mobs,60,e=>e.hp>0&&e.mode==='hunt'),s=far.get(k)*8+dist(q,friend)*.35+(foe?(60-dist(q,foe))*1.2:0);if(s<best){best=s;end=k}continue}
+   for(let i of q.near)if(!from.has(i)){from.set(i,k);far.set(i,far.get(k)+1);list.push(i)}}
+  if(end<0)return false;let k=end;while(from.get(k)!==src&&from.get(k)>=0&&!los(p,nav[k],6))k=from.get(k);
+  p.out={x:nav[k].x,y:nav[k].y,t:.45}
+ }
+ let n=dist(p,p.out)||1,f=min(1,v/n),x=p.x,y=p.y;step(p,(p.out.x-p.x)*f,(p.out.y-p.y)*f);p.still=0;
+ // A shut door is no reason to stand and choke.
+ if(Math.hypot(p.x-x,p.y-y)<min(v,n)*.5){let s=shutDoorBy(p);if(s)openDoor(s,p);else p.out=null}
+ return true
+}
 // Follow the path, walk round spills, open what is shut, notice when the feet stop and work loose.
-function travelBot(p,to,v,dt){
- let x=p.x,y=p.y,wet=inPool(x,y);
+function travelBot(p,to,v,dt,hurry=false){
+ let x=p.x,y=p.y,wet=inPool(x,y),bad=hurry?inPool:foul,smoky=!hurry&&mist.length>0&&gasAt(p);if(smoky)wet=true;
  if(p.detour&&(p.detour.t-=dt)>0)chase(p,p.detour,v);else{p.detour=null;botChase(p,to,v)}
- if(!wet&&(p.still||0)<1.4&&inPool(p.x,p.y)){
+ if(!wet&&((p.still||0)<1.4&&inPool(p.x,p.y)||!hurry&&mist.length&&gasAt(p))){
  let a=Math.atan2(p.y-y,p.x-x);p.x=x;p.y=y;p.side??=p.name.length%2?1:-1;
- for(let d of [.6,1.1,1.6,2.1,-.6,-1.1,-1.6,-2.1]){let t=a+d*p.side,X=x+cos(t)*v,Y=y+sin(t)*v;if(!inPool(X,Y)&&!solid(X,Y,5.8)){if(d<0&&(p.turned||0)<elapsed){p.side*=-1;p.turned=elapsed+1.2}p.x=X;p.y=Y;break}}
+ for(let d of [.6,1.1,1.6,2.1,-.6,-1.1,-1.6,-2.1]){let t=a+d*p.side,X=x+cos(t)*v,Y=y+sin(t)*v;if(!bad(X,Y)&&!solid(X,Y,5.8)){if(d<0&&(p.turned||0)<elapsed){p.side*=-1;p.turned=elapsed+1.2}p.x=X;p.y=Y;break}}
  }
  let gone=Math.hypot(p.x-x,p.y-y);
- if(gone<v*.5){let s=closest(p,doors.filter(s=>s.manual&&!s.opened).map(s=>({x:s.door,y:s.gate+4,s})),46,q=>abs(q.x-p.x)<q.s.n+14&&abs(q.y-p.y)<24)?.s;if(s){openDoor(s,p);p.still=0;return}}
+ if(gone<v*.5){let s=shutDoorBy(p);if(s){openDoor(s,p);p.still=0;return}}
+
+ if(gone<=v*.3&&!hurry&&mist.length&&(p.smoke||0)<5&&gasLine(p,to)){p.smoke=(p.smoke||0)+dt;p.still=0;return}
+ if(gone>v*.3)p.smoke=0;
  if(gone>v*.3){p.still=max(0,(p.still||0)-dt*2);return}
  p.still=(p.still||0)+dt;
  if(p.still>.7&&!p.detour){
@@ -3600,7 +3636,10 @@ function maybeLure(p,friend){
 }
 function botPatch(p,friend,foes){
  if(p.hp<=SELFHEAL*p.max){if(p.pack[2])return heal(p);if(elapsed-(p.asked??-99)>9){p.asked=elapsed;mark(p,'NEED A KIT',red)}}
-
+ // Quiet moment: patch up before the next fight, but keep the last kit for an emergency.
+ else if(p.pack[2]>1&&p.hp<p.max*.5&&!foes.length)return heal(p);
+ // Whoever has a kit treats a bot who is badly hurt and has none.
+ if(p.pack[2]){let q=closest(p,G.crew,44,q=>q!==p&&q.hp>0&&!q.quit&&!human(G.crew.indexOf(q))&&!q.pack[2]&&q.hp<=SELFHEAL*q.max);if(q)return heal(q,p)}
  if(p.pack[2]>1&&friend.hp>0&&friend.hp<friend.max*.3&&dist(p,friend)<44&&los(p,friend))heal(friend,p)
 }
 function support(p,i,lead,speed,live,dt){if(p.aboard)return;
@@ -3609,13 +3648,15 @@ function support(p,i,lead,speed,live,dt){if(p.aboard)return;
  let friend=closest(p,live,Infinity,isLeader)||lead,prev=G.crew[p.escort];
  if(isLeader(prev)&&dist(p,prev)<dist(p,friend)+28)friend=prev;
  p.escort=G.crew.indexOf(friend);
- let called=rally>0&&rallyVan,guard=G.order===1&&G.anchor&&rally<=0,quiet=G.order===2,goal=called?vanDoor:guard?G.anchor:friend,n=dist(p,goal);
+ let called=rally>0&&rallyVan,quiet=G.order===1,goal=called?vanDoor:friend,n=dist(p,goal);
  // Only retaliate at close quarters or cover a teammate under immediate threat.
  let foes=mobs.filter(e=>e.hp>0&&e.mode==='hunt'&&!inWave(e)&&dist(e,p)<96&&los(p,e)&&
-   (dist(e,p)<32||!quiet&&!called&&n<78&&dist(e,goal)<(guard?52:41)&&los(goal,e)));
+   (dist(e,p)<32||!quiet&&!called&&n<78&&dist(e,goal)<41&&los(goal,e)));
  let near=foes.filter(e=>dist(e,p)<50);
  botPatch(p,friend,foes);if(!quiet&&n<75&&foes.length)maybeLure(p,friend);shutBehind(p,live);
- if(dodge(p,speed,dt,goal,12))return;
+ // Poison comes first: walk out, and keep hitting back on the way.
+ let gassed=!(called&&n>60)&&leaveGas(p,friend,speed*1.3,dt);
+ if(!gassed&&dodge(p,speed,dt,goal,p.hp<p.max*.45?8:12))return;
  if(!foes.length)tidyGear(p);
  let foe=closest(p,foes,100);
  if(foe?.id!==p.coverTarget){p.reaction=0;p.coverTarget=foe?.id}
@@ -3627,11 +3668,12 @@ function support(p,i,lead,speed,live,dt){if(p.aboard)return;
  p.reaction=(p.reaction||0)+dt;
  if(p.cd<=0&&p.reaction>(dist(p,foe)<28?.15:.42)){let k=pickWeapon(p,foe,near.length);if(quiet)k=dist(p,foe)<30?p.w.findIndex(w=>!isGun(w)&&p.energy>=arms[w][3]):-1;if(k>=0){p.eq=k;let w=arms[p.w[k]],d=dist(p,foe);if(d<w[5]+(foe.boss?6:0)){attack(p,Math.atan2(foe.y-p.y,foe.x-p.x));p.cd=max(isGun(p.w[k])?1.25:1,p.cd)}}}
  }else p.reaction=0;
- let fallen=!called&&(!guard||n<55)?closest(p,G.crew,foes.length?48:72,q=>!q.hp&&!q.quit&&dist(q,goal)<68&&p.pack[2]&&(dist(p,q)<40||los(p,q,6)||!foes.length)):null;
- if(guard&&fallen&&dist(fallen,goal)>65)fallen=null;if(fallen&&dist(p,fallen)<25){heal(fallen,p);fallen=null}
+ if(gassed)return;
+ let fallen=!called?closest(p,G.crew,foes.length?48:72,q=>!q.hp&&!q.quit&&dist(q,goal)<68&&p.pack[2]&&(dist(p,q)<40||los(p,q,6)||!foes.length)):null;
+ if(fallen&&dist(p,fallen)<25){heal(fallen,p);fallen=null}
  
  // Collect only what is already in reach. Never pick a destination based on loot or enemies.
- if(!guard&&!quiet&&!foes.length&&!called&&n<70&&p.auto<=0){
+ if(!quiet&&!foes.length&&!called&&n<70&&p.auto<=0){
    let a=reachLoot(p,20,true);
    if(a&&(a.t!==6||hasSpace(p,a.w)||p.w.includes(a.w))){collect(p,a);p.auto=3.2}
    else{
@@ -3640,16 +3682,16 @@ function support(p,i,lead,speed,live,dt){if(p.aboard)return;
    }
  }
  let duty=fallen||goal,blocked=!los(p,duty,6);
- let stop=fallen?20:called?ride.running?14:48+i*5:guard?26:blocked?18:58+i*3;
+ let stop=fallen?20:called?ride.running?14:48+i*5:blocked?18:58+i*3;
  let hurry=rally>0?1.85:n>190?1.8:n>110?1.55:n>75?1.32:1.1;
- if(dist(p,duty)>stop)travelBot(p,duty,speed*hurry,dt);
+ if(dist(p,duty)>stop)travelBot(p,duty,speed*hurry,dt,called||n>230);
  else{
    p.still=0;p.detour=null;
-   if(!guard&&!fallen&&!called&&!blocked){
+   if(!fallen&&!called&&!blocked){
      let angle=(friend.trailHeading??0)+Math.PI+([0,0,-.83,.83][i]),gap=i===1?54:47;
      let dest={x:friend.x+cos(angle)*gap,y:friend.y+sin(angle)*gap};
      let d=dist(p,dest);
-     if(d>6&&risk(dest,p)<12&&!solid(dest.x,dest.y,8)&&!inPool(dest.x,dest.y)&&!wetLine(p,dest)&&los(friend,dest,6)&&los(p,dest,6)){
+     if(d>6&&risk(dest,p)<12&&!solid(dest.x,dest.y,8)&&!foul(dest.x,dest.y)&&!wetLine(p,dest)&&los(friend,dest,6)&&los(p,dest,6)){
        let f=min(speed/d,dt*3.5);step(p,(dest.x-p.x)*f,(dest.y-p.y)*f)
      }
    }
@@ -3674,7 +3716,7 @@ function support(p,i,lead,speed,live,dt){if(p.aboard)return;
 
 
 
- if(d<gap&&los(p,q)){let X=p.x+(p.x-q.x||i-1.5)/(d||1)*(gap-d)*dt*3,Y=p.y+(p.y-q.y||1)/(d||1)*(gap-d)*dt*3;if(!inPool(X,Y)||inPool(p.x,p.y))step(p,X-p.x,Y-p.y)}
+ if(d<gap&&los(p,q)){let X=p.x+(p.x-q.x||i-1.5)/(d||1)*(gap-d)*dt*3,Y=p.y+(p.y-q.y||1)/(d||1)*(gap-d)*dt*3;if(!foul(X,Y)||foul(p.x,p.y))step(p,X-p.x,Y-p.y)}
  }
 }
 </script>
@@ -3687,6 +3729,8 @@ const JOBS={
  rescue:{n:'Save a survivor',win:'+8 spirit, 2 special gifts later'},
  cache:{n:'Locked cache',win:'Skill manual + rare weapon'},
  alpha:{n:'Defeat the alpha',win:'3 unique items + merchant next'},
+ wheels:{n:'Claim a vehicle',win:'Another vehicle to drive or strip'},
+ parts:{n:'Van parts',win:'+30 to the two worst van parts, +3 scrap'},
  relay:{n:'Restart the relay',win:'+3 fuel, +2 scrap, +4 spirit'}};
 const CHARMS=[['Loaded dice','All damage +8%'],['Guard badge','Hits hurt 2 less'],["Rabbit's foot",'Swarm comes 15s later'],['Soft soles','Crew is 12% quieter'],['Brass lighter','+12 stamina'],['Cool box','+2 food every stop'],['Tin of balm','Kits heal 15 more'],['Road atlas','Each leg uses 1 less fuel']];
 function charm(k){return !!G?.charms?.includes(k)}
@@ -3696,7 +3740,7 @@ function missionPlan(route){if(G.roadside)return [];
  let n=node(),b=rng(G.seed*13+G.level*211+route*57+n.idx);if(n.kind==='end'||n.kind==='haven')return [];
  let out=n.kind==='alpha'?['alpha']:n.kind==='relay'?['relay']:[];
  if(!out.length&&G.level>=4&&b(100)<(n.kind==='hazard'?32:12)+route*6)out.push('alpha');
- let pool=shuffle(b,['radio','signal','rescue','cache']),want=planOf[G.sites[route]]==='station'||G.level<2?1:2;
+ let pool=shuffle(b,['radio','signal','rescue','cache',...(G.level>=3?['parts',...(b(100)<50?['wheels']:[])]:[])]),want=planOf[G.sites[route]]==='station'||G.level<2?1:2;
  while(out.length<want)out.push(pool.shift());return out
 }
 const jobs=()=>G?.missions||[],job=k=>jobs().find(m=>m.k===k),civilians=()=>jobs().filter(m=>m.k==='rescue'&&m.st===1&&m.hp>0);
@@ -3704,25 +3748,27 @@ function makeMissions(route,b){
  let far=s=>Math.hypot(s.x+s.w/2-vanSpot.x,s.y+s.dep/2-vanSpot.y),rooms=spots.filter(s=>!s.hall).sort((a,z)=>far(z)-far(a)),inside=rooms.filter(s=>!s.outside),used=[];
  G.missions=missionPlan(route).map(k=>{
  let m={k,st:0,t:0};if(k==='alpha'||k==='relay')return m;
+ if(k==='wheels'){if(placeWheels(m,b,inside.length?inside:rooms))return m;m.k=k='parts'}
  let from=(k==='signal'?rooms:inside.length?inside:rooms).slice(0,6).filter(s=>!used.includes(s)),s=k==='cache'&&from.find(s=>s.swarm)||pickSeed(b,from.length?from:rooms);used.push(s);
  Object.assign(m,roomPoint(s,b),{room:s.label});
  if(k==='rescue')Object.assign(m,{name:strangers[b(strangers.length)],look:b(7),dye:b(7),skin:b(5),hp:90,max:90,inv:0,by:null});
- if(k==='radio')m.by=null;return m
+ if(carried(m))m.by=null;return m
  })
 }
 function missionTarget(p){
  for(let m of jobs()){
  if(m.x==null||m.st>1)continue;let d=dist(p,m);
+ if(m.k==='wheels'){let t=wheelsTarget(p,m,d);if(t)return t;continue}
  if(m.k==='rescue'&&m.st===1){if(m.hp<=0&&d<30)return {m,text:p.pack[2]?'Patch up '+m.name:m.name+' needs a kit',col:red};continue}
  if(d>30||!los(p,m,0))continue;
- if(m.k==='radio'){if(m.by==null)return {m,text:'Pick up satellite radio',col:gold}}
+ if(carried(m)){if(m.by==null)return {m,text:m.k==='parts'?'Pick up the van parts':'Pick up satellite radio',col:gold}}
  else if(m.k==='rescue')return {m,text:'Free '+m.name,col:gold};
  else if(!m.st)return {m,text:m.k==='signal'?'Answer the signal / loud':'Crack the cache / loud',col:gold}
  }
 }
 function missionUse(p,m){
- let i=G.crew.indexOf(p);
- if(m.k==='radio'){m.by=i;m.st=1;mark(p,'GOT THE RADIO',gold);notify(p.name+' has the satellite radio. Get it to the van.',4);beep(520,.3,.05,'triangle',1040)}
+ let i=G.crew.indexOf(p);if(m.k==='wheels')return wheelsUse(p,m,i);
+ if(carried(m)){let what=m.k==='parts'?'parts':'radio';m.by=i;m.st=1;mark(p,'GOT THE '+what.toUpperCase(),gold);notify(p.name+' has the '+(what==='parts'?'van parts. Get them':'satellite radio. Get it')+' to the van.',4);beep(520,.3,.05,'triangle',1040)}
  else if(m.k==='rescue'){
  if(m.st===1){if(!p.pack[2])return notify(m.name+' needs a kit',2);stock(2,-1,p);m.hp=60;m.inv=2;mark(m,'BACK UP',mint);return}
  m.st=1;m.by=i;m.inv=1;mark(m,'THANK YOU!',mint);notify(m.name+' will follow '+p.name+'. Get them to the van.',4);beep(440,.3,.05,'sine',880)}
@@ -3747,11 +3793,13 @@ function missionTick(dt,live){
  if(m.st>1)continue;
  if(m.k==='alpha'){if(G.bossWin===G.level)m.st=2;continue}
  if(m.k==='relay'){if(power()&&elapsed>1)m.st=2;continue}
+ if(m.k==='wheels'){wheelsTick(m,dt,live);continue}
  let p=G.crew[m.by];
- if(m.k==='radio'&&m.st===1){
- if(!p||p.hp<=0||p.quit){m.by=null;m.st=0;let q=freePoint(m.x,m.y);m.x=q.x;m.y=q.y;notify('The radio is on the ground',3);continue}
+ if(carried(m)&&m.st===1){
+ if(!p||p.hp<=0||p.quit){m.by=null;m.st=0;let q=freePoint(m.x,m.y);m.x=q.x;m.y=q.y;notify(m.k==='parts'?'The van parts are on the ground':'The radio is on the ground',3);continue}
  m.x=round(p.x);m.y=round(p.y);
- if(dist(p,vanSpot)<76){for(let q of G.crew)if(!q.quit&&q.hp>0)q.points++;G.scan=(G.scan||0)+2;stock(4,2);finishJob(m,'Radio aboard. +1 skill point each, map range +2')}
+ if(dist(p,vanSpot)<76&&m.k==='parts'){let low=['eng','tyre','batt','body'].sort((a,b)=>car()[a]-car()[b]).slice(0,2);for(let k of low)car()[k]=min(100,car()[k]+30);stock(4,3);finishJob(m,low.map(partName).join(' and ')+' +30, +3 scrap')}
+ else if(dist(p,vanSpot)<76){for(let q of G.crew)if(!q.quit&&q.hp>0)q.points++;G.scan=(G.scan||0)+2;stock(4,2);finishJob(m,'Radio aboard. +1 skill point each, map range +2')}
  }else if(m.k==='rescue'&&m.st===1){
  m.inv-=dt;if(m.hp<=0)continue;if(!p||p.hp<=0)p=closest(m,live,9999);if(!p)continue;m.by=G.crew.indexOf(p);
  let x=m.x,y=m.y,d=dist(m,p);if(d>34)chase(m,p,dt*(d>120?150:108));m.moving=abs(m.x-x)+abs(m.y-y)>.05;if(m.moving)m.flip=m.x<x;
@@ -3801,16 +3849,19 @@ function charmRow(x,y){
  if(tip!=null){box(x-60,y-20,262,16,gold,ink);mid(CHARMS[tip][0]+' / '+CHARMS[tip][1],x+71,y-15,ivory)}
 }
 function star(x,y,z,col){sprite(['...#...','..###..','#######','.#####.','.##.##.','##...##'],round(x-3*z),round(y-3*z),{'#':col},z)}
-function missionDots(dot,big){for(let m of jobs()){if(m.st>1||m.x==null||m.k==='signal'&&!m.st)continue;dot(m.x,m.y,big?2.5:1.5,gold,true)}}
+function missionDots(dot,big){for(let m of jobs()){if(m.st>1||m.x==null||m.k==='signal'&&!m.st)continue;dot(m.x,m.y,big?2.5:1.5,gold,true);if(m.key&&!m.keys)dot(m.key.x,m.key.y,big?2:1,ivory,true)}}
 function drawMissions(later){
  for(let m of jobs()){
+ if(m.k==='wheels'){drawWheels(m,later);continue}
  if(m.st>1||m.x==null)continue;let {x,y}=m,me=G.crew[kitSlot()],near=me&&dist(me,m)<110;
  if(m.k==='signal'&&!m.st&&!G.crew.some(p=>p.hp>0&&dist(p,m)<96))continue;
  if(m.k==='rescue'){oval(round(x),round(y),10,4,'#00092399');c.save();c.translate(round(x),round(y));c.scale(1,1/tilt);if(m.hp>0){hero({look:m.look,dye:m.dye,skin:m.skin},0,0,1,m.moving?clock*9:0,m.flip);if(!m.st){box(-13,-16,26,4,ink,tan);r(-11,-15,22,1,'#b3703f')}}else icon(2,-4,-9);c.restore();
  later.push(()=>{mid(m.name,x,y-36,gold);if(m.st){r(x-12,y-27,24,3,ink);r(x-11,y-26,22*m.hp/m.max,1,m.hp<30?red:mint)}else if(near)mid('HELP!',x,y-46,ivory)});continue}
+ if(m.k==='parts'&&m.by!=null){later.push(()=>partsArt(x,y-52));continue}
  if(m.k==='radio'&&m.by!=null){later.push(()=>{box(x-9,y-56,18,9,ink,'#41619b');r(x-7,y-54,6,4,mint);line(x+4,y-56,x+8,y-62,gold)});continue}
  oval(x,y+2,13,5,'#08122baa');
- if(m.k==='radio'){box(x-11,y-14,22,15,ink,'#41619b',2);r(x-8,y-11,9,6,mint);r(x-7,y-10,3,1,ivory);r(x+4,y-11,4,2,red);r(x+4,y-7,4,2,gold);poly([[x-4,y-15],[x+10,y-26],[x+12,y-18]],ink);poly([[x-2,y-16],[x+9,y-24],[x+10,y-19]],'#c9d6ea');line(x+4,y-20,x+12,y-27,gold)}
+ if(m.k==='parts')partsArt(x,y);
+ else if(m.k==='radio'){box(x-11,y-14,22,15,ink,'#41619b',2);r(x-8,y-11,9,6,mint);r(x-7,y-10,3,1,ivory);r(x+4,y-11,4,2,red);r(x+4,y-7,4,2,gold);poly([[x-4,y-15],[x+10,y-26],[x+12,y-18]],ink);poly([[x-2,y-16],[x+9,y-24],[x+10,y-19]],'#c9d6ea');line(x+4,y-20,x+12,y-27,gold)}
  else if(m.k==='signal'){box(x-9,y-12,18,13,ink,'#6d4a68',2);r(x-6,y-9,5,4,gold);r(x+1,y-9,5,2,mint);line(x,y-12,x,y-40,'#aab6c8',2);for(let j of [-34,-27,-20])r(x-5,y+j,11,1,'#aab6c8');r(x-1,y-43,3,3,sin(clock*8)>0?red:'#6b2431')}
  else{box(x-13,y-15,26,16,ink,'#8a6433',2);r(x-11,y-13,22,3,gold);r(x-11,y-5,22,2,'#5c4022');box(x-4,y-11,8,9,ink,'#aab6c8');r(x-1,y-8,2,3,ink)}
  if(m.st===1){let need=m.k==='signal'?14:8;later.push(()=>{r(x-21,y-56,42,6,ink);r(x-20,y-55,40*min(1,m.t/need),4,gold);mid(m.k==='signal'?'SENDING':'CRACKING',x,y-65,ivory)})}
@@ -3821,13 +3872,13 @@ function drawMissions(later){
 function missionHUD(){
  let list=jobs(),me=G.crew[kitSlot()],y=104;if(!list.length)return;if(!me.hp)me=G.crew.find(p=>p.hp>0)||me;
  for(let m of list){
- let done=m.st===2,j=JOBS[m.k],t=done?'Done':m.k==='radio'?m.st?(G.crew[m.by]?.name||'Crew')+' has it. To the van':'In '+m.room:m.k==='rescue'?m.st?m.hp>0?m.name+' to the van':m.name+' is down':m.name+' / '+m.room:m.k==='cache'?m.st?'Stay close':'In '+m.room:m.k==='alpha'?bossInfo()[0]:m.k==='relay'?'See the map':m.st?'Stay close':'';
+ let done=m.st===2,j=JOBS[m.k],t=done?'Done':m.k==='wheels'?wheelsText(m):carried(m)?m.st?(G.crew[m.by]?.name||'Crew')+(m.k==='parts'?' has them. To the van':' has it. To the van'):'In '+m.room:m.k==='rescue'?m.st?m.hp>0?m.name+' to the van':m.name+' is down':m.name+' / '+m.room:m.k==='cache'?m.st?'Stay close':'In '+m.room:m.k==='alpha'?bossInfo()[0]:m.k==='relay'?'See the map':m.st?'Stay close':'';
  r(5,y,112,21,'#111224cc');r(5,y,2,21,done?mint:gold);star(14,y+8,1,done?mint:gold);txt(j.n,21,y+3,done?mint:gold,1,'left',1,93);
  if(m.k==='signal'&&!m.st){let n=clamp(6-floor(dist(me,m)/95),0,6);txt('Signal',21,y+12,ivory);for(let i=0;i<6;i++)r(62+i*6,y+17-i,4,2+i,i<n?(n>4?mint:gold):'#39456b')}
  else txt(t,21,y+12,done?mint:ivory,1,'left',1,93);
  y+=23;
  if(done||m.x==null||m.k==='signal'&&!m.st||m.by===G.crew.indexOf(me))continue;
- let X=(m.x-cam.x)*cam.z,Y=36+(m.y-cam.y)*cam.z*tilt;if(X>8&&X<632&&Y>44&&Y<322)continue;
+ let to=m.key&&!m.keys&&!m.st?m.key:m,X=(to.x-cam.x)*cam.z,Y=36+(to.y-cam.y)*cam.z*tilt;if(X>8&&X<632&&Y>44&&Y<322)continue;
  let a=Math.atan2(Y-182,X-320),k=min(296/abs(cos(a)||.01),126/abs(sin(a)||.01)),ax=320+cos(a)*k,ay=182+sin(a)*k;ax=max(ax,ay<176?136:20);if(ay<106&&ax>560)ay=106;
  let pt=(d,b)=>[ax+cos(a)*d-sin(a)*b,ay+sin(a)*d+cos(a)*b];poly([pt(13,0),pt(-3,-8),pt(-3,8)],ink);poly([pt(10,0),pt(-1,-5),pt(-1,5)],gold);star(ax-cos(a)*9,ay-sin(a)*9,1,gold)
  }
@@ -4927,7 +4978,8 @@ function phoneBench(){
   [['Role',skills[p.role],gold],['Edge',perks[p.perk]+' / '+gains[p.perk],mint],['Flaw',flaws[p.flaw]+' / '+costs[p.flaw],red],['Nature',p.nature+' / '+natures[p.nature],ivory],['Carries',p.pack[2]+' med, '+p.pack[5]+' shock, '+p.ammo.reduce((a,n)=>a+n,0)+' rounds',ivory],['Weapons',p.w.map(w=>arms[w][0]).join(', '),ivory]].forEach(([a,m,col],i)=>{let y=48+i*36;T(a,20,y,faint);T(m,110,y,col,1.5,'left',512);r(20,y+20,600,1,edge)});
   return phoneFoot([['Back',()=>phoneInfo=false,'main',1,true]])
  }
- phoneTabs(36,40,deskSeat,i=>{deskSeat=i},q=>[q.points?'+'+q.points:'',mint]);
+ if(deskMode===2)phoneRow(12,36,616,40,vanTabs.map((a,i)=>[a,()=>vanTab=i,vanTab===i?'main':'',1,true]));
+ else phoneTabs(36,40,deskSeat,i=>{deskSeat=i},q=>[q.points?'+'+q.points:'',mint]);
  if(deskMode===2)phoneVan(vanFix);
  else if(!mine||p.quit)T(p.quit?'Seat empty':'Each player trains their own survivor.',320,170,faint,1.5,'center');
  else if(!deskMode){
@@ -4945,7 +4997,7 @@ function phoneShop(){
  phoneTop('Merchant');let cost=prices(),own=onHand(),count=w=>'Have '+(G.van.w.filter(a=>a.w===w).length+G.crew.reduce((a,q)=>a+(q.quit?0:q.w.filter(v=>v===w).length),0));own[7]=count(7);own[9]=count(9);
  [...['3 food','2 fuel','Medical kit','9mm pack x8','Freq shock','Blade +5','Armour +1','Shotgun','Mixed ammo','Bazooka'].map((v,i)=>{let maxed=i===5&&G.weapon>=4||i===6&&G.armor>=4;return [v,own[i],maxed?'MAX':cost[i]+' scrap',maxed?faint:cost[i]>G.bag[4]?red:gold]}),['Sell 4 food','Have '+G.bag[0],'+1 scrap',mint],['Sell 1 kit','Have '+G.bag[2],'+2 scrap',mint]].forEach(([v,have,price,col],i)=>{
   let x=12+(i%3)*207,y=37+floor(i/3)*61;button(x,y,202,55,'',()=>trade(i));T(v,x+11,y+11,ivory,1.75,'left',180);T(have,x+11,y+34,mint,1.25,'left',100);T(price,x+191,y+33,col,1.5,'right',80)});
- phoneFoot([['Back',()=>go('camp')],['Boot '+bootUsed()+' of '+BOOT,()=>notify('Goods go in the van. Sort gear before the next raid.',3)]])
+ phoneFoot([['Back',()=>go('camp')],['Boot '+bootUsed()+' of '+bootSize(),()=>notify('Goods go in the van. Sort gear before the next raid.',3)]])
 }
 
 function phoneItem(x,y,w,h,a,sel,fn){
@@ -4967,7 +5019,7 @@ function phoneLoad(trunk=false){
  let y=36;if(!trunk){phoneTabs(y,36,loadSeat,i=>{loadSeat=i;if(!loadSel?.boot)loadSel=null},(q,i)=>room&&i&&human(i)?room.votes[i]===1?['READY',mint]:['SORTING',faint]:[human(i)?'P'+(i+1):'BOT',faint]);y=78}
  let cells=loadSide?bootCells():[...p.w.map((w,j)=>({k:'w',w,j,n:1,eq:p.eq===j})),...[2,5].filter(j=>p.pack[j]).map(j=>({k:'p',j,n:p.pack[j]})),...p.ammo.map((n,j)=>({k:'a',j,n})).filter(a=>a.n)];
  let part=phonePart(cells,trunk?15:10,'load'+loadSide+loadSeat),used=bootUsed(),swapSide=i=>()=>{loadSide=i;loadSel=null;loadSure=false};
- phoneRow(12,y,616,36,[['On '+p.name+' / '+p.w.length+' of 6',swapSide(0),loadSide?'':'main'],['In the van / '+used+' of '+BOOT,swapSide(1),loadSide?'main':''],part.more]);y+=43;
+ phoneRow(12,y,616,36,[['On '+p.name+' / '+p.w.length+' of 6',swapSide(0),loadSide?'':'main'],['In the van / '+used+' of '+bootSize(),swapSide(1),loadSide?'main':''],part.more]);y+=43;
  part.show.forEach((a,i)=>phoneItem(12+(i%5)*124,y+floor(i/5)*(trunk?53:51),120,trunk?50:48,a,s&&!!s.boot===!!loadSide&&s.k===a.k&&s.j===a.j,()=>{loadSel={boot:!!loadSide,k:a.k,j:a.j,w:a.w};loadSure=false}));
  if(!cells.length)T(loadSide?'The van is empty.':'Nothing here.',320,y+38,faint,1.5,'center');
  y=trunk?243:225;let list=[],add=(label,fn,style='',share=1)=>list.push([label,fn,style,share]),say='';
@@ -5111,6 +5163,8 @@ function goodSave(g){
  if(g.node!=null&&!Object.hasOwn(NODE,g.node))return false;
  if(g.van&&(!nums(g.van.pack,6)||!nums(g.van.ammo,1)||!Array.isArray(g.van.w)||!g.van.w.every(a=>arms[a?.w])))return false;
  if(g.car&&!PARTS.every(([k])=>num(g.car[k])&&g.car[k]>=0&&g.car[k]<=100))return false;
+ if(g.car&&!(goodRide(g.car)&&(g.car.up==null||Array.isArray(g.car.up)&&g.car.up.length<=UPS.length&&g.car.up.every(k=>UPS.some(u=>u[0]===k)))))return false;
+ if(g.offer!=null&&!(typeof g.offer==='object'&&goodRide(g.offer)&&PARTS.every(([k])=>num(g.offer[k])&&g.offer[k]>=0&&g.offer[k]<=100)&&(g.offer.price==null||int(g.offer.price,0,200))))return false;
  if(g.phase==='stuck'&&!(g.stuck&&Object.hasOwn(NODE,g.stuck.to)&&(NODE[g.node]?.links||[]).some(l=>l.to===g.stuck.to)&&(g.stuck.k==='dry'?int(g.stuck.miss,1,5):g.stuck.k==='broke'&&['eng','tyre','batt'].includes(g.stuck.part))))return false;
  return g.crew.every(p=>p&&typeof p.name==='string'&&p.name.length<25&&num(p.hp)&&num(p.max)&&Array.isArray(p.w)&&p.w.length>0&&p.w.length<=6&&p.w.every(w=>int(w,0,arms.length)&&arms[w])&&int(p.eq,0,p.w.length)&&nums(p.pack,6)&&nums(p.ammo,1)&&nums(p.ability,skillNames.length)&&Array.isArray(p.known)&&int(p.role,0,roles.length)&&int(p.perk,0,perks.length)&&int(p.flaw,0,flaws.length)&&int(p.look,0,99)&&int(p.dye,0,99)&&int(p.skin,0,99))
 }
@@ -5248,7 +5302,7 @@ const partName=k=>PARTS.find(a=>a[0]===k)[1].toLowerCase();
 function startTime(){
  let v=car(),n=min(v.eng,v.batt),t=n>=70?2.5:4+(70-n)*.086;
  if(regionOf().wx==='snow')t*=1.2;if(v.dead)t+=3;
- return max(1.6,t*(1-min(.35,best(1)*.04))*(has(1)?.85:1))
+ return max(1.2,t*veh().start*(1-min(.35,best(1)*.04))*(has(1)?.85:1))
 }
 function stallChance(){let v=car(),n=min(v.eng,v.batt);return n>=70||ride.stalls>1?0:max(0,(n>=40?.15:.42)-best(1)*.03)}
 function board(p){
@@ -5267,10 +5321,10 @@ function pickDriver(){if(!(human(ride.driver)&&G.crew[ride.driver]?.aboard))ride
 function engineOff(){ride.running=false;ride.prog=0;ride.crank=0}
 function crank(dt){
  ride.crank=.2;ride.prog=min(1,ride.prog+dt/startTime());
- if((crankNoise-=dt)<=0){crankNoise=.9;makeNoise(vanDoor,230)}
+ if((crankNoise-=dt)<=0){crankNoise=.9;makeNoise(vanDoor,230*vanLoud())}
  if(ride.prog<1)return;
  if(Math.random()<stallChance()){ride.stalls++;ride.prog=.35;ride.stalled=1.4;wearDown('batt',3);beep(150,.4,.06,'sawtooth',40);notify('It stalled! Hold again',2);return}
- ride.running=true;ride.crank=0;runNoise=0;car().dead=undefined;makeNoise(vanDoor,260);
+ ride.running=true;ride.crank=0;runNoise=0;car().dead=undefined;makeNoise(vanDoor,260*vanLoud());
  notify('Engine running! Everyone in',3);beep(70,.5,.06,'sawtooth',130)
 }
 // Aim out of the window on the side you point at. The van itself never blocks the shot.
@@ -5310,7 +5364,7 @@ const vanGap=e=>Math.hypot(e.x-clamp(e.x,rig.x,rig.x+87),e.y-clamp(e.y,rig.y,rig
 // Nobody close means nobody attacks it. A van left alone is safe.
 const vanWatched=()=>G.crew.some(p=>!p.quit&&p.hp>0&&(p.aboard||dist(p,vanSpot)<=NEARVAN));
 function hitVan(n,e){
- let v=car(),was=v.body;wearDown('body',n);ride.hurt=.18;ride.bangs++;
+ let v=car(),was=v.body;n*=veh().dent*(hasUp('plate')?.6:1);wearDown('body',n);ride.hurt=.18;ride.bangs++;
  if(v.body<50)wearDown('eng',n*.3);if(e){e.strike=.17;burst({x:clamp(e.x,rig.x,rig.x+87),y:clamp(e.y,rig.y,rig.y+42)+6},gold,3)}
  beep(96,.1,.045,'square',55);
  if(was>30&&v.body<=30)notify('The doors will not hold much longer!',3);
@@ -5325,7 +5379,7 @@ function rideTick(dt){
  if(seats.length&&ride.driver<0){for(let p of seats)unboard(p);seats=[]}
  if(!ride.running&&!ride.crank)ride.prog=max(0,ride.prog-dt*.22);
  if(ride.running){
-  if((runNoise-=dt)<=0){runNoise=1.6;makeNoise(vanDoor,170)}
+  if((runNoise-=dt)<=0){runNoise=1.6;makeNoise(vanDoor,170*vanLoud())}
   // The engine is the signal for bots to stop fighting and jump in.
   rally=max(rally,1);rallyVan=true;
   G.crew.forEach((p,i)=>{if(p.hp>0&&!p.quit&&!p.aboard&&!human(i)&&vanGap(p)<44)board(p)})
@@ -5341,8 +5395,8 @@ function rideTick(dt){
 function driveTick(dt){
  ride.t+=dt;let x=rig.x+pullX(ride.t);shake=max(shake,.05);
  for(let e of mobs)if(e.hp>0&&!ride.ran?.includes(e.id)&&e.x>x-10&&e.x<x+108&&e.y>rig.y-12&&e.y<rig.y+56){
-  (ride.ran??=[]).push(e.id);if(ride.ran.length<=8)wearDown('body',1.5);
-  hit(e,e.boss?60:120,{x:x+20,y:rig.y+21,u:1,v:(e.y-rig.y-21)/40},16);beep(80,.15,.06,'square',40)
+  (ride.ran??=[]).push(e.id);if(ride.ran.length<=8&&!hasUp('bar'))wearDown('body',1.5*veh().dent);
+  hit(e,(e.boss?60:120)*(hasUp('bar')?1.5:1),{x:x+20,y:rig.y+21,u:1,v:(e.y-rig.y-21)/40},16);beep(80,.15,.06,'square',40)
  }
  if(ride.t>=PULL)driveAway()
 }
@@ -5351,7 +5405,7 @@ function driveTick(dt){
 // Keep a copy of the ground without the van, and the van on its own, so it can shake and pull away.
 function vanBase(el){
  let copy=document.createElement('canvas');copy.width=150;copy.height=92;copy.getContext('2d').drawImage(el,rig.x-24,rig.y-28,150,92,0,0,150,92);vanBed=copy;
- vanArt=document.createElement('canvas');vanArt.width=150;vanArt.height=92;let old=c;c=vanArt.getContext('2d');ruinedCar(24,28,true,()=>0);c=old
+ vanArt=document.createElement('canvas');vanArt.width=150;vanArt.height=92;let old=c;c=vanArt.getContext('2d');vehicleArt(24,28,car());c=old
 }
 function drawVan(){
  if(!vanBed||!vanArt||!G)return;let v=car(),busy=ride.t>0||ride.crank||ride.running||ride.hurt>0,dx=ride.t>0?round(pullX(ride.t)):0,dy=0;
@@ -5398,8 +5452,8 @@ function breakRisk(l){
  return min(65,round((max(0,60-v.eng)*.7+max(0,60-v.tyre)*(l.fuel>1?1:.5)+max(0,45-v.batt)*.3)*(G.mode==='Hard road'?1.25:1)))
 }
 function roadWear(l){
- let k=G.mode==='Hard road'?1.3:1,n=NODE[l.to];
- wearDown('eng',6.5*k);wearDown('tyre',(l.fuel>1?11:5)*k);wearDown('batt',(REGIONS[n.region].wx==='snow'?9:5)*k)
+ let k=G.mode==='Hard road'?1.3:1,n=NODE[l.to],s=veh();
+ wearDown('eng',6.5*k*(s.eng||1));wearDown('tyre',(l.fuel>1?11:5)*k*(s.tyre||1));wearDown('batt',(REGIONS[n.region].wx==='snow'?9:5)*k)
 }
 // Fixed by the run, the stop and the road, so reloading never changes the answer.
 function roadTrouble(l){
@@ -5411,7 +5465,7 @@ function goStuck(s){
  G.phase='stuck';go('stuck');checkpoint();beep(s.k==='dry'?120:90,.7,.06,'sawtooth',38)
 }
 const walker=()=>G.crew.filter(p=>!p.quit&&p.hp>0).sort((a,b)=>b.hp-a.hp)[0];
-const patchCost=()=>max(2,5-floor(best(1)/3)-(has(1)?1:0));
+const patchCost=()=>hasUp('tools')?1:max(2,5-floor(best(1)/3)-(has(1)?1:0));
 function stuckOptions(s=G.stuck){
  let m=s.miss||0,p=walker();
  if(s.k==='dry')return [
@@ -5424,7 +5478,7 @@ function stuckOptions(s=G.stuck){
   {n:'Fix it here',good:'Good repair: '+part+' at 65',bad:'Hold off monsters at the roadside while you work'},
   {n:'Quick patch',good:'Moving again: '+part+' at 45',bad:'-'+patchCost()+' scrap. It may fail again',why:G.bag[4]<patchCost()?'Need '+patchCost()+' scrap':''},
   {n:'Limp on',good:'Costs no supplies',bad:'Everyone -10 HP, -12 sleep. -6 spirit. '+part[0].toUpperCase()+part.slice(1)+(s.part==='tyre'?' stay':' stays')+' broken',risk:G.bag[5]<=6?'RUN ENDS':G.crew.some(q=>!q.quit&&q.hp>0&&q.hp<=10)?'SOMEONE WILL DIE':''},
-  {n:'Leave the van',good:'Find another worn van at the next stop',bad:'Lose the trunk and fuel. Keep 6 food, 6 scrap. -20 sleep, -8 spirit',risk:G.bag[5]<=8?'RUN ENDS':''}]
+  {n:'Leave the van',good:'Find another worn vehicle at the next stop',bad:'Lose the trunk, fuel'+(car().up?.length?', upgrades':'')+'. Keep 6 food, 6 scrap. -20 sleep, -8 spirit',risk:G.bag[5]<=8?'RUN ENDS':''}]
 }
 function wornCrew({hp=0,sleep=0,fed=0}){
  let lost=[];for(let p of G.crew){if(p.quit||p.hp<=0)continue;p.hp=max(0,p.hp-hp);p.sleep=max(0,p.sleep-sleep);p.fed=max(0,p.fed-fed);if(!p.hp){p.quit=true;p.dead=true;lost.push(p.name)}}
@@ -5443,7 +5497,7 @@ function chooseStuck(i){
   if(i===1){stock(4,-patchCost());v[s.part]=45;say='Patched the '+partName(s.part)+' with wire and hope.'}
   if(i===2){spirit(-6);say='Limped in on a broken '+partName(s.part)+'.'+wornCrew({hp:10,sleep:12})}
   if(i===3){spirit(-8);let food=min(6,G.bag[0]),scrap=min(6,G.bag[4]);unload();G.van=newVan();G.van.pack[0]=food;G.van.pack[4]=scrap;G.van.pack[1]=1;
-   G.car={eng:45,tyre:50,batt:35,body:55,dead:true};say='Left the van behind and walked in. A dead camper is parked in town, with a splash in its tank.'+wornCrew({sleep:20})}
+   let k=Object.keys(VEH)[rng(G.seed+G.level*77)(5)];G.car={eng:45,tyre:50,batt:35,body:55,dead:true,kind:k,paint:0};G.offer=null;say='Left the van behind and walked in. A dead '+VEH[k].n.toLowerCase()+' is parked in town, with a splash in its tank.'+wornCrew({sleep:20})}
  }
  recount();reachTown(say,s)
 }
@@ -5463,7 +5517,7 @@ function roadsideWave(dt){
   let n=mobs.length;if(q)arrive(q,G.crew.filter(p=>p.hp>0));if(mobs.length>n)seekOut(mobs.at(-1),vanDoor,3)}
 }
 function fixVan(p,dt){
- if(ride.fixed)return;p.moving=false;ride.fix+=dt/(FIXTIME*(1-min(.45,rank(p,1)*.045))*(p.role===1?.8:1));
+ if(ride.fixed)return;p.moving=false;ride.fix+=dt/(FIXTIME*(hasUp('tools')?.6:1)*(1-min(.45,rank(p,1)*.045))*(p.role===1?.8:1));
  if(floor(elapsed*3)!==floor((elapsed-dt)*3)){beep(300+rand(90),.05,.03,'square',180);dust.push({x:p.x,y:p.y-12,u:rand(50)-25,v:-40-rand(20),life:.3,col:gold})}
  if(floor(elapsed/1.5)!==floor((elapsed-dt)/1.5))makeNoise(vanDoor,240);
  if(ride.fix>=1){ride.fix=1;ride.fixed=true;car()[G.roadside.part]=65;practice(p,1,2);notify('Fixed! Get in and go',4);beep(520,.25,.05,'triangle',880)}
@@ -5487,7 +5541,7 @@ function roadsidePlan(b){
 // ---------- pages ----------
 function stuckPage(){
  let s=G.stuck,dry=s.k==='dry',n=NODE[s.to];stepTitle(dry?'Out of fuel':'Broken down');
- panel(27,87,586,56,dry?gold:red);ruinedCar(500,99,true,()=>0);
+ panel(27,87,586,56,dry?gold:red);vehicleArt(500,99,car());
  for(let i=0;i<4;i++){let t=(clock*.6+i*.25)%1;if(!dry)oval(round(576+sin(i*7+clock)*4),round(98-t*13),3+round(t*4),2+round(t*3),'#c9c3cf66')}
  wrap(dry?'The tank is '+s.miss+' fuel short of '+n.name+'. The road is dark and nothing is moving. How do you get there?':'The '+partName(s.part)+(s.part==='tyre'?' have':' has')+' given up on the road to '+n.name+'. Nobody else is coming. What now?',39,97,phoneNow?46:62,ivory,phoneNow?1.5:1.2,phoneNow?14:14);
  stuckOptions(s).forEach((o,i)=>{let x=27+(i%2)*298,y=150+floor(i/2)*86,h=zone(x,y,288,80,()=>vote(i,()=>chooseStuck(i)));
@@ -5497,7 +5551,7 @@ function stuckPage(){
  if(room){let v=room.votes.map((a,i)=>a>=0&&room.seats[i]?'P'+(i+1)+' picks '+(stuckOptions(s)[a]?.n||''):'').filter(Boolean).join('   ');if(v)mid(v,320,322,mint,1,560)}
 }
 function vanAdvice(){
- let v=car(),low=PARTS.filter(a=>v[a[0]]<45).sort((a,b)=>v[a[0]]-v[b[0]])[0];return low?'Van '+low[1].toLowerCase()+' is worn. Fix it in Train + repair.':''
+ let v=car(),low=PARTS.filter(a=>v[a[0]]<45).sort((a,b)=>v[a[0]]-v[b[0]])[0];if(G.offer)return 'A '+VEH[G.offer.kind].n.toLowerCase()+(G.offer.price?' is for sale':' is waiting')+'. See Train + repair, Van.';return low?'Van '+low[1].toLowerCase()+' is worn. Fix it in Train + repair.':''
 }
 const fixPrice=()=>max(1,4-+(best(1)>=4)-+(best(1)>=8)),fixGain=()=>has(1)?35:25;
 function fixPart(p,k){
@@ -5506,13 +5560,16 @@ function fixPart(p,k){
  stock(4,-price,p);v[a[0]]=min(100,v[a[0]]+fixGain());practice(p,1,5);beep(320,.23,.05,'triangle',825)
 }
 function vanRows(doIt){
+ vanTabs.forEach((a,i)=>button(364+i*82,96,80,21,a,()=>vanTab=i,vanTab===i?'main':''));
+ if(vanTab)return vanTab===1?upRows(doIt):vehRows(doIt);
  let v=car(),price=fixPrice();
- txt('Crew scrap '+G.bag[4]+'  /  Each repair adds '+fixGain()+' for '+price+' scrap'+(has(1)?'. Mechanic bonus':''),28,103,mint);
+ txt('Crew scrap '+G.bag[4]+'  /  +'+fixGain()+' for '+price+' scrap'+(has(1)?'. Mechanic bonus':''),28,103,mint);
  PARTS.forEach(([k,n,why],i)=>{let y=122+i*38,q=v[k];txt(n,28,y+4,ivory,1.5);txt(why,28,y+21,faint);r(268,y+5,110,9,edge);r(268,y+5,round(110*q/100),9,partColor(q));txt(Math.ceil(q),388,y+6,partColor(q));
   if(q<100)button(424,y,185,27,'Repair / '+price+' scrap',()=>doIt('fix',i),'main');else txt('As good as new',516,y+9,mint,1,'center')});
  txt('Start '+startTime().toFixed(1)+'s   /   Stall chance '+round(stallChance()*100)+'%',28,280,tan)
 }
 function phoneVan(doIt){
+ if(vanTab)return vanTab===1?phoneUps(doIt):phoneVeh(doIt);
  let v=car(),price=fixPrice();
  PARTS.forEach(([k,n],i)=>{let x=12+(i%2)*310,y=83+floor(i/2)*76,q=v[k],worn=q<100;if(worn)button(x,y,306,70,'',()=>doIt('fix',i),'main');else panel(x,y,306,70);let col=worn?ink:ivory;
   T(n,x+12,y+10,col,1.75);T(Math.ceil(q)+' of 100',x+294,y+11,col,1.5,'right');r(x+12,y+31,282,8,ink);r(x+13,y+32,round(280*q/100),6,partColor(q));T(worn?'Repair +'+fixGain()+' / '+price+' scrap':'As good as new',x+12,y+49,col,1.25)});
@@ -5522,6 +5579,141 @@ function phoneVan(doIt){
 function vanFix(op,k){
  if(isGuest())return sendHost({t:'bench',op,index:k,rev:room.rev});
  let i=mySeat();if(!(G.crew[i]?.hp>0))i=G.crew.findIndex(p=>p.hp>0);benchAction(i,op,k)
+}
+
+// ---------- other vehicles ----------
+// Every vehicle parks in the same space (87 x 42), so any of them fits any stop.
+const VEH={
+ camper:{n:'Camper van',boot:25,start:1,noise:1,dent:1,good:'25 trunk slots',bad:'No strong or weak points',price:24},
+ hatch:{n:'Hatchback',boot:15,start:.65,noise:.6,dent:1.35,back:1,good:'Back roads use 1 less fuel. Quick, quiet start',bad:'15 trunk slots. Dents easily',price:28},
+ pickup:{n:'Pickup',boot:20,start:.9,noise:1.1,dent:.75,eng:.55,tyre:.55,good:'Engine and tyres wear half as fast. Tough',bad:'20 trunk slots',price:32},
+ ambulance:{n:'Ambulance',boot:25,start:1.15,noise:1,dent:.9,eng:1.35,heal:10,good:'Everyone heals 10 HP on each drive. 25 slots',bad:'Slower start. Engine wears faster',price:36},
+ truck:{n:'Box truck',boot:35,start:1.3,noise:1.35,dent:.5,fuel:1,good:'35 trunk slots. Takes half damage',bad:'Back roads use 1 more fuel. Slow, loud start',price:36}};
+const PAINTS=[['Sea green','#32837e','#72d2bb'],['Rust red','#a04a3c','#e08a68'],['Desert','#a3834f','#e3c583'],['Night blue','#3a5590','#86a8e6'],['Plum','#74508f','#b893d8']];
+const UPS=[['bar','Bull bar','Ramming hits harder, no dents',16],['plate','Steel plates','Body takes 40% less damage',20],['hush','Quiet exhaust','Engine noise halved',15],['rack','Roof rack','+5 trunk slots',12],['siphon','Siphon kit','+1 fuel at every stop',28],['bunk','Fold-out bunk','+1 bunk at every camp',22],['tools','Tool chest','Faster roadside fix, 1 scrap patch',12]];
+let vanTab=0;const vanTabs=['Fix parts','Upgrades','Vehicles'];
+const veh=(v=car())=>VEH[v.kind]||VEH.camper,hasUp=k=>!!G?.car?.up?.includes(k),bootSize=()=>G?veh().boot+(hasUp('rack')?5:0):25;
+const vanLoud=()=>veh().noise*(hasUp('hush')?.5:1),vehFuel=l=>l.fuel>1?(veh().fuel||0)-(veh().back||0):0,upPrice=k=>ceilTime(UPS[k][3]*(has(1)?.8:1));
+const goodRide=v=>(v.kind==null||Object.hasOwn(VEH,v.kind))&&(v.paint==null||Number.isInteger(v.paint)&&v.paint>=0&&v.paint<PAINTS.length);
+const makeOffer=(kind,n,b,price)=>({kind,paint:b(PAINTS.length),eng:n+b(16),tyre:n+b(16),batt:n+b(16),body:n+b(16),...(price?{price}:{})});
+// What the vehicle does for you on arrival, and what a haven has for sale.
+function vehicleStop(n){
+ let s='',v=veh();G.offer=null;
+ if(v.heal){for(let p of G.crew)if(!p.quit&&p.hp>0)p.hp=min(p.max,p.hp+v.heal);s+=' The ambulance bunks healed everyone 10 HP.'}
+ if(hasUp('siphon')){stock(1,1);s+=' Siphoned 1 fuel.'}
+ if(n.kind==='haven'){let b=rng(G.seed*3+n.idx),kinds=Object.keys(VEH).filter(k=>k!==(car().kind||'camper')),k=kinds[b(kinds.length)];G.offer=makeOffer(k,78,b,VEH[k].price);s+=' A '+VEH[k].n.toLowerCase()+' is for sale here.'}
+ return s
+}
+function garage(p,op,k){
+ let v=car(),o=G.offer;
+ if(op==='up'){let u=UPS[k];if(!u||hasUp(u[0]))return;let price=upPrice(k);if(G.bag[4]<price)return notify('Need '+price+' scrap');
+  stock(4,-price,p);(v.up??=[]).push(u[0]);practice(p,1,4);notify(u[1]+' fitted / '+u[2],3);beep(300,.3,.05,'square',900);return}
+ if(op==='paint'){v.paint=((v.paint||0)+1)%PAINTS.length;return}
+ if(!o)return;
+ if(op==='swap'){let price=o.price||0;if(G.bag[4]<price)return notify('Need '+price+' scrap');
+  if(price)stock(4,-price,p);let {price:_,...c}=o;G.car={...c,up:v.up||[]};G.offer=null;let over=bootUsed()-bootSize();
+  notify('The '+veh().n.toLowerCase()+' is yours'+(over>0?'. '+over+' trunk slots too full: nothing more fits until you sort it':'. Your gear and upgrades are aboard'),5);beep(90,.6,.06,'sawtooth',190)}
+ if(op==='strip'&&!o.price){for(let [q] of PARTS)v[q]=min(100,v[q]+15);stock(4,6,p);G.offer=null;notify('Stripped it / all van parts +15, +6 scrap',4);beep(200,.3,.05,'square',90)}
+}
+
+// ---------- drawing ----------
+function vehicleArt(x,y,v={}){
+ let k=v.kind||'camper',[,col,light]=PAINTS[v.paint||0],up=v.up||[],W=87;
+ let wheel=(X,s=9)=>{oval(X,y+37,s,s,ink);oval(X,y+37,s-4,s-4,'#465478');r(X-2,y+35,4,4,faint)},glass=(X,Y,w,h)=>{r(X,Y,w,h,'#426375');r(X,Y,w,2,'#7ca3a2');line(X+w*.3,Y+3,X+w*.15,Y+h-2,'#92b3ac')};
+ let lights=(Y)=>{r(x+W-5,Y,5,5,ivory);r(x,Y+2,3,6,red)};
+ if(k==='camper')ruinedCar(x,y,true,()=>0,[col,light]);
+ else{
+  oval(x+W/2+3,y+39,W*.6,10,'#2b2436');
+  if(k==='hatch'){
+   box(x+5,y+9,77,25,ink,col,2);r(x+7,y+11,73,3,light);r(x+7,y+27,73,6,'#1d2742');
+   poly([[x+12,y+10],[x+21,y-9],[x+53,y-9],[x+67,y+10]],ink);poly([[x+15,y+9],[x+23,y-7],[x+52,y-7],[x+63,y+9]],col);r(x+24,y-7,27,2,light);
+   glass(x+21,y-3,14,11);glass(x+38,y-3,16,11);r(x+40,y+17,6,2,ink);line(x+37,y+10,x+37,y+27,ink);r(x+77,y+15,5,5,ivory);r(x+5,y+16,3,6,red);wheel(x+20,8);wheel(x+67,8)
+  }else if(k==='pickup'){
+   box(x,y+8,W,27,ink,col,2);r(x+2,y+10,W-4,3,light);r(x+2,y+28,W-4,6,'#1d2742');
+   box(x+2,y+2,40,9,ink,'#26324e');box(x+6,y-7,15,14,ink,'#976047',2);r(x+8,y-5,11,2,tan);box(x+23,y-3,14,10,ink,'#6d7a52',2);r(x,y+6,44,4,ink);r(x+1,y+7,42,2,light);
+   box(x+43,y-13,29,24,ink,col,2);r(x+45,y-11,25,2,light);glass(x+47,y-6,10,13);glass(x+59,y-6,11,13);r(x+50,y+15,6,2,ink);lights(y+14);wheel(x+17,10);wheel(x+70,10)
+  }else if(k==='ambulance'){
+   box(x,y-16,62,51,ink,'#d8dde8',2);r(x+2,y-14,58,3,ivory);r(x+2,y+27,83,7,'#5b6780');
+   box(x+60,y-6,27,41,ink,'#d8dde8',2);glass(x+66,y-1,15,13);r(x,y+13,W,6,red);r(x,y+20,W,2,col);
+   r(x+24,y-9,6,18,red);r(x+18,y-3,18,6,red);box(x+40,y-10,16,12,ink,'#293647');glass(x+42,y-8,12,8);
+   box(x+48,y-21,20,5,ink,'#28395f');r(x+50,y-20,7,3,red);r(x+59,y-20,7,3,'#6ea1ff');lights(y+22);wheel(x+16,9);wheel(x+70,9)
+  }else{
+   box(x,y-23,61,54,ink,col,2);r(x+2,y-21,57,3,light);for(let i=0;i<5;i++)line(x+8+i*11,y-15,x+8+i*11,y+27,'#0003');r(x+2,y+20,57,3,gold);r(x+8,y-8,42,13,ivory);r(x+11,y-5,36,2,col);r(x+11,y,26,2,col);
+   r(x+2,y+31,W-6,4,'#1d2742');box(x+61,y-8,26,40,ink,col,2);r(x+63,y-6,22,2,light);glass(x+67,y-2,17,14);r(x+68,y+17,6,2,ink);lights(y+20);wheel(x+14,9);wheel(x+30,9);wheel(x+72,9)
+  }
+ }
+ if(up.includes('plate'))for(let i=0;i<3;i++){box(x+13+i*19,y+18,17,12,ink,'#7d8798');r(x+15+i*19,y+20,2,2,ivory);r(x+26+i*19,y+20,2,2,ivory);r(x+14+i*19,y+28,15,1,'#525c70')}
+ if(up.includes('bar')){r(x+W-1,y+10,4,23,ink);r(x+W,y+11,2,21,'#aab6c8');r(x+W-5,y+14,8,3,'#aab6c8');r(x+W-5,y+25,8,3,'#aab6c8')}
+ if(up.includes('rack')){let Y={camper:-22,hatch:-11,pickup:-15,ambulance:-22,truck:-25}[k]+y,X=x+({hatch:22,pickup:44}[k]||10);r(X,Y,30,2,'#aab6c8');box(X+2,Y-7,11,7,ink,'#6d7a52');box(X+15,Y-9,12,9,ink,'#976047');r(X+17,Y-6,8,2,tan)}
+ if(up.includes('hush'))r(x-5,y+31,8,3,'#aab6c8')
+}
+function partsArt(x,y){box(x-12,y-13,24,14,ink,'#5a6b8c',2);r(x-10,y-11,20,2,'#aab6c8');oval(x-4,y-15,6,5,ink);oval(x-4,y-15,3,3,'#8792a8');r(x+4,y-19,3,7,ink);r(x+3,y-20,5,3,gold);r(x-7,y-6,14,3,gold)}
+
+// ---------- the vehicle mission ----------
+const carried=m=>m.k==='radio'||m.k==='parts',wheelName=m=>VEH[m.veh].n.toLowerCase(),wheelTime=m=>m.keys?2.5:max(6,13-best(1)*.6)*(has(1)?.8:1);
+function placeWheels(m,b,rooms){
+ let list=carSpots.map(q=>({...q,at:freePoint(q.x+36,q.y+48)})).filter(q=>q.at&&dist(q.at,{x:q.x+36,y:q.y+44})<26&&dist(q.at,vanSpot)>170&&canReach(q.at)).sort((p,q)=>dist(q.at,vanSpot)-dist(p.at,vanSpot)).slice(0,4);
+ if(!list.length)return false;let q=list[b(list.length)],kinds=Object.keys(VEH).filter(k=>k!==(car().kind||'camper'));
+ let far=rooms.filter(s=>dist(roomMid(s),q.at)>130),s=(far.length?far:rooms)[b((far.length?far:rooms).length)];
+ Object.assign(m,{x:q.at.x,y:q.at.y,cx:q.x-7,cy:q.y-7,veh:kinds[b(kinds.length)],paint:b(PAINTS.length),room:spotAt(q.at)?.label||'the street',key:{...roomPoint(s,b),room:s.label}});return true
+}
+const roomMid=s=>({x:s.x+s.w/2,y:s.y+s.dep/2});
+function wheelsTarget(p,m,d){
+ if(!m.keys&&m.key&&!m.st&&dist(p,m.key)<30&&los(p,m.key,0))return {m,text:'Pick up the '+wheelName(m)+' keys',col:gold};
+ if(!m.st&&d<30&&los(p,m,0))return {m,text:m.keys?'Start the '+wheelName(m):'Hotwire the '+wheelName(m)+' / loud',col:gold}
+}
+function wheelsUse(p,m,i){
+ if(!m.keys&&m.key&&dist(p,m.key)<34){m.keys=true;mark(p,'GOT THE KEYS',gold);notify('Keys to the '+wheelName(m)+'. It is parked in '+m.room+'.',4);beep(900,.2,.05,'triangle',1500);return}
+ m.st=1;m.t=0;m.by=i;m.next=0;notify(m.keys?'Starting it up. Stay close.':'Hotwiring. Stay close, this is loud.',4);beep(150,.4,.06,'sawtooth',60)
+}
+function wheelsTick(m,dt,live){
+ if(m.st!==1||m.x==null)return;let near=live.some(q=>dist(q,m)<70);if(near)m.t+=dt;
+ if((m.next-=dt)<=0&&near){m.next=1.9;makeNoise({x:m.x,y:m.y},m.keys?130:260);beep(90,.3,.04,'sawtooth',55);
+  if(!m.keys&&m.t<9)for(let i=0;i<1+floor(G.level/9);i++){let q=edgePoint(),n=mobs.length;if(q&&n<78){arrive(q,live);if(mobs.length>n)seekOut(mobs.at(-1),m,2)}}}
+ if(m.t<wheelTime(m))return;
+ G.offer=makeOffer(m.veh,50,rng(G.seed+G.level*19));G.offer.paint=m.paint;practice(G.crew[m.by]||live[0],1,3);finishJob(m,'The '+wheelName(m)+' will follow you. Drive or strip it at camp')
+}
+function wheelsText(m){return m.st?'Stay close':m.keys?'In '+m.room:'Keys: '+m.key.room}
+const wheelArt={};
+function drawWheels(m,later){
+ if(m.cx==null)return;let id=m.veh+m.paint,el=wheelArt[id];
+ if(!el){el=wheelArt[id]=document.createElement('canvas');el.width=130;el.height=90;let old=c;c=el.getContext('2d');vehicleArt(20,36,{kind:m.veh,paint:m.paint});c=old}
+ c.drawImage(el,m.cx-20+(m.st===1?round(sin(clock*46)):0),m.cy-36);
+ if(m.st>1){glow(m.cx+92,m.cy+20,30,14,gold);return}
+ let {x,y}=m;glow(x,y-22,40,20,gold);
+ if(m.st===1)later.push(()=>{r(x-21,y-76,42,6,ink);r(x-20,y-75,40*min(1,m.t/wheelTime(m)),4,gold);mid(m.keys?'STARTING':'HOTWIRING',x,y-85,ivory)});
+ else later.push(()=>star(x,y-76+round(sin(clock*4)*2),1.4,gold));
+ if(!m.keys&&m.key&&!m.st){let k=m.key;oval(k.x,k.y+1,8,3,'#08122baa');r(k.x-5,k.y-6,5,5,gold);r(k.x-4,k.y-5,2,2,ink);r(k.x,k.y-5,7,2,gold);r(k.x+4,k.y-3,2,2,gold);glow(k.x,k.y-3,16,11,gold);later.push(()=>star(k.x,k.y-22+round(sin(clock*4)*2),1,ivory))}
+}
+
+// ---------- garage pages ----------
+function upRows(doIt){
+ txt('Crew scrap '+G.bag[4]+(has(1)?'  /  Mechanic: 20% off':''),28,103,mint);
+ UPS.forEach(([k,n,d],i)=>{let x=28+(i%2)*297,y=122+floor(i/2)*41,have=hasUp(k),price=upPrice(i);
+  if(have)panel(x,y,288,37,mint,dark);else button(x,y,288,37,'',()=>doIt('up',i));
+  txt(n,x+10,y+7,have?mint:ivory,1.3);txt(d,x+10,y+23,faint,1,'left',1,200);txt(have?'FITTED':price+' scrap',x+278,y+8,have?mint:price>G.bag[4]?red:gold,1.15,'right')})
+}
+function rideFacts(v,x,y,w,big){let s=VEH[v.kind||'camper'],f=big?T:txt,z=big?1.25:1;f(s.good,x,y,mint,z,'left',big?w:1,big?undefined:w);f(s.bad,x,y+(big?15:13),tan,z,'left',big?w:1,big?undefined:w);
+ f(PARTS.map(([k,n])=>n+' '+Math.ceil(v[k])).join('  '),x,y+(big?30:26),faint,z,'left',big?w:1,big?undefined:w)}
+function vehRows(doIt){
+ let v=car(),o=G.offer;txt('Crew scrap '+G.bag[4],28,103,mint);
+ panel(28,122,288,160,mint,dark);txt('YOURS',38,130,faint);txt(veh().n,38,142,gold,1.6);vehicleArt(122,186,v);rideFacts(v,38,238,268);
+ button(214,130,94,22,'Paint',()=>doIt('paint',0));
+ panel(325,122,288,160,o?gold:edge,dark);
+ if(!o){txt('NO OTHER VEHICLE HERE',335,130,faint);wrap('Look for "Claim a vehicle" missions on the road, or buy one at a safe haven.',335,150,38,ivory,1.15,14);return}
+ txt(o.price?'FOR SALE':'FOUND',335,130,faint);txt(veh(o).n,335,142,gold,1.6);vehicleArt(350,186,o);rideFacts(o,335,238,268);
+ if(isGuest())return txt('The host decides',536,152,tan,1,'center');
+ button(468,146,137,26,o.price?'Buy / '+o.price+' scrap':'Take it',()=>doIt('swap',0),'main');if(!o.price){button(468,176,137,26,'Strip for parts',()=>doIt('strip',0));txt('All parts +15, +6 scrap',536,208,faint,1,'center')}else txt('Your old one stays here',536,180,faint,1,'center')
+}
+function phoneUps(doIt){
+ UPS.forEach(([k,n,d],i)=>{let x=12+(i%2)*310,y=83+floor(i/2)*47,have=hasUp(k),price=upPrice(i);if(have)panel(x,y,306,43,mint);else button(x,y,306,43,'',()=>doIt('up',i));
+  T(n,x+12,y+7,have?mint:ivory,1.6);T(d,x+12,y+26,faint,1.25,'left',282);T(have?'FITTED':price+' scrap',x+294,y+7,have?mint:price>G.bag[4]?red:gold,1.4,'right')})
+}
+function phoneVeh(doIt){
+ let v=car(),o=G.offer;[v,o].forEach((a,i)=>{let x=12+i*310;panel(x,83,306,184,a?i?gold:mint:edge);
+  if(!a){T('No other vehicle here',x+12,95,faint,1.5);T('Try "Claim a vehicle" missions,',x+12,120,ivory,1.35);T('or buy one at a safe haven.',x+12,138,ivory,1.35);return}
+  T(veh(a).n,x+12,92,gold,1.75);vehicleArt(x+16,140,a);rideFacts(a,x+12,217,284,true);
+  if(!i)button(x+190,122,106,40,'Paint',()=>doIt('paint',0));else if(isGuest())T('The host decides',x+294,125,tan,1.25,'right');else{button(x+126,o.price?122:112,170,40,o.price?'Buy / '+o.price+' scrap':'Take it',()=>doIt('swap',0),'main');if(!o.price)button(x+126,158,170,40,'Strip / parts +15',()=>doIt('strip',0))}})
 }
 </script>
 <script>
@@ -5566,11 +5758,11 @@ function campAdvice(){
 function energyText(p){return p.known.includes(13)?floor(p.energy):floor(p.energy/capacity(p)*100)}
 // The van. Food, fuel and scrap always ride in it. The boot has 25 slots. The same things share a slot:
 // 10 med kits, 10 transmitters, 5 of one weapon, 100 small rounds or 50 big ones.
-const BOOT=25,KITS=10,ARMS=5,boxOf=j=>[100,50,50,50,100,100,100,100,50][j]||50,newVan=()=>({pack:[0,0,0,0,0,0],ammo:packs.map(()=>0),w:[]});
+const KITS=10,ARMS=5,boxOf=j=>[100,50,50,50,100,100,100,100,50][j]||50,newVan=()=>({pack:[0,0,0,0,0,0],ammo:packs.map(()=>0),w:[]});
 const slots=(n,size)=>Math.ceil(n/size),sameArms=(w,v=G.van)=>v.w.filter(x=>x.w===w).length;
 function bootUsed(v=G.van){return [...new Set(v.w.map(x=>x.w))].reduce((a,w)=>a+slots(sameArms(w,v),ARMS),0)+slots(v.pack[2],KITS)+slots(v.pack[5],KITS)+v.ammo.reduce((a,n,j)=>a+slots(n,boxOf(j)),0)}
 // How many more of something the boot can take. k: 2 med kit, 3 ammo of type j, 5 transmitter, 'w' weapon j.
-function bootRoom(k,j=0){let free=max(0,BOOT-bootUsed());let size=k===3?boxOf(j):k==='w'?ARMS:KITS,n=k===3?G.van.ammo[j]:k==='w'?sameArms(j):G.van.pack[k];return free*size+slots(n,size)*size-n}
+function bootRoom(k,j=0){let free=max(0,bootSize()-bootUsed());let size=k===3?boxOf(j):k==='w'?ARMS:KITS,n=k===3?G.van.ammo[j]:k==='w'?sameArms(j):G.van.pack[k];return free*size+slots(n,size)*size-n}
 // Which copy to hand out first: the one in the best shape.
 function bestCopy(w){let best=-1;G.van.w.forEach((x,i)=>{if(x.w===w&&(best<0||(x.left??999)>(G.van.w[best].left??999)))best=i});return best}
 // Found food, fuel and scrap go into the van when a raid ends.
@@ -5804,7 +5996,7 @@ function openBench(){desk=true;deskSeat=kitSlot();deskMode=0;buttons=[]}
 function repairCost(p,w){return max(1,Math.ceil((1-wear(p,w)/wearLimit[w])*10)-floor(best(12)/2))}
 function benchAction(i,op,k){
  let p=G.crew[i];if(page!=='camp'||!p?.hp||!Number.isInteger(k)||k<0)return;
- if(op==='fix')fixPart(p,k);
+ if(op==='fix')fixPart(p,k);if(['up','swap','strip','paint'].includes(op))garage(p,op,k);
  if(op==='train'&&k<skillNames.length&&p.points>0&&base(p,k)<10){p.points--;upgrade(p,k);beep(590,.15,.04,'triangle',990)}
  if(op==='repair'&&k<p.w.length){
  let w=p.w[k];if(!wearLimit[w]||wear(p,w)>=wearLimit[w])return;
@@ -5848,7 +6040,7 @@ function workbench(){
  if(damaged)button(404,y,205,25,'Repair / '+repairCost(p,w)+' scrap',()=>doIt('repair',j),'main')})
  }
  button(25,299,117,29,'Back',()=>desk=false);
- txt(deskMode===2?'A worn van starts slowly, stalls and breaks down.':deskMode?'Repairs use scrap from the whole crew.':'Inspect a portrait for skills and equipment.',164,310,tan);
+ txt(deskMode===2?''+(vanTab?vanTab===1?'Upgrades move with you when you swap vehicles.':'The crew will call anything they drive the van.':'A worn van starts slowly, stalls and breaks down.')+'':deskMode?'Repairs use scrap from the whole crew.':'Inspect a portrait for skills and equipment.',164,310,tan);
 
  if(peek>=0)rundown(G.crew[peek],peek)
 }
@@ -5945,8 +6137,8 @@ function tall(e,x,y,foe){
  }
  c.restore()
 }
-function ruinedCar(x,y,van,b){
- let w=van?87:73,h=van?42:35,col=van?'#32837e':x%3===1?'#9a8158':x%3===2?'#5a6879':'#a64e3e',light=van?'#72d2bb':'#d2825b';
+function ruinedCar(x,y,van,b,paint){
+ let w=van?87:73,h=van?42:35,col=van?paint?.[0]||'#32837e':x%3===1?'#9a8158':x%3===2?'#5a6879':'#a64e3e',light=van?paint?.[1]||'#72d2bb':'#d2825b';
  oval(x+w/2+4,y+h-3,w*.61,11,'#2b2436');
  box(x,y-3,w,h,ink,col,2);r(x+2,y+h-13,w-4,9,van?'#24505a':'#6f4047');r(x+2,y+h-16,w-4,3,van?gold:light);
  let top=van?y-15:y-11;
@@ -6132,7 +6324,7 @@ function glow(x,y,w,h,col){
 }
 let room=null,netSave=null,joining=null,errorLine='',loadingPeer;
 const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'};
-const netKey='ashline-crew-v8',hostPrefix='ashline-v21-',alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const netKey='ashline-crew-v8',hostPrefix='ashline-v22-',alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const hosting=()=>room?.host===true,isGuest=()=>room?.host===false,mySeat=()=>room?.me||0,human=i=>room?room.seats[i]:i<G.players;
 try{netSave=JSON.parse(localStorage.getItem(netKey)||localStorage.getItem('ashline-crew-v7'))}catch{}
 const el=id=>document.getElementById(id),dialogBox=el('popup'),modalOpen=()=>dialogBox.open;
@@ -6185,10 +6377,10 @@ async function ticket(pc,description){
  if(!pc.localDescription||pc.signalingState==='closed')throw Error('closed');
  let text=pc.localDescription.sdp;
  if(!text.includes('a=candidate:'))throw Error('No network route');
- return (description.type==='offer'?'ASH21-':'REPLY21-')+btoa(text)
+ return (description.type==='offer'?'ASH22-':'REPLY22-')+btoa(text)
 }
 function readTicket(str,type){
- let v=str.replace(/\s+/g,''),start=type==='offer'?'ASH21-':'REPLY21-';
+ let v=str.replace(/\s+/g,''),start=type==='offer'?'ASH22-':'REPLY22-';
  if(!v.startsWith(start)||v.length>32000)throw Error('Invalid invite');
  let sdp=atob(v.slice(start.length));
  if(!sdp.includes('m=application ')||/^m=(?!application )/m.test(sdp))throw Error('Not a game');
@@ -6239,9 +6431,9 @@ async function directInvite(){
  }catch{if(room===h&&pc.signalingState!=='closed'){cancel();notify('Invite failed. Check your connection.',4)}}
 }
 function directJoin(){
- directBox('Join direct','Paste the entire ASH21 invite from your host. Only accept invites from people you trust.',[['Make reply',async f=>{
+ directBox('Join direct','Paste the entire ASH22 invite from your host. Only accept invites from people you trust.',[['Make reply',async f=>{
  let offer;
- try{offer=readTicket(f.value,'offer')}catch{el('hint').textContent='Paste a complete ASH21 invite.';return}
+ try{offer=readTicket(f.value,'offer')}catch{el('hint').textContent='Paste a complete ASH22 invite.';return}
  let a=joining={peer:directPeer(),note:'Waiting for host...'};
  let pc=linkFor(a.peer),cancel=()=>endRoom();
  ask('Join direct','Making your reply...',[['Cancel',cancel]]);
@@ -6353,7 +6545,7 @@ function hostLink(h,c){
  else if(m.t==='bag'&&page==='raid')bagCommand(i,m)
  else if(m.t==='trunk'&&page==='raid'&&link.bag)loadAction(i,m)
  else if(m.t==='load'&&page==='loadout')loadAction(i,m)
- else if(m.t==='bench'&&page==='camp')benchAction(i,m.op,m.index)
+ else if(m.t==='bench'&&page==='camp'&&!['swap','strip'].includes(m.op))benchAction(i,m.op,m.index)
  });if(c.open)add()
 }
 // Seats with their bag open. The raid waits for all of them.
@@ -7059,7 +7251,7 @@ function canStowSwap(p,j){
  if(!v.w[j]||held===v.w[j].w)return false;
  let weapons=v.w.slice();weapons.splice(j,1);
  if(held!==49)weapons.push({w:held});
- return bootUsed({...v,w:weapons})<=BOOT
+ return bootUsed({...v,w:weapons})<=bootSize()
 }
 function replaceHand(p,w,left){
  let old=p.w[p.eq],removed={w:old,left:p.wear[old]??null};
