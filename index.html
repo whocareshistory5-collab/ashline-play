@@ -3,6 +3,7 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ashline">
 <meta name="theme-color" content="#100e1c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<script>window.ashWeb="2.8.2"</script>
 <title>Ashline — Neon Run</title>
 <style>
 *{box-sizing:border-box}body{margin:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;background:#100e1c;height:100dvh;overflow:hidden;display:grid;place-items:center;color:#fff1cd;font:16px/1.45 Consolas,monospace}
@@ -903,9 +904,9 @@ let hot=zone(561,12,30,26,toggleSound);panel(561,12,30,26,hot?gold:'#706072',ink
 hot=zone(599,12,29,26,full);panel(599,12,29,26,hot?gold:'#706072',ink);for(let i of [0,1])for(let j of [0,1]){r(606+10*i,19+11*j,5,2,hot?gold:ivory);r(606+13*i,19+8*j,2,5,hot?gold:ivory)}}
 function home(){
 scene();c.drawImage(titleArt,0,0);box(39,27,119,17,ink,ink);r(43,32,3,7,mint);r(49,32,3,7,mint);txt('NEON RUN',59,32,mint,1,'left',4);r(143,32,9,7,red);
-let saved=saveData&&saveData.phase!='won',x=42,y=saved?157:177;
+let saved=saveData&&saveData.phase!='won',x=42,big=phoneNow,y=saved?157:177;
 function menu(label,fn,kind,style=''){
-let hot=button(x,y,178,32,'',fn,style),col=style?ink:ivory;
+let hot=button(x,y,big?210:178,32,'',fn,style),col=style?ink:ivory;
 txt(label,x+40,y+9,col,2,'left',1,125);
 if(kind==0){for(let i=0;i<10;i++)r(x+15+i,y+9+i*.65,1,14-i*1.3,col)}
 if(kind==1){box(x+13,y+10,16,11,col,dark);r(x+16,y+14,5,1,col);r(x+18,y+12,1,5,col);r(x+24,y+13,2,2,col);r(x+22,y+16,2,2,col)}
@@ -918,10 +919,11 @@ menu('Local run',saved?()=>go('confirm'):creator,0);
 menu('Field guide',()=>showHelp('home'),2);menu('Settings',openOptions,4);
 r(0,332,640,28,ink);r(0,332,640,1,'#423348');
 for(let i=0;i<3;i++){r(40+i*7,342,4,4,team[i]);r(39+i*7,347,6,4,team[i])}
-txt('1-4 PLAYERS  /  ONLINE + LOCAL',68,343,faint);txt('70 TOWNS  /  '+endingsFound().length+' OF 4 WAYS OUT FOUND',600,343,faint,1,'right');if(appVersion)mid('V'+appVersion,322,343,faint);topButtons();updateBanner()}
+txt('1-4 PLAYERS  /  ONLINE + LOCAL',68,343,faint);txt('70 TOWNS  /  '+endingsFound().length+' OF 4 WAYS OUT FOUND',600,343,faint,1,'right');if(appVersion||webVersion)mid('V'+(appVersion||webVersion),322,343,faint);topButtons();updateBanner();webBanner()}
 function bg(title,sub){
 scene();r(0,0,640,360,'#070e21ea');txt(title,27,20,'#000000',2.5);txt(title,26,18,ivory,2.5);txt(sub,613,24,gold,1,'right');r(26,46,588,1,edge)}
 function makeCrew(){
+if(phoneNow)return phoneCrew();
 bg('Assemble crew','01 / DEPARTURE');let p=draft[seat];
 if(room)drawLobby();else{txt('LOCAL PLAYERS',27,65,faint);for(let i=0;i<4;i++)button(118+i*27,55,24,26,i+1,()=>teamSize=i+1,teamSize==i+1?'main':'')
 button(236,55,126,26,mode,()=>mode=mode=='Road trip'?'Hard road':'Road trip');txt(mode=='Road trip'?'Standard danger':'Faster foes / +35% damage',377,65,tan)}
@@ -934,7 +936,9 @@ button(27,306,83,30,'Back',()=>go('home'));button(120,306,130,30,'Randomise',()=
 function bag(y){
 for(let i=0;i<6;i++){let x=27+i*99;box(x,y,94,22,edge,ink);icon(i,x+6,y+7);txt(lootNames[i],x+20,y+8,faint);txt(G.bag[i],x+87,y+6,lc[i],1.5,'right',1,29)}}
 function stepTitle(a){bg(a,'STOP '+String(G.level).padStart(2,'0')+'  /  '+nodeName()+'  /  '+regionOf().n);bag(55)}
+function guideLines(n){return n===2?[['01  Road map','Pick each next town. Navigation and Scouts see further. '+(phoneNow?'Tap the small map in a raid.':'Press '+keyName('KeyM')+' in a raid for the town map.')],['02  Stat colours','Under 30 fed: 20% less health, stamina and damage. Under 50 sleep: -1 all skills. Under 25: -2.'],['03  Food and medicine',phoneNow?'Eat at camp. In raids, tap the med kit or the frequency shock.':'Eat at camp. In raids, use F for a med kit or R for a frequency shock.'],['04  Crew',phoneNow?'Tap ORDERS for Follow, Defend or Quiet. CALL regroups bots. See the journal at camp.':'V or R3 cycles Follow, Defend and Quiet. C regroups bots. See Crew journal at camp.'],['05  Extract','Find the goal items in 3 areas. Train every 2 clears. Leaving short costs 4 spirit.'],['06  Load up',(phoneNow?'Tap USE':'Use E')+' at the rear of the van to store gear. The trunk has 25 slots. Matching items stack.'],['07  Ways out','Four exits: Mexicali gate, the Ensenada ferry, the La Paz airlift and San Luis.']]:[['01  Missions','Follow the gold stars. Optional, but they pay in skill points, reveals, manuals and rare gear.'],['02  Being seen','Monsters must see, hear or bump into you. Walls and shut doors block sight. ? looking, ! hunting.'],['03  Noise','Gunshots carry furthest and draw monsters to the spot. Melee is quiet. Sneak up from behind.'],['04  Doors','Use opens and shuts them. A shut door buys seconds. Monsters break it down.'],['05  Bosses','Every alpha drops a unique weapon, a charm and a skill manual. You may leave without fighting.'],['06  The border','One guardian with 5 forms, or 3 guardians in a row. Bring kits, ammo, shocks and rested crew.'],['07  Charms',(G?.charms||[]).length?G.charms.map(k=>CHARMS[k][0]+(G.charms.length<4?' ('+CHARMS[k][1]+')':'')).join(', '):'Found on bosses and sent by people you save. They help the whole crew for the rest of the trip.']]}
 function help(){
+if(phoneNow&&phoneGuide())return;
 bg('Field manual','ASHLINE / PC');['Keyboard','Controller','Survival','Raids','Bestiary'].forEach((a,i)=>button(27+i*119,57,109,26,a,()=>guide=i,i==guide?'main':''));panel(27,96,585,203);
 if(guide==0){
  ['Seat','Move','Attack','Use','Cycle','Med kit','Shock','Drop'].forEach((a,i)=>txt(a,44+i*70,111,gold));
@@ -948,10 +952,10 @@ txt([['KeyM','Map'],['Tab','Bag'],['KeyC','Regroup'],['KeyV','Orders'],['Digit0'
 [[padName('heal',true),'Use med kit'],[padName('call')+' / '+padName('orders'),'Regroup / bot orders'],[padName('lure',true),'Frequency shock'],[padName('quick',true),'Quick items'],[padName('map',true),'Town map'],[padName('bag',true),'Bag and sharing'],[padNames[opt.glyph][9],'Pause']].forEach(([a,m],i)=>{txt(a,322,111+i*21,mint,1,'left',1,120);txt(m,448,111+i*21,ivory,1,'left',1,160)});
 txt('Menus   Stick or D-pad moves, A selects, B goes back, LB and RB switch tabs.',45,264,ivory);txt(pads.length?pads.length+(pads.length>1?' controllers':' controller')+' connected. The first plays as P1.':'No controller found. Plug one in and press any button.',45,281,pads.length?mint:tan)
 }else if(guide==2){
-let a=[['01  Road map','Pick each next town. Navigation and Scouts see further. Press '+keyName('KeyM')+' in a raid for the town map.'],['02  Stat colours','Under 30 fed: 20% less health, stamina and damage. Under 50 sleep: -1 all skills. Under 25: -2.'],['03  Food and medicine','Eat at camp. In raids, use F for a med kit or R for a frequency shock.'],['04  Crew','V or R3 cycles Follow, Defend and Quiet. C regroups bots. See Crew journal at camp.'],['05  Extract','Find the goal items in 3 areas. Train every 2 clears. Leaving short costs 4 spirit.'],['06  Load up','Use E at the rear of the van to store gear. The trunk has 25 slots. Matching items stack.'],['07  Ways out','Four exits: Mexicali gate, the Ensenada ferry, the La Paz airlift and San Luis.']];
+let a=guideLines(2);
 a.forEach(([m,s],i)=>{txt(m,42,104+i*27,gold);txt(s,42,116+i*27,ivory,1,'left',1,550)})}
 else if(guide==3){
-let a=[['01  Missions','Follow the gold stars. Optional, but they pay in skill points, reveals, manuals and rare gear.'],['02  Being seen','Monsters must see, hear or bump into you. Walls and shut doors block sight. ? looking, ! hunting.'],['03  Noise','Gunshots carry furthest and draw monsters to the spot. Melee is quiet. Sneak up from behind.'],['04  Doors','Use opens and shuts them. A shut door buys seconds. Monsters break it down.'],['05  Bosses','Every alpha drops a unique weapon, a charm and a skill manual. You may leave without fighting.'],['06  The border','One guardian with 5 forms, or 3 guardians in a row. Bring kits, ammo, shocks and rested crew.'],['07  Charms',(G?.charms||[]).length?G.charms.map(k=>CHARMS[k][0]+(G.charms.length<4?' ('+CHARMS[k][1]+')':'')).join(', '):'Found on bosses and sent by people you save. They help the whole crew for the rest of the trip.']];
+let a=guideLines(3);
 a.forEach(([m,s],i)=>{txt(m,42,104+i*27,gold);txt(s,42,116+i*27,ivory,1,'left',1,555)})}
 else traits.forEach((s,i)=>{monster({t:i},54,125+i*27,1);txt(types[i],75,114+i*27,colors[i]);txt(s,145,114+i*27,ivory,1,'left',1,452)});
 button(27,310,110,28,'Back',()=>go(back));txt('Online / everyone uses P1 controls',612,321,faint,1,'right')}
@@ -989,27 +993,29 @@ for(let i=0;i<6;i++){let x=317+i*46;icon(i,x,7);txt(G.bag[i],x+11,8,lc[i]);txt(l
 button(600,5,32,24,'II',pause)
 drawStatus();if(!showMap){wheelStrip();bossStatus();if(opt.jobs)missionHUD();fieldHUD();pointerCue();returnArrow()}}
 function overlay(){
+if(phoneNow&&page==='pause')return phonePause();
 if(page=='pause'){raid();r(0,0,640,360,'#100e1dbb')}else{scene();r(0,0,640,360,'#100e1d99')}
 panel(120,55,400,250,edge);let lose=page=='lost',ask=page=='confirm';
 mid(lose?'ROAD ENDS':ask?'New run?':'Paused',320,78,lose?red:gold,2.5)
 if(lose){mid(G.reason,320,119,ivory,1,366);mid('Stop '+G.level+' / '+nodeName()+'   /   '+G.kills+' kills   /   '+G.finds+' items',320,146,gold,1,366);mid('Spirit '+G.bag[5]+'   /   '+G.aid+' acts of kindness',320,164,mint);
 wrap('You can try again from your last road checkpoint.',145,191,56,ivory);
-button(145,247,150,31,'Title',()=>go('home'));button(308,247,185,31,'Retry stop',resume,'main')}
-else if(ask){mid('Starting a new trip will replace your checkpoint.',320,150);button(151,219,150,32,'Back',()=>go('home'));button(323,219,161,32,'Create crew',creator,'main')}
+button(145,247,150,phoneNow?44:31,'Title',()=>go('home'));button(308,247,185,phoneNow?44:31,'Retry stop',resume,'main')}
+else if(ask){mid('Starting a new trip will replace your checkpoint.',320,150);button(151,219,150,phoneNow?44:32,'Back',()=>go('home'));button(323,219,161,phoneNow?44:32,'Create crew',creator,'main')}
 else{mid('Stop '+G.level+' / '+nodeName()+' / '+G.mode,320,113,ivory,1,380);button(195,138,250,29,'Resume',()=>go('raid'),'main');button(195,175,250,29,'Controls and field guide',()=>showHelp('pause'));button(195,212,120,28,sound?'Mute':'Sound on',toggleSound);button(325,212,120,28,'Settings',openOptions);button(195,249,250,28,'Title / restart stop on return',()=>go('home'))}}
 function draw(){
+phoneCheck();webNotice();
 if(newsDue&&page==='home'&&!optOver&&!room)go('news');
 buttons=[];if(optOver)optionsPage();else{({news:newsPage,home,intro:introFrame,hitch,sync,online:onlineMenu,create:makeCrew,help,fork,route:routePage,won:endingPage,event:eventPage,camp:night,shop:musicShop,challenge,outcome,loadout,exit:confirmExit,raid}[page]||overlay)();
-if(room&&page!=='intro')networkHUD();if(page==='camp'&&desk)workbench();if(quick&&page==='raid')quickPanel();if(bagOpen&&page=="raid")bagPanel()}if(noticeTime>0&&(optOver||!bagOpen&&!quick&&!showMap)){let w=min(600,notice.length*6+20),y=optOver?286:page=='raid'?306:room?17:339;box(320-w/2,y,w,17,ink,dark,2);mid(notice,320,y+5,gold,1,w-10)}
+if(room&&page!=='intro')networkHUD();if(page==='camp'&&desk)workbench();if(quick&&page==='raid')quickPanel();if(bagOpen&&page=="raid")bagPanel()}if(noticeTime>0&&(optOver||!bagOpen&&!quick&&!showMap)){let big=phoneNow&&page!=='raid'?1.5:1,w=min(616,notice.length*6*big+20),y=big>1?262:optOver?286:page=='raid'?306:room?17:339;box(320-w/2,y,w,big>1?24:17,ink,dark,2);mid(notice,320,y+(big>1?7:5),gold,big,w-10)}
 if(!storage&&page=='home'&&!optOver)mid('Session saves only',315,343,tan);
 if(padMode&&buttons.length&&!inPlay()&&!(page==='route'&&focus<0&&!optOver)&&page!=='intro'){if(focus>=buttons.length)focus=-1;let q=buttons[focus<0?padDefault():focus],k=sin(clock*7)>0?1:0;for(let [a,b,w,h] of [[q.x-2-k,q.y-2-k,q.w+4+2*k,1],[q.x-2-k,q.y+q.h+1+k,q.w+4+2*k,1],[q.x-2-k,q.y-2-k,1,q.h+4+2*k],[q.x+q.w+1+k,q.y-2-k,1,q.h+4+2*k]])r(a,b,w,h,mint)}
 touchDraw();touchUpright();wipeFX();fpsBox();
 cv.style.cursor=buttons.some(b=>inside(b.x,b.y,b.w,b.h))?'pointer':inPlay()?'none':'default'}
 function point(e){let b=cv.getBoundingClientRect();pointer=[(e.clientX-b.left)*640/b.width,(e.clientY-b.top)*360/b.height];focus=-1}
-function click(b){if(b){audio();if(page!=='intro')uiBeep(440,.07,.032,'square',650);optSure&&=b.y===302&&b.x===143;b.fn()}}
+function click(b){if(b){audio();if(page!=='intro')uiBeep(440,.07,.032,'square',650);optSure&&=b.tag==='reset'||b.y===302&&b.x===143;b.fn()}}
 cv.onpointermove=e=>{if(padMode&&!e.movementX&&!e.movementY)return;padMode=false;point(e);if(inPlay())hasMouse=true};cv.oncontextmenu=e=>e.preventDefault();
 cv.onpointerdown=e=>{padMode=false;point(e);audio();let press=inPlay()&&opt.mouseSwap&&!buttons.some(b=>inside(b.x,b.y,b.w,b.h))?[2,1,0][e.button]??e.button:e.button;if(inPlay()&&!press)hasMouse=true;if(page==='raid'&&!optOver&&press===1){e.preventDefault();quick=!quick;bagOpen=false;trunkMode=false;fireMouse=false;keys={};down={};return}if(press===2){if(optOver)return;quick=false;return toggleBag()}if(press)return;
-let b=buttons.find(b=>inside(b.x,b.y,b.w,b.h));if(b)click(b);else if(quick)quick=false;else if(inPlay()){fireMouse=true;down.Mouse=true}};
+let b=buttons.find(b=>inside(b.x,b.y,b.w,b.h))||phoneNear(e);if(b)click(b);else if(quick)quick=false;else if(inPlay()){fireMouse=true;down.Mouse=true}};
 window.onpointerup=()=>fireMouse=false;
 // Tap for the map and tap again to close it, or hold it open and let go.
 let mapSince=0;
@@ -1091,7 +1097,7 @@ function padMenus(edge,b,x,y,hit,held){
  if(edge(PAD.A)){let q=buttons[focus<0?padDefault():focus];menuFrame=true;click(q);return}
  if(edge(PAD.LB)||edge(PAD.RB)){
   let k=edge(PAD.RB)?1:-1;
-  if(optOver){optTab=(optTab+k+6)%6;optSure=false;focus=-1}
+  if(optOver){optTab=(optTab+k+optTabs.length)%optTabs.length;optSure=false;focus=-1}
   else if(page==='raid'&&bagOpen&&!trunkMode){bagMode=bagMode?0:1;bagIndex=bagMode?2:G.crew[bagSeat].eq;focus=-1}
   else if(page==='help')guide=(guide+k+5)%5;
   else if(page==='camp'&&desk)deskSeat=(deskSeat+k+4)%4;
@@ -1172,15 +1178,15 @@ const tests=[[5,'Brace the shutter'],[8,'Stretch the stew'],[4,'Chart a bypass']
 function challenge(){
  stepTitle('Crew assignment');let [skill,title]=tests[G.story],target=4+floor(G.level/5);
  txt(title,27,103,gold,2);txt(skillNames[skill]+' / Need '+target+' out of 10',28,133,mint,1.5);
- let [prize,loss]=jobPay[G.story];txt('Win  '+jobLabel(...prize)+' + discovery   Miss  '+jobLabel(...loss)+' / miss by 3+ risks -1 rank',28,154,ivory,1,'left',1,576);
- txt('Under 50 sleep costs 1 point in every skill, under 25 costs 2. A bunk adds 42 sleep.',28,167,G.crew.some(p=>!p.quit&&sleepLoss(p))?red:tan);
+ let [prize,loss]=jobPay[G.story];txt('Win  '+jobLabel(...prize)+' + discovery   Miss  '+jobLabel(...loss)+' / miss by 3+ risks -1 rank',28,151,ivory,phoneNow?1.25:1,'left',1,584);
+ txt('Under 50 sleep costs 1 point in every skill, under 25 costs 2. A bunk adds 42 sleep.',28,167,G.crew.some(p=>!p.quit&&sleepLoss(p))?red:tan,phoneNow?1.25:1,'left',1,584);
  for(let i=0;i<4;i++){let p=G.crew[i],x=28+i*149,h=zone(x,182,138,102,()=>resolveTest(i));panel(x,182,138,102,h?gold:edge);hero(p,x+20,219,1);txt(p.name,x+38,190,team[i],1.5);txt(p.quit?(p.dead?'Died':'Left crew'):roles[p.role],x+38,206,faint);if(p.quit)continue;
  let tired=sleepLoss(p),known=p.known.includes(skill),v=base(p,skill),t=rank(p,skill);
  txt(known?tired?'Rating '+v+'-'+tired+' = '+t:'Rating '+v:tired?'Rating ? - '+tired:'Rating ?',x+10,226,known?t>=target?mint:red:tired?red:ivory);
  if(known)txt(t>=target?'PASS':'FAIL',x+128,226,t>=target?mint:red,1,'right');
  txt(tired?'SLEEP '+p.sleep+(tired>1?'!':'')+' / -'+tired+' SKILL':'SLEEP '+p.sleep,x+10,240,statColor('SLEEP',p));
  drawStats(p,x+10,254,['HP','FED'],12);drawStats(p,x+10,268,['IRR'],12)}
- button(27,304,130,28,'Skip task',()=>resolveTest(-1));txt('Pass to uncover a hidden skill. Chance of a bonus rank.',185,314,faint)
+ button(27,phoneNow?293:304,130,phoneNow?42:28,'Skip task',()=>resolveTest(-1));txt('Pass to uncover a hidden skill. Chance of a bonus rank.',185,314,faint)
 }
 const dispatches=[
  ['The shutter holds. So does the duct tape, against all odds.','The shutter won the argument. The toolbox landed on a foot.'],
@@ -1276,7 +1282,7 @@ function outcome(){
  changes.forEach((m,j)=>txt(m,52,213+j*16,accent,1.25,'left',1,526));
  if(tip)txt(tip,52,277,gold,1,'left',1,540);
  if(isGuest())mid('Waiting for the host to continue',320,313,faint);
- else button(408,301,205,30,'Continue',acknowledge,'main',1.5)
+ else button(408,phoneNow?296:301,205,phoneNow?41:30,'Continue',acknowledge,'main',1.5)
 }
 
 function quota(n){return 5+floor(G.level/5)+n}
@@ -1353,15 +1359,15 @@ function confirmExit(){
  let out=absent(),down=G.crew.filter(p=>!p.quit&&!p.hp),bots=out.some(p=>!human(G.crew.indexOf(p))),lines=[...out.map(p=>[p.name+' is out of range and will be left behind.',red]),...down.map(p=>[p.name+' is down and will die if you leave.',red])];
  if(!lines.length)lines.push(['The whole crew is at the van.',mint]);
  let risky=lines.some(l=>l[1]===red);lines.push(...leftBehind());
- let h=118+lines.length*14,y=round(172-h/2);panel(104,y,432,h,risky?red:gold);
+ let bh=phoneNow?42:30,h=88+bh+lines.length*14,y=round(172-h/2);panel(104,y,432,h,risky?red:gold);
  mid(out.length?'Crew out of range!':ready()?'Ready to leave?':'Leave early?',320,y+15,out.length?red:gold,2);
- lines.forEach(([m,k],i)=>mid(m,320,y+41+i*14,k,1,412));
- mid((crates.filter(a=>!a.used&&!a.relay).length)+' items and '+drops.length+' dropped weapons will be left behind.',320,y+45+lines.length*14,faint,1,412);
- let by=y+h-42;if(isGuest()){mid('The host decides when to leave.',320,by+10,faint);return}
- if(bots){button(118,by,130,30,'Call them back',()=>{go('raid');callCrew(G.crew[exitBy],true);notify('Crew called to the van. Hold on.',3)},'main');button(255,by,130,30,'Keep searching',()=>go('raid'));button(392,by,130,30,'Leave them',driveAway,'danger')}
- else{button(130,by,177,30,'Keep searching',()=>go('raid'));button(328,by,177,30,out.length?'Leave them':'Drive away',driveAway,out.length?'danger':'main')}
+ lines.forEach(([m,k],i)=>mid(m,320,y+41+i*14,k,phoneNow?1.25:1,412));
+ mid((crates.filter(a=>!a.used&&!a.relay).length)+' items and '+drops.length+' dropped weapons will be left behind.',320,y+45+lines.length*14,faint,phoneNow?1.25:1,412);
+ let by=y+h-12-bh;if(isGuest()){mid('The host decides when to leave.',320,by+10,faint);return}
+ if(bots){button(118,by,130,bh,'Call them back',()=>{go('raid');callCrew(G.crew[exitBy],true);notify('Crew called to the van. Hold on.',3)},'main');button(255,by,130,bh,'Keep searching',()=>go('raid'));button(392,by,130,bh,'Leave them',driveAway,'danger')}
+ else{button(130,by,177,bh,'Keep searching',()=>go('raid'));button(328,by,177,bh,out.length?'Leave them':'Drive away',driveAway,out.length?'danger':'main')}
 }
-function night(){if(journal)return crewBook();
+function night(){if(phoneNow)return phoneCamp();if(journal)return crewBook();
  stepTitle('Night camp');txt(G.result,28,86,gold,1,'left',1,581);txt(G.testResult,28,100,G.outcome&&!G.outcome.ok?red:mint,1,'left',1,581);
  panel(27,116,585,140);txt('Crew / '+G.rests+' bunks free',39,126,tan);charmRow(402,121);[['HP',212],['FED',262],['SLEEP',312],['IRR',368]].forEach(([a,x])=>txt(a,x,126,ivory));
  G.crew.forEach((p,i)=>{let y=146+i*27;hero(p,45,y+15);txt(p.name,60,y+4,team[i]);txt(p.quit?(p.dead?'Dead':'Left'):p.nature,110,y+4,p.quit?red:faint);if(p.quit){txt('Empty seat',435,y+4,faint);return}
@@ -1373,14 +1379,17 @@ function night(){if(journal)return crewBook();
  button(27,304,95,28,room?'Leave':'Title',()=>go('home'));
  {let tip=campAdvice();txt(tip||'Everyone is in good shape.',130,314,tip?red:mint,1,'left',1,168)}button(305,304,108,28,'Crew journal',()=>journal=true);buttons.at(-1).local=true;
  let haven=node().kind==='haven';
- button(421,304,191,28,haven?'Hit the road':'Break camp',()=>{
+ button(421,304,191,28,haven?'Hit the road':'Break camp',breakCamp,'main',1.5)
+}
+function breakCamp(){
+   let haven=node().kind==='haven';
    let leave=()=>{if(page!=='camp'||isGuest())return;if(haven)return settle();G.report='Search at least three areas. Red rooms hold swarms and rare gear.';openFork()};
    let tired=G.crew.filter(p=>p.hp&&!p.quit&&!p.napped&&(p.sleep<100||p.anger>0)).sort((a,b)=>a.sleep-b.sleep);
    if(G.rests>0&&tired.length)ask('Unused bunks',G.rests+' free. Still awake: '+tired.map(p=>p.name+' ('+p.sleep+')').join(', ')+'. Under 50 sleep reduces all skills.',[['Back to camp',dismiss],['Leave anyway',()=>{dismiss();leave()}]]);
    else leave()
- },'main',1.5)
 }
 function musicShop(){
+ if(phoneNow)return phoneShop();
  stepTitle('Merchant');txt((node().kind==='haven'?'Haven market':'Traders follow the alpha')+' / prices in scrap',28,103,gold,1.5);
  let cost=prices(),own=onHand();['3 food','2 fuel','Medical kit','9mm pack x8','Freq shock','Blade +5','Armour +1','Shotgun','Mixed ammo','Bazooka'].forEach((v,i)=>{let x=28+299*(i%2),y=119+floor(i/2)*29,maxed=i===5&&G.weapon>=4||i===6&&G.armor>=4;
  button(x,y,280,26,'',()=>trade(i));txt(v,x+10,y+9,ivory);txt(own[i],x+98,y+9,mint,1,'left',1,118);txt(maxed?'MAX':cost[i]+' scrap',x+270,y+9,maxed?faint:cost[i]>G.bag[4]?red:gold,1,'right')});
@@ -1485,6 +1494,9 @@ window.chrome?.webview?.addEventListener('message',e=>{
  update={state:m[1],version:m[3],notes:m.slice(4).join('|')};if(m[1]==='ready')updateHidden=false
 });
 toApp('update-hello');if(autoUpdate)setTimeout(()=>toApp('update-check'),2500);
+let updateNext=Date.now()+300000;
+function updateAgain(){if(!appVersion||!autoUpdate||Date.now()<updateNext||page==='raid'||room||!['idle','updated','current','offline'].includes(update.state))return;updateNext=Date.now()+1200000;toApp('update-check')}
+if(typeof setInterval==='function')setInterval(updateAgain,30000);
 function updateLine(){
  return {updated:'Updated to the latest version',checking:'Checking for updates...',current:'You have the latest version',downloading:'Downloading version '+update.version+'...',ready:'Version '+update.version+' is ready. It installs when you restart',blocked:'Version '+update.version+' is out, but this folder is read-only',offline:'Could not reach the update site',bad:'The update did not pass its safety check',off:'Updates are not set up in this copy'}[update.state]||(autoUpdate?'':'Automatic updates are off')
 }
@@ -1526,9 +1538,10 @@ function stopMovie(){
  v.pause();v.removeAttribute('src');v.load();
  if(v.asset?.startsWith('blob:'))URL.revokeObjectURL(v.asset)
 }
-function rollFilm(replay=false,id='opening'){
+function rollFilm(replay=false,id='opening',force=replay){
  if(isGuest()||!Object.hasOwn(filmFiles,id))return;
  filmReturn=id!=='opening'?'won':replay?'settings':'fork';if(replay)settingsFrom=page;
+ if(!opt.films&&!force)return go(filmReturn);
  go('intro');playMovie(id,0)
 }
 function finishFilm(){
@@ -1548,6 +1561,7 @@ function filmError(v){
 function playMovie(id,start){
  stopMovie();
  filmId=id;filmFallback=false;film=start;introAt=performance.now()-start*1000;
+ if(isGuest()&&!opt.films){filmFallback=true;return}
  const v=movie=document.createElement('video');
  v.playsInline=true;v.preload='auto';v.disablePictureInPicture=true;
  v.lastTime=-1;v.advancedAt=performance.now();filmVolume(v);
@@ -1652,8 +1666,8 @@ const tales=[
 ];
 function eventPage(){
  stepTitle('Roadside / '+(G.level-1));let a=stories[G.story];
- panel(27,87,586,54);wrap(G.report,38,96,92,faint,1,11);
- txt(a[0],29,154,gold,2);wrap(tales[G.story],30,180,79,ivory,1.2,15);
+ panel(27,87,586,54);if(phoneNow)wrap(G.report,38,94,G.report.length>220?92:74,faint,G.report.length>220?1:1.25,G.report.length>220?11:14);else wrap(G.report,38,96,92,faint,1,11);
+ txt(a[0],29,154,gold,2);if(phoneNow)wrap(tales[G.story],30,176,64,ivory,1.5,17);else wrap(tales[G.story],30,180,79,ivory,1.2,15);
  for(let i=0;i<2;i++){
    let [label,e]=a[i+1],x=28+i*298,why=roadBlock(e),fatal=e.h<0&&G.bag[5]<=-e.h,
    h=zone(x,254,285,72,()=>why?notify(why):vote(i,()=>choose(i)));
@@ -1889,6 +1903,7 @@ function bootCells(){
  v.ammo.forEach((n,j)=>put(n,boxOf(j),{k:'a',j}));return a.sort((x,y)=>Number(y.k==='a')-Number(x.k==='a'))
 }
 function loadout(trunk=false){
+ if(phoneNow)return phoneLoad(trunk);
  let me=trunk?loadSeat:mySeat(),v=G.van;if(G.crew[loadSeat].quit)loadSeat=kitSlot();let p=G.crew[loadSeat],mine=mayLoad(me,loadSeat),s=loadSel;
  // Drop the selection if someone else moved that item. A stack stays picked until it is empty.
  if(s?.boot&&s.k==='w')s.j=bestCopy(s.w);
@@ -1979,10 +1994,10 @@ function facade(id,x,y){
  storefrontDetail(id,k,w,col);c.restore()
 }
 function fork(){
- stepTitle(hotZone()?'Hot zone':node().kind==='end'?'Final stand':'Pick a stop');wrap(openerText(),28,88,96,ivory,1,12);
- for(let i=0;i<2;i++){let id=G.sites[i],v=sites[id],x=27+299*i,h=zone(x,132,286,156,()=>vote(i,()=>prepare(i)));panel(x,132,286,156,h?ivory:i?red:mint,h?'#393649':dark);facade(id,x+14,142);txt(v[0],x+15,222,gold,1.5,'left',1,259);txt(planNote[planOf[id]],x+15,237,blue,1,'left',1,258);txt('Likely / '+v[3],x+15,249,ivory,1,'left',1,258);txt((i?'High risk / bigger hauls':'Standard risk')+(hotZone()?' / HOT ZONE':''),x+15,261,i||hotZone()?red:mint);{let m=missionPlan(i);if(m.length){star(x+18,277,1,gold);txt(m.map(k=>k==='alpha'?'Alpha boss':JOBS[k].n).join(' + '),x+27,273,gold,1,'left',1,248)}}}
- txt('Goal '+quota(0)+' or '+quota(1)+' items in '+ZONES+' areas'+(onEnd()?' + '+bossInfo()[0]+' + relay':''),28,299,gold,1,'left',1,356);{let f=mealsNeeded(15);txt('The crew will eat about '+f+' food on the road. You have '+G.bag[0]+'.',28,316,f>G.bag[0]?red:faint,1,'left',1,360)}
- button(394,299,112,28,'Guide',()=>showHelp('fork'));button(516,299,96,28,room?'Leave':'Title',()=>go('home'))
+ stepTitle(hotZone()?'Hot zone':node().kind==='end'?'Final stand':'Pick a stop');let tz=phoneNow?1.25:1;wrap(openerText(),28,phoneNow?86:88,phoneNow?77:96,ivory,tz,phoneNow?14:12);
+ for(let i=0;i<2;i++){let id=G.sites[i],v=sites[id],x=27+299*i,h=zone(x,132,286,156,()=>vote(i,()=>prepare(i)));panel(x,132,286,156,h?ivory:i?red:mint,h?'#393649':dark);facade(id,x+14,142);txt(v[0],x+15,222,gold,1.5,'left',1,259);txt(planNote[planOf[id]],x+15,237,blue,tz,'left',1,258);txt('Likely / '+v[3],x+15,249,ivory,tz,'left',1,258);txt((i?'High risk / bigger hauls':'Standard risk')+(hotZone()?' / HOT ZONE':''),x+15,261,i||hotZone()?red:mint,tz);{let m=missionPlan(i);if(m.length){star(x+18,277,1,gold);txt(m.map(k=>k==='alpha'?'Alpha boss':JOBS[k].n).join(' + '),x+27,273,gold,tz,'left',1,248)}}}
+ txt('Goal '+quota(0)+' or '+quota(1)+' items in '+ZONES+' areas'+(onEnd()?' + '+bossInfo()[0]+' + relay':''),28,299,gold,tz,'left',1,356);{let f=mealsNeeded(15);txt('The crew will eat about '+f+' food on the road. You have '+G.bag[0]+'.',28,316,f>G.bag[0]?red:faint,tz,'left',1,360)}
+ button(394,294,112,phoneNow?42:28,'Guide',()=>showHelp('fork'));button(516,294,96,phoneNow?42:28,room?'Leave':'Title',()=>go('home'))
 }
 function furniture(k,label){return indoorRooms.get(label)||'clear'}
 
@@ -2472,7 +2487,7 @@ function routePage(){
  routeSel=clamp(routeSel,0,max(0,opts.length-1));
  let sel=opts[routeSel];
  mapScroll+=(mapTarget-mapScroll)*.16;if(abs(mapTarget-mapScroll)<.5)mapScroll=mapTarget;
- let sy=round(mapScroll),VY=30,VH=284;
+ let sy=round(mapScroll),VY=30,VH=phoneNow?262:284;
  r(0,0,640,360,ink);c.drawImage(mapCan,0,sy,MW,VH,0,VY,MW,VH);
  c.save();c.beginPath();c.rect(0,VY,MW,VH);c.clip();c.translate(0,VY-sy);
  // live water glints and city twinkles
@@ -2503,8 +2518,8 @@ function routePage(){
  r(0,0,640,30,ink);r(0,29,640,1,edge);txt('ROAD MAP',10,8,gold,2);txt('STOP '+String(G.level).padStart(2,'0')+' / '+here.name,124,11,ivory,1,'left',1,190);
  for(let [k,x] of [[0,344],[1,402],[2,460],[4,518],[5,576]]){icon(k,x,8);txt(G.bag[k],x+11,9,lc[k])}
  // side card for the selected road
- panel(456,32,180,282,sel?kindColor(scouted(sel.n)?sel.n.kind:'x'):edge);
- if(sel){
+ panel(456,32,180,phoneNow?258:282,sel?kindColor(scouted(sel.n)?sel.n.kind:'x'):edge);
+ if(sel&&phoneNow)phoneRoad(sel,sel.n,scouted(sel.n));else if(sel){
   let n=sel.n,seen=scouted(n),K=KINDS[n.kind],rg=REGIONS[n.region],cost=fuelFor(sel);
   txt('NEXT STOP '+(routeSel+1)+' OF '+opts.length,466,42,faint);txt(n.name,466,54,gold,1.5,'left',1,160);
   kindMark(seen?n.kind:'town',473,82,seen?'normal':'hidden');txt(seen?K.n:'Unscouted',486,79,seen?kindColor(n.kind):faint,1,'left',1,140);
@@ -2517,11 +2532,11 @@ function routePage(){
   r(466,255,160,1,edge);txt('LEADS TO',466,261,faint);txt(ends.join(' / ')||'Nowhere',466,273,gold,1,'left',1,160);
  }
  if(isGuest())mid(G.go?'On the road...':'Click a town to vote',546,296,faint,1,170);
- else if(sel)button(464,286,164,24,G.go?'On the road...':'Drive / '+fuelFor(sel)+' fuel',()=>startTravel(routeSel),'main');
+ else if(sel)button(phoneNow?430:464,phoneNow?295:286,phoneNow?202:164,phoneNow?42:24,G.go?'On the road...':'Drive / '+fuelFor(sel)+' fuel',()=>startTravel(routeSel),'main',phoneNow?1.5:1);
  // bottom controls
- let b1=buttons.length;button(8,318,64,20,'Guide',()=>showHelp('route'));button(78,318,64,20,room?'Leave':'Title',()=>go('home'));button(148,318,26,20,'<',()=>mapTarget=clamp(mapTarget-108,0,MH-VH));button(178,318,26,20,'>',()=>mapTarget=clamp(mapTarget+108,0,MH-VH));
+ let b1=buttons.length,by=phoneNow?295:318,bh=phoneNow?42:20,k0=phoneNow?1.45:1;button(8,by,64*k0,bh,'Guide',()=>showHelp('route'));button(8+70*k0,by,64*k0,bh,room?'Leave':'Title',()=>go('home'));button(8+140*k0,by,phoneNow?50:26,bh,phoneNow?'Up':'<',()=>mapTarget=clamp(mapTarget-108,0,MH-VH));button(phoneNow?267:178,by,phoneNow?56:26,bh,phoneNow?'Down':'>',()=>mapTarget=clamp(mapTarget+108,0,MH-VH));
  for(let k=b1;k<buttons.length;k++)buttons[k].local=k>b1+1;
- txt(padMode?'Left/right pick  /  A drive  /  Y menu':'Scout range '+revealRange()+' stops  /  Wheel scrolls',214,325,faint,1,'left',1,236);
+ if(!phoneNow)txt(padMode?'Left/right pick  /  A drive  /  Y menu':'Scout range '+revealRange()+' stops  /  Wheel scrolls',214,325,faint,1,'left',1,236);
 }
 function routeWheel(e){if(page!=='route')return false;e.preventDefault();mapTarget=clamp(mapTarget+Math.sign(e.deltaY)*54,0,MH-284);return true}
 
@@ -2651,9 +2666,9 @@ function endingPage(){
  panel(100,212,440,142,gold,'#151c34ee');mid(e.title,320,220,mint,2.5);mid(e.line,320,242,ivory,1,410);
  mid('Stop '+G.level+'   /   '+G.kills+' kills   /   '+G.finds+' items',320,255,gold);mid('Spirit '+G.bag[5]+'   /   '+G.aid+(G.aid===1?' act':' acts')+' of kindness',320,266,mint);
  wrap(e.epi+(G.aid>=6?' '+e.kind:''),120,280,68,ivory,1,11);
- button(114,322,82,24,'Title',()=>go('home'));
- if(!isGuest()&&Object.hasOwn(filmFiles,G.ending))button(202,322,120,24,'Replay ending',()=>rollFilm(false,G.ending));
- button(328,322,198,24,'New run / find another way',creator,'main')
+ if(phoneNow)panel(100,310,440,46,gold,'#151c34ee');let ey=phoneNow?312:322,eh=phoneNow?40:24;button(114,ey,82,eh,'Title',()=>go('home'));
+ if(!isGuest()&&Object.hasOwn(filmFiles,G.ending))button(202,ey,120,eh,'Replay ending',()=>rollFilm(false,G.ending,true));
+ button(328,ey,198,eh,'New run / find another way',creator,'main')
 }
 </script><script>/*part:arsenal*/
 'use strict';
@@ -3911,9 +3926,9 @@ const optKey='ashline-options',optDefaults={
  master:100,clicks:true,bgMute:false,
  dead:22,aimDead:28,rumble:70,glyph:'Xbox',sticks:false,pad:{},
  keys:{},mouseAim:true,mouseSwap:false,wheelFlip:false,
- sprint:'Hold',autoPause:true,tags:'Full',jobs:true,map:true,hints:true,words:true,
- touch:'Auto',touchStyle:'Twin sticks',touchSize:100,touchAlpha:60,lefty:false,buzz:true,layout:2,news:0};
-const optChoices={scale:['Fit','Sharp pixels'],fps:['Screen','60','30'],colour:['Normal','Colour-blind'],glyph:['Xbox','PlayStation'],touch:['Auto','On','Off'],touchStyle:['Twin sticks','Simple'],sprint:['Hold','Press once'],tags:['Full','Bars only','Off']};
+ sprint:'Hold',autoPause:true,tags:'Full',jobs:true,map:true,hints:true,words:true,films:true,
+ touch:'Auto',touchStyle:'Twin sticks',touchSize:100,touchAlpha:60,lefty:false,buzz:true,bigMenus:'Auto',layout:2,news:0};
+const optChoices={scale:['Fit','Sharp pixels'],fps:['Screen','60','30'],colour:['Normal','Colour-blind'],glyph:['Xbox','PlayStation'],touch:['Auto','On','Off'],bigMenus:['Auto','On','Off'],touchStyle:['Twin sticks','Simple'],sprint:['Hold','Press once'],tags:['Full','Bars only','Off']};
 const optRange={bright:[60,150,5],contrast:[80,140,5],zoom:[80,130,5],shake:[0,100,10],master:[0,100,5],dead:[5,50,1],aimDead:[10,60,2],rumble:[0,100,10],touchSize:[70,140,10],touchAlpha:[20,100,10]};
 let opt=structuredClone(optDefaults);
 // Anything missing, damaged or from a newer version falls back to its default.
@@ -4061,7 +4076,7 @@ function startWindow(){
 }
 
 // ---------- the page ----------
-const optTabs=['Display','Sound','Controller','Keys','Touch','Game'];
+const optTabs=['Display','Sound','Controller','Keys','Touch','Game','Save'];
 function chip(x,y,w,label,fn,col=ivory,h=18){
  let hot=zone(x,y,w,h,fn);box(x,y,w,h,hot?ivory:edge,hot?'#484057':dark);mid(label,x+w/2,y+h/2-3,hot?ivory:col,1,w-6);return hot
 }
@@ -4138,7 +4153,7 @@ function keysTab(){
  [['Aim with mouse','mouseAim',66],['Swap buttons','mouseSwap',258],['Reverse wheel','wheelFlip',432]].forEach(([a,k,x])=>{txt(a,x+OL-24,276,ivory);chip(x+OL+66,270,54,opt[k]?'On':'Off',()=>optSet(k,!opt[k]),opt[k]?mint:faint)})
 }
 function touchTab(){
- optList(OL,86,[['Touch controls','touch'],['Layout','touchStyle'],['Button size','touchSize'],['See-through','touchAlpha'],['Left-handed','lefty'],['Buzz on hits','buzz']]);
+ optList(OL,86,[['Touch controls','touch'],['Layout','touchStyle'],['Button size','touchSize'],['See-through','touchAlpha'],['Left-handed','lefty'],['Buzz on hits','buzz'],['Big menus','bigMenus']]);
  ['Left thumb: push to walk, push further to run.','Right thumb: aim and attack. A quick tap attacks','the nearest enemy. Simple: just hold.','Weapon: tap for the next one. Hold to drop, or','to throw if you are moving.','Tap the small map to open the whole map.','USE and CALL show up when they are needed.','Hold USE to drain fuel.','Buzz works on Android. iPhones cannot buzz.'].forEach((a,i)=>txt(a,OM,90+i*14,i<5?ivory:faint,1,'left',1,281));
  // A small picture of this screen: the game in the middle, bars and buttons round it.
  panel(OM,222,281,62,edge,ink);let A=touchArea(),b=A.top/A.u,W2=A.R-A.L,H2=A.B+b,k=min(275/W2,56/H2),X=OM+140-W2*k/2-A.L*k,Y=225+b*k;
@@ -4147,14 +4162,14 @@ function touchTab(){
  oval(round(X+(opt.lefty?560:80)*k),round(Y+270*k),4,4,'#ffffff60')
 }
 function gameTab(){
- optList(OL,86,[['Sprint','sprint'],['Pause when away','autoPause'],['Name tags','tags'],['Mission list','jobs'],['Small map','map'],['Control hints','hints'],['Comic words','words']]);
+ optList(OL,86,[['Sprint','sprint'],['Pause when away','autoPause'],['Name tags','tags'],['Mission list','jobs'],['Small map','map'],['Control hints','hints'],['Comic words','words'],['Story films','films']]);
  let y=86;if(appVersion){optSwitch(OM,y,'Auto update',autoUpdate,v=>{autoUpdate=v;try{localStorage.ashUpdate=v?'on':'off'}catch{}if(v)toApp('update-check')});y+=26}
- ['Sprint: press once keeps you running until you stop.','Name tags: bars only keeps the health bars.','Pause when away only works offline.','Off hides the mission list or map. Holding the map key','still shows the whole map.'].forEach((a,i)=>txt(a,OM,y+6+i*13,faint,1,'left',1,281));
+ ['Sprint: press once keeps you running until you stop.','Name tags: bars only keeps the health bars.','Pause when away only works offline.','Off hides the mission list or map. Holding the map key','still shows the whole map.','Story films: off saves about 10 MB of data a film.'].forEach((a,i)=>txt(a,OM,y+6+i*13,faint,1,'left',1,281));
  if(!room&&['home','pause'].includes(page))chip(OM,208,136,'Replay intro',()=>{settingsFrom=page;closeOptions();rollFilm(true)});
  chip(OM+144,208,136,'Field guide',()=>{let from=page;if(from==='home'||from==='pause'){closeOptions();showHelp(from)}else notify('Open the guide from the title or pause screen',3)})
 }
-const optPages=[displayTab,soundTab,controllerTab,keysTab,touchTab,gameTab];
-const optOwn=[['scale','bright','contrast','zoom','fps','showFps','weather','shake','flash','colour'],['master','clicks','bgMute'],['dead','aimDead','rumble','glyph','sticks','pad'],['keys','mouseAim','mouseSwap','wheelFlip'],['touch','touchStyle','touchSize','touchAlpha','lefty','buzz'],['sprint','autoPause','tags','jobs','map','hints','words']];
+const optPages=[displayTab,soundTab,controllerTab,keysTab,touchTab,gameTab,()=>saveTab()];
+const optOwn=[['scale','bright','contrast','zoom','fps','showFps','weather','shake','flash','colour'],['master','clicks','bgMute'],['dead','aimDead','rumble','glyph','sticks','pad'],['keys','mouseAim','mouseSwap','wheelFlip'],['touch','touchStyle','touchSize','touchAlpha','lefty','buzz','bigMenus'],['sprint','autoPause','tags','jobs','map','hints','words','films'],[]];
 function resetTab(){
  if(!optSure){optSure=true;return}optSure=false;
  for(let k of optOwn[optTab])opt[k]=structuredClone(optDefaults[k]);
@@ -4163,10 +4178,11 @@ function resetTab(){
  saveOptions();notify(optTabs[optTab]+' settings are back to normal',2.5)
 }
 function optionsPage(){
+ if(phoneNow&&phoneOptions())return;
  bg('Settings',optTabs[optTab].toUpperCase());
- optTabs.forEach((a,i)=>button(28+i*98,52,93,24,a,()=>{optTab=i;capture=null;optSure=false;focus=-1},i===optTab?'main':''));
+ optTabs.forEach((a,i)=>button(28+i*84,52,80,24,a,()=>{optTab=i;capture=null;optSure=false;focus=-1},i===optTab?'main':''));
  optPages[optTab]();
- button(27,302,108,26,'Back',closeOptions);button(143,302,150,26,optSure?'Sure? Press again':'Reset this page',resetTab,optSure?'danger':'');
+ button(27,302,108,26,'Back',closeOptions);if(optTab!==6)button(143,302,150,26,optSure?'Sure? Press again':'Reset this page',resetTab,optSure?'danger':'');
  txt(capture?'Esc cancels.':padMode?padNames[opt.glyph][4]+' and '+padNames[opt.glyph][5]+' switch page. Changes save at once.':'Changes save at once and stay on this PC.',306,312,capture?gold:faint,1,'left',1,306);
  updatePanel()
 }
@@ -4839,6 +4855,372 @@ function gunArt(b,k,o){
  c.restore()
 }
 </script>
+<script>/*part:phone*/
+'use strict';
+// PHONE: larger menus for small screens. A phone held sideways has no spare height, so the busy pages show
+// one thing at a time instead of shrinking. The rules and the actions are the same ones the normal pages use.
+let phoneNow=false,phonePick=0,phonePageNo=0,phoneKey='',loadSide=0,phoneInfo=false;
+function phoneCheck(){
+ let was=phoneNow;
+ phoneNow=opt.bigMenus==='On'||opt.bigMenus==='Auto'&&(touchSeen||coarse())&&(cv.getBoundingClientRect?.().width||1280)/640<1.4;
+ if(was!==phoneNow){focus=-1;buttons=[]}
+ return phoneNow
+}
+const footY=()=>room?293:310,FH=42;
+const T=(m,x,y,col=ivory,z=1.5,align='left',limit=9999)=>txt(m,x,y,col,z,align,1,limit);
+function phoneTop(title,bagRow=true,sub=''){
+ scene();r(0,0,640,360,'#070e21ea');T(title,12,9,ivory,2,'left',bagRow?300:400);
+ if(bagRow)for(let i=0;i<6;i++){let x=326+i*52;icon(i,x,12);T(G.bag[i],x+13,11,lc[i],1.5,'left',36)}else if(sub)T(sub,628,11,gold,1.5,'right',210);
+ r(12,30,616,1,edge)
+}
+// A row of buttons that share the width. Each is [label, fn, style, share].
+function phoneRow(x,y,w,h,list,z=1.5){
+ list=list.filter(Boolean);let total=list.reduce((a,b)=>a+(b[3]||1),0),gap=6,free=w-gap*(list.length-1);
+ for(let [label,fn,style='',share=1,local] of list){let W=floor(free*share/total);button(x,y,W,h,label,fn,style,z);if(local)buttons.at(-1).local=true;x+=W+gap}
+}
+const phoneFoot=list=>phoneRow(12,footY(),616,FH,list);
+// Splits a long list into pages. The page goes back to the first when the list belongs to something else.
+function phonePart(list,size,key){
+ if(phoneKey!==key){phoneKey=key;phonePageNo=0}
+ let n=max(1,Math.ceil(list.length/size));phonePageNo%=n;return {show:list.slice(phonePageNo*size,phonePageNo*size+size),n,more:n>1&&['More '+(phonePageNo+1)+'/'+n,()=>phonePageNo=(phonePageNo+1)%n,'',1,true]}
+}
+function phoneTabs(y,h,sel,fn,right){
+ G.crew.forEach((q,i)=>{let x=12+i*155,on=i===sel,hot=zone(x,y,151,h,()=>{if(!q.quit)fn(i)});buttons.at(-1).local=true;
+  panel(x,y,151,h,on?team[i]:hot?ivory:edge,on?'#3c3449':dark);hero(q,x+17,y+h/2+12);T(q.name,x+33,y+h/2-5,q.quit?faint:team[i],1.5,'left',right?70:112);
+  if(right){let [a,col]=q.quit?['OUT',red]:right(q,i);T(a,x+144,y+h/2-4,col,1.25,'right',38)}})
+}
+
+function phoneCamp(){
+ if(journal)return phoneJournal();
+ phoneTop('Night camp');if(G.crew[phonePick].quit)phonePick=max(0,G.crew.findIndex(p=>!p.quit));
+ let p=G.crew[phonePick],haven=node().kind==='haven',danger=k=>statLevel(k,p)===2?'danger':'';
+ G.crew.forEach((q,i)=>{let x=12+i*155,on=i===phonePick,hot=zone(x,36,151,108,()=>{if(!q.quit)phonePick=i});buttons.at(-1).local=true;
+  panel(x,36,151,108,on?team[i]:hot?ivory:edge,on?'#3c3449':dark);hero(q,x+19,70);T(q.name,x+38,46,q.quit?faint:team[i],2,'left',106);
+  if(q.quit)return T(q.dead?'Dead':'Left',x+38,90,red);
+  ['HP','FED','SLEEP','IRR'].forEach((k,j)=>{T(k,x+10,75+j*17,faint);T(statText(k,q),x+142,75+j*17,statColor(k,q),1.5,'right')})});
+ phoneRow(12,151,616,40,[['Feed '+p.name+' / 1 food',()=>{eat(p);checkpoint()},danger('FED')],['Heal '+p.name+' / 1 med',()=>{heal(p);checkpoint()},danger('HP')],[p.napped?p.name+' is rested':'Sleep / '+G.rests+' bunks free',()=>nap(phonePick),p.napped?'':danger('SLEEP')]]);
+ let points=G.crew.reduce((a,q)=>a+(q.quit?0:q.points),0);
+ phoneRow(12,199,616,40,[['Stew / 3 food',rest],shopOpen()&&['Merchant',()=>go('shop'),'main'],['Train + repair / '+points,openBench,'main',1,true]]);
+ let tip=campAdvice(),news=G.testResult||G.result;T(tip||'Everyone is in good shape.',14,250,tip?red:mint,1.5,'left',612);if(news)T(news,14,269,G.testResult?G.outcome&&!G.outcome.ok?red:mint:gold,1.25,'left',612);
+ phoneFoot([[room?'Leave':'Title',()=>go('home'),'',1],['Journal',()=>journal=true,'',1,true],[haven?'Hit the road':'Break camp',breakCamp,'main',2]])
+}
+function phoneJournal(){
+ phoneTop('Road journal',false,'STOP '+G.level);
+ G.crew.forEach((p,i)=>{let y=36+i*50;panel(12,y,616,46,p.quit?edge:team[i]);hero(p,30,y+31);T(p.name+' / '+p.nature,50,y+8,team[i],1.5,'left',230);
+  T(G.crew.filter(q=>q!==p).map(q=>{let n=p.bonds?.[q.uid]||0;return q.name+' '+(n>=0?'+':'')+n}).join('   '),618,y+8,tan,1.25,'right',320);T(p.memories?.[0]?.text||'A clean slate.',50,y+27,ivory,1.25,'left',568)});
+ T('CHARMS',14,242,gold);T((G.charms||[]).map(k=>CHARMS[k]?.[0]).filter(Boolean).join(', ')||'None yet',84,242,ivory,1.5,'left',540);
+ T(G.talk?.[0]||'Trust 3+ or a friendly chat eases irritation.',14,264,mint,1.5,'left',612);
+ phoneFoot([['Back to camp',()=>journal=false,'main',1,true]])
+}
+
+const phoneSkills=()=>[...combatSkills,...roadSkills];
+function phoneBench(){
+ buttons=[];let p=G.crew[deskSeat],mine=!room||mySeat()===deskSeat||hosting()&&!human(deskSeat);
+ function doIt(op,index){if(!mine)return;if(isGuest())sendHost({t:'bench',op,index,rev:room.rev});else benchAction(deskSeat,op,index)}
+ phoneTop(phoneInfo?p.name:deskMode?'Repair':'Train',false,phoneInfo?'Level '+p.level+' '+roles[p.role]:deskMode?'Scrap '+G.bag[4]:p.points+(p.points===1?' point':' points'));
+ let more=null;
+ if(phoneInfo){
+  [['Role',skills[p.role],gold],['Edge',perks[p.perk]+' / '+gains[p.perk],mint],['Flaw',flaws[p.flaw]+' / '+costs[p.flaw],red],['Nature',p.nature+' / '+natures[p.nature],ivory],['Carries',p.pack[2]+' med, '+p.pack[5]+' shock, '+p.ammo.reduce((a,n)=>a+n,0)+' rounds',ivory],['Weapons',p.w.map(w=>arms[w][0]).join(', '),ivory]].forEach(([a,m,col],i)=>{let y=48+i*36;T(a,20,y,faint);T(m,110,y,col,1.5,'left',512);r(20,y+20,600,1,edge)});
+  return phoneFoot([['Back',()=>phoneInfo=false,'main',1,true]])
+ }
+ phoneTabs(36,40,deskSeat,i=>{deskSeat=i},q=>[q.points?'+'+q.points:'',mint]);
+ if(!mine||p.quit)T(p.quit?'Seat empty':'Each player trains their own survivor.',320,170,faint,1.5,'center');
+ else if(!deskMode){
+  let part=phonePart(phoneSkills(),8,'train');more=part.more;
+  part.show.forEach((j,k)=>{let x=12+(k%2)*310,y=83+floor(k/2)*51,v=p.known.includes(j)?base(p,j):null,col=combatSkills.includes(j)?mint:gold;
+   button(x,y,306,46,'',()=>doIt('train',j));T(skillNames[j],x+12,y+10,col,1.75);T(tips[j],x+12,y+29,faint,1.25,'left',215);
+   T(v==null?'?':v+'/10',x+266,y+18,v==null?faint:col,1.5,'right');T(v===10?'MAX':p.points?'+':'-',x+298,y+18,v===10?gold:mint,v===10?1:1.75,'right')})
+ }else p.w.forEach((w,j)=>{let x=12+(j%2)*310,y=83+floor(j/2)*68,worn=wearLimit[w]&&wear(p,w)<wearLimit[w];
+  if(worn)button(x,y,306,62,'',()=>doIt('repair',j),'main');else panel(x,y,306,62);
+  let col=worn?ink:ivory;weaponIcon(w,x+34,y+30,1.4,54);T(arms[w][0],x+70,y+13,col,1.75,'left',226);T(worn?'Repair / '+repairCost(p,w)+' scrap / '+wear(p,w)+' of '+wearLimit[w]:wearLimit[w]?'As good as new':'No wear',x+70,y+36,worn?ink:mint,1.25,'left',226)});
+ phoneFoot([['Back',()=>desk=false,'',1,true],[deskMode?'Train':'Repair',()=>deskMode=deskMode?0:1,'',1,true],['About '+p.name,()=>phoneInfo=true,'',1.4,true],more&&[...more.slice(0,2),'main',1.2,true]])
+}
+
+function phoneShop(){
+ phoneTop('Merchant');let cost=prices(),own=onHand(),count=w=>'Have '+(G.van.w.filter(a=>a.w===w).length+G.crew.reduce((a,q)=>a+(q.quit?0:q.w.filter(v=>v===w).length),0));own[7]=count(7);own[9]=count(9);
+ [...['3 food','2 fuel','Medical kit','9mm pack x8','Freq shock','Blade +5','Armour +1','Shotgun','Mixed ammo','Bazooka'].map((v,i)=>{let maxed=i===5&&G.weapon>=4||i===6&&G.armor>=4;return [v,own[i],maxed?'MAX':cost[i]+' scrap',maxed?faint:cost[i]>G.bag[4]?red:gold]}),['Sell 4 food','Have '+G.bag[0],'+1 scrap',mint],['Sell 1 kit','Have '+G.bag[2],'+2 scrap',mint]].forEach(([v,have,price,col],i)=>{
+  let x=12+(i%3)*207,y=37+floor(i/3)*61;button(x,y,202,55,'',()=>trade(i));T(v,x+11,y+11,ivory,1.75,'left',180);T(have,x+11,y+34,mint,1.25,'left',100);T(price,x+191,y+33,col,1.5,'right',80)});
+ phoneFoot([['Back',()=>go('camp')],['Boot '+bootUsed()+' of '+BOOT,()=>notify('Goods go in the van. Sort gear before the next raid.',3)]])
+}
+
+function phoneItem(x,y,w,h,a,sel,fn){
+ let hot=zone(x,y,w,h,fn);box(x,y,w,h,sel?gold:hot?ivory:a.k==='a'?blue:edge,sel?'#443143':a.k==='a'?'#142849':dark);
+ if(a.k==='w')weaponIcon(a.w,x+w/2-(a.n>1?12:0),y+16,1.3,w-34);else if(a.k==='a')T(a.n,x+w/2,y+9,sel?gold:ivory,1.75,'center');
+ else if(a.j===2)icon(2,x+w/2-20,y+8,1.5);else sprite(boltRows,x+w/2-20,y+5,{k:ink,a:'#4a7bff',l:'#9fe9ff'},1.5);
+ if(a.k!=='a'&&a.n>1||a.k==='p')T('x'+a.n,x+w-6,y+6,mint,1.5,'right');
+ T((a.eq?'* ':'')+(a.k==='w'?arms[a.w][0]:a.k==='a'?ammoType[a.j]:a.j===2?'Med kit':'Shock'),x+w/2,y+h-15,sel?gold:a.k==='a'?blue:ivory,1.25,'center',w-8)
+}
+function phoneLoad(trunk=false){
+ let me=trunk?loadSeat:mySeat(),v=G.van;if(G.crew[loadSeat].quit)loadSeat=kitSlot();let p=G.crew[loadSeat],mine=mayLoad(me,loadSeat),s=loadSel;
+ // The same checks as the full page: let go of an item that someone else moved.
+ if(s?.boot&&s.k==='w')s.j=bestCopy(s.w);
+ if(s&&(s.k==='w'?(s.boot?v.w[s.j]?.w:p.w[s.j])!==s.w:!((s.boot?v:p)[s.k==='a'?'ammo':'pack'][s.j]>0)))s=loadSel=null;
+ if(s)loadSide=s.boot?1:0;
+ let act=(op,x={})=>{let m={t:trunk?'trunk':'load',op,k:s.k,j:s.j,w:s.w,seat:loadSeat,...x};loadSure=false;if(isGuest())sendHost({...m,rev:room.rev});else loadAction(me,m)};
+ if(trunk)buttons=[];
+ phoneTop(trunk?'Van trunk':'Load up',!trunk,p.name+' / '+p.hp+' HP');
+ let y=36;if(!trunk){phoneTabs(y,36,loadSeat,i=>{loadSeat=i;if(!loadSel?.boot)loadSel=null},(q,i)=>room&&i&&human(i)?room.votes[i]===1?['READY',mint]:['SORTING',faint]:[human(i)?'P'+(i+1):'BOT',faint]);y=78}
+ let cells=loadSide?bootCells():[...p.w.map((w,j)=>({k:'w',w,j,n:1,eq:p.eq===j})),...[2,5].filter(j=>p.pack[j]).map(j=>({k:'p',j,n:p.pack[j]})),...p.ammo.map((n,j)=>({k:'a',j,n})).filter(a=>a.n)];
+ let part=phonePart(cells,trunk?15:10,'load'+loadSide+loadSeat),used=bootUsed(),swapSide=i=>()=>{loadSide=i;loadSel=null;loadSure=false};
+ phoneRow(12,y,616,36,[['On '+p.name+' / '+p.w.length+' of 6',swapSide(0),loadSide?'':'main'],['In the van / '+used+' of '+BOOT,swapSide(1),loadSide?'main':''],part.more]);y+=43;
+ part.show.forEach((a,i)=>phoneItem(12+(i%5)*124,y+floor(i/5)*(trunk?53:51),120,trunk?50:48,a,s&&!!s.boot===!!loadSide&&s.k===a.k&&s.j===a.j,()=>{loadSel={boot:!!loadSide,k:a.k,j:a.j,w:a.w};loadSure=false}));
+ if(!cells.length)T(loadSide?'The van is empty.':'Nothing here.',320,y+38,faint,1.5,'center');
+ y=trunk?243:225;let list=[],add=(label,fn,style='',share=1)=>list.push([label,fn,style,share]),say='';
+ if(!s)say=trunk?'Tap an item to move it. The raid is paused.':'Tap an item to move it.';
+ else if(!mine)say=p.name+' sorts their own gear.';
+ else if(s.w===49)say='Bare hands stay with their owner.';
+ else if(s.boot&&trunk&&s.k==='w'&&!hasSpace(p,s.w)){
+  if(!canReplace(p,s.w))say='Copy limit. Equip a different weapon first.';else if(!canStowSwap(p,s.j))say='Trunk full. Take out a stack first.';
+  else add('Swap for '+arms[p.w[p.eq]][0],()=>act('take',{replace:true,held:p.w[p.eq]}),'main')
+ }else if(loadSure){add('Sure? Gone for good',()=>act(s.boot?'binBoot':'bin',{all:true}),'danger');add('Keep it',()=>loadSure=false,'main')}
+ else if(s.boot){
+  if(s.k==='a')add('Take 1',()=>act('take',{single:true}));add(s.k==='w'?trunk?'Take weapon':'Give to '+p.name:s.k==='a'?'Take 10':'Take 1',()=>act('take'),'main');if(s.k!=='w')add('Take all',()=>act('take',{all:true}));
+  if(!trunk&&!isGuest())add('Throw away',()=>loadSure=true,'danger')
+ }else{
+  if(s.k==='w')add(p.eq===s.j?'In hand':'Equip',()=>act('equip'));
+  if(s.k==='a')add('Stow 1',()=>act('stow',{single:true}));add(s.k==='a'?'Stow 10':s.k==='w'?'Stow':'Stow 1',()=>act('stow'),'main');if(s.k!=='w')add('Stow all',()=>act('stow',{all:true}));
+  if(!trunk){G.crew.forEach((q,i)=>{if(i!==loadSeat&&!q.quit)add((s.k==='a'?'10>':'> ')+q.name,()=>act('give',{to:i}))});add('Drop',()=>loadSure=true,'danger',.8)}
+ }
+ if(say)T(say,320,y+16,s?tan:ivory,1.5,'center',600);else phoneRow(12,y,616,42,list,1.25);
+ if(!trunk&&s){let a=s.k==='w'?arms[s.w]:null;T(a?a[0]+' / '+a[1]+' / '+trait(s.w)+' / '+traitInfo[trait(s.w)]:s.k==='a'?ammoType[s.j]+' ammo. Bag '+p.ammo[s.j]+', van '+v.ammo[s.j]:s.j===2?'Med kit. Heals '+(charm(6)?60:45)+' HP':'Frequency shock. Disables for 7s',14,274,gold,1.25,'left',612)}
+ if(trunk)phoneFoot([['Close',toggleBag,'main']]);
+ else if(isGuest())phoneFoot([[room.votes[me]===1?'Ready!':'Ready',()=>sendHost({t:'vote',v:room.votes[me]===1?0:1,rev:room.rev}),'main']]);
+ else{let wait=room?G.crew.some((q,i)=>i&&human(i)&&!q.quit&&room.votes[i]!==1):false;phoneFoot([['Change stop',openFork],['Share supplies',shareOut],[wait?'Go anyway':'Start the raid',()=>enter(G.route),'main',1.6]])}
+ holdFocus()
+}
+
+let phoneAmount=1;
+function phoneBag(){
+ if(trunkMode){if(!atTrunk(G.crew[loadSeat])){toggleBag();return}return phoneLoad(true)}
+ let me=kitSlot();if(bagSeat!==me&&(room||!human(bagSeat))&&(!inReach(G.crew[me],G.crew[bagSeat])||human(bagSeat))){bagSeat=me;bagIndex=0}
+ let p=G.crew[bagSeat],act=(op,to=shareTo,amount=0)=>{let m={t:'bag',op,index:bagIndex,amount,to,from:bagSeat,rev:room?.rev};if(isGuest())sendHost(m);else bagCommand(room?mySeat():human(bagSeat)?bagSeat:me,m)};
+ buttons=[];phoneTop(p.name+"'s bag",false,p.hp+' HP / '+p.w.length+' of 6');
+ phoneRow(12,36,616,38,[['Weapons',()=>{bagMode=0;bagIndex=p.eq},bagMode?'':'main'],['Items + ammo',()=>{bagMode=1;bagIndex=2},bagMode?'main':''],["Next crew bag",()=>{for(let n=1;n<=4;n++){let i=(bagSeat+n)%4;if(i===me||!room&&human(i)||!human(i)&&inReach(G.crew[me],G.crew[i])){if(i===bagSeat)notify('Nobody else is close enough',2);bagSeat=i;bagIndex=0;break}}}]]);
+ let ammo=bagMode&&bagIndex>=6,w=0;
+ if(!bagMode){
+  bagIndex=clamp(bagIndex,0,p.w.length-1);w=p.w[bagIndex];p.w.forEach((q,i)=>phoneItem(12+(i%3)*207,81+floor(i/3)*51,202,48,{k:'w',w:q,j:i,n:1,eq:p.eq===i},i===bagIndex,()=>bagIndex=i));
+  T(arms[w][0]+' / '+(isGun(w)?p.ammo[slot(w)]+' '+ammoType[slot(w)]:wearLimit[w]?wear(p,w)+' hits left':'never wears out')+' / '+traitInfo[trait(w)],14,187,gold,1.25,'left',612)
+ }else{
+  let list=[{k:'p',j:2,n:p.pack[2]},{k:'p',j:5,n:p.pack[5]},...p.ammo.map((n,j)=>({k:'a',j,n})).filter(a=>a.n)],at=a=>a.k==='p'?a.j:a.j+6;if(!list.some(a=>at(a)===bagIndex))bagIndex=2,ammo=false;
+  list.forEach((a,i)=>phoneItem(12+(i%6)*103,81+floor(i/6)*51,99,48,a,at(a)===bagIndex,()=>bagIndex=at(a)));
+  T(bagIndex===2?'Heals '+(charm(6)?60:45)+' HP':bagIndex===5?'Stuns every enemy in range for 7s':'Fits '+(p.w.filter(q=>slot(q)===bagIndex-6).map(q=>arms[q][0]).join(', ')||'no gun in this bag'),14,187,gold,1.25,'left',612)
+ }
+ let have=!bagMode||(ammo?p.ammo[bagIndex-6]:p.pack[bagIndex])>0;
+ phoneRow(12,201,616,40,!bagMode?[['Equip',()=>act('equip'),'main'],['Sort',()=>act('sort')],['Drop',()=>act('drop')],isGun(w)&&['Give ammo',()=>{bagMode=1;bagIndex=6+slot(w)}]]:ammo?[1,0,-1].map((n,i)=>[['Give 1','Give half','Give all'][i],()=>phoneAmount=n,phoneAmount===n?'main':'']):[['Use '+(bagIndex===2?'med kit':'shock'),()=>act('use'),have?'main':'']]);
+ phoneRow(12,247,616,40,G.crew.map((q,i)=>{
+  if(i===bagSeat)return null;let near=inReach(p,q),ok=near&&have&&(bagMode||hasSpace(q,w)&&!atCopyLimit(q,w)&&w!==49);
+  return [ok?'Give '+q.name:q.name+(q.quit?' / gone':!q.hp?' / down':!near?' / too far':!have?' / none left':q.w.length>=6?' / full':w===49?'':' / has it'),()=>{if(ok)act(bagMode?'supply':'give',i,ammo?phoneAmount:0)},'']}),1.25);
+ phoneFoot([['Close',toggleBag,'main']])
+}
+
+function phoneCrew(){
+ let p=draft[seat],locked=!!room?.cont;phoneTop('Assemble crew',false,room?hosting()?room.peer.direct?'DIRECT CO-OP':'ROOM '+room.code:'You are P'+(seat+1):mode);
+ for(let i=0;i<4;i++){let x=12+i*155,on=i===seat,real=room?room.seats[i]:i<teamSize;if(!room)zone(x,36,151,48,()=>seat=i);panel(x,36,151,48,on?team[i]:edge,on?'#3c3449':dark);hero(draft[i],x+20,75);T(draft[i].name,x+40,45,team[i],1.5,'left',104);
+  let set=room&&i&&real;T(set?room.ready[i]?'P'+(i+1)+' READY':'P'+(i+1)+' EDITING':real?'P'+(i+1):'BOT',x+40,65,set&&!room.ready[i]?red:real?mint:faint,1.25,'left',104)}
+ [['Outfit','look',looks],['Colour','dye',['Ember','Sea glass','Honey','Lilac','Rose','Sky','Lime']],['Skin','skin',['Sand','Clay','Umber','Sun','Oak']],['Role','role',roles,skills],['Edge','perk',perks,gains],['Flaw','flaw',flaws,costs]].forEach(([label,key,list,desc],i)=>{
+  let x=12+floor(i/3)*310,y=91+(i%3)*66,n=p[key],step=d=>()=>p[key]=(n+d+list.length)%list.length,col=key==='flaw'?red:key==='perk'?mint:ivory;
+  panel(x,y,306,61);if(!locked){button(x+6,y+8,46,44,'<',step(-1),'',1.75);button(x+254,y+8,46,44,'>',step(1),'',1.75)}
+  T(label,x+153,y+8,faint,1.25,'center');T(list[n],x+153,y+(desc?22:29),col,1.75,'center',190);if(desc)T(desc[n],x+153,y+43,key==='flaw'?red:mint,1.25,'center',194);
+  if(key==='dye'||key==='skin')r(x+60,y+26,18,18,key==='skin'?skins[n]:dyes[n])});
+ phoneFoot([['Back',()=>go('home'),'',.8],!locked&&['Randomise',()=>{for(let [k,n] of Object.entries({role:13,perk:5,flaw:5,look:7,dye:7,skin:5}))p[k]=rand(n)}],!room&&['Players '+teamSize,()=>teamSize=teamSize%4+1],!room&&[mode==='Road trip'?'Standard':'Hard road',()=>mode=mode==='Road trip'?'Hard road':'Road trip'],hosting()&&['Invite',room.peer.direct?directInvite:invite],
+  [isGuest()?room.ready[seat]?'Ready!':'Ready':hosting()&&room.cont?'Continue':'Hit the road',startGame,'main',1.5]])
+}
+
+function phonePause(){
+ raid();buttons=[];r(0,0,640,360,'#100e1dcc');panel(110,22,420,316,edge);T('Paused',320,38,gold,2.5,'center');T('Stop '+G.level+' / '+nodeName()+' / '+G.mode,320,66,ivory,1.5,'center',390);
+ button(130,88,380,48,'Resume',()=>go('raid'),'main',2);phoneRow(130,148,380,46,[['Settings',openOptions],['Field guide',()=>showHelp('pause')]]);
+ phoneRow(130,206,380,46,[[sound?'Mute':'Sound on',toggleSound]]);phoneRow(130,264,380,46,[['Title / restart stop on return',()=>go('home')]]);T('Settings also has your save code.',320,320,faint,1.25,'center')
+}
+
+// Settings as large rows. The same options as the full page, less the ones a phone cannot use.
+const phoneTabList=()=>[0,1,...(padRaw.length?[2]:[]),4,5,6];
+function phoneOptions(){
+ if(optTab===2&&padRaw.length)return false;if(!phoneTabList().includes(optTab))optTab=4;
+ phoneTop('Settings',false,'Saved as you go');let tabs=phoneTabList(),W=floor(622/tabs.length);
+ tabs.forEach((t,i)=>button(12+i*W,36,W-6,40,optTabs[t],()=>{optTab=t;capture=null;optSure=false;focus=-1},t===optTab?'main':'',1.5));
+ if(optTab===6){saveTab();phoneFoot([['Back',closeOptions]]);return true}
+ let rows={0:[['Brightness','bright'],['Contrast','contrast'],['Zoom','zoom'],['Shake','shake'],['Flashes','flash'],['Weather','weather'],['Lighting',fxLight,v=>{fxLight=v;saveFX()}],['Scanlines',fxCRT,v=>{fxCRT=v;saveFX()}],['Colours','colour'],['Picture','scale'],['Frame limit','fps'],['Frame rate','showFps']],
+  1:[['All sound',sound,()=>toggleSound()],['Music',music,v=>{music=v;saveMusic()}],['Master','master'],['Music level','',v=>setVol(0,v),()=>musicVol],['Effects','',v=>setVol(1,v),()=>effectsVol],['Menu clicks','clicks'],['Mute away','bgMute'],['Song',records[track][0],()=>pickTrack((track+1)%records.length),0]],
+  4:[['Big menus','bigMenus'],['Touch','touch'],['Layout','touchStyle'],['Button size','touchSize'],['Solidness','touchAlpha'],['Left-handed','lefty'],['Buzz on hit','buzz']],
+  5:[['Sprint','sprint'],['Auto pause','autoPause'],['Name tags','tags'],['Missions','jobs'],['Small map','map'],['Hints','hints'],['Comic words','words'],['Story films','films'],!room&&['home','pause'].includes(page)&&['Intro film','Replay',()=>{settingsFrom=page;closeOptions();rollFilm(true)},0]].filter(Boolean)}[optTab];
+ let part=phonePart(rows,8,'opt'+optTab);
+ part.show.forEach(([label,k,fn,get],i)=>{let x=12+(i%2)*310,y=83+floor(i/2)*51;panel(x,y,306,46);T(label,x+10,y+18,ivory,1.5,'left',108);
+  let range=get?[0,100,5]:!fn&&optRange[k],bx=x+124,by=y+4,bw=176,bh=37;
+  if(range){let v=get?get():opt[k],set=n=>{n=clamp(round(n/range[2])*range[2],range[0],range[1]);if(get)fn(n);else optSet(k,n)};button(bx,by,46,bh,'-',()=>set(v-range[2]),'',1.75);button(bx+130,by,46,bh,'+',()=>set(v+range[2]),'',1.75);T(v+'%',bx+88,y+18,gold,1.5,'center',70)}
+  else if(get===0)button(bx,by,bw,bh,k,fn,'',1.25);
+  else if(!fn&&optChoices[k]){let l=optChoices[k];button(bx,by,bw,bh,opt[k],()=>optSet(k,l[(l.indexOf(opt[k])+1)%l.length]),'',1.25)}
+  else{let on=fn?k:opt[k];button(bx,by,bw,bh,'',()=>fn?fn(!on):optSet(k,!on));T(on?'On':'Off',bx+bw/2,y+18,on?mint:faint,1.5,'center');r(bx+12,y+20,7,7,on?mint:edge)}});
+ phoneFoot([['Back',closeOptions],[optSure?'Sure? Press again':'Reset page',resetTab,optSure?'danger':''],part.more]);let b=buttons.find(b=>b.fn===resetTab);if(b)b.tag='reset';return true
+}
+// A tap that just misses a button still counts, except in the raid where taps move and attack.
+function phoneNear(e){
+ if(!phoneNow||e.pointerType!=='touch'||inPlay())return;let [x,y]=pointer,best,near=11;
+ for(let b of buttons){let d=Math.hypot(max(b.x-x,0,x-b.x-b.w),max(b.y-y,0,y-b.y-b.h));if(d<near){near=d;best=b}}return best
+}
+
+// ---------- field guide and road map ----------
+let mapStory=false;
+const guideTabs=()=>[[0,'Touch'],...(padRaw.length?[[1,'Controller']]:[]),[2,'Survival'],[3,'Raids'],[4,'Bestiary']];
+function phoneGuide(){
+ if(guide===1&&padRaw.length)return false;if(guide===1)guide=0;
+ phoneTop('Field guide',false,'');phoneRow(12,36,616,40,guideTabs().map(([n,a])=>[a,()=>guide=n,guide===n?'main':'']));let part={};
+ if(guide===0)[['Move','Left thumb'],['Run','Push it further'],['Attack','Right thumb'],['Next weapon','Tap the weapon'],['Drop','Hold the weapon'],['Throw','Hold it, moving'],['Use / pick up','USE button'],['Heal','Med kit icon'],['Stun enemies','Shock icon'],['Bag','Bag icon'],['Whole map','Tap small map'],['Regroup crew','CALL button']].forEach(([a,b],i)=>{let x=16+(i%2)*310,y=86+floor(i/2)*33;T(a,x,y+8,gold,1.5,'left',128);T(b,x+136,y+8,ivory,1.5,'left',164);r(x,y+26,298,1,edge)});
+ else if(guide===4){part=phonePart(traits.map((s,i)=>[s,i]),6,'beasts');part.show.forEach(([s,i],k)=>{let y=84+k*34;monster({t:i},34,y+27,1);T(types[i],62,y+10,colors[i],1.5,'left',118);T(s,186,y+11,ivory,1.25,'left',440)})}
+ else{part=phonePart(guideLines(guide),4,'guide'+guide);part.show.forEach(([m,s],i)=>{let y=84+i*51;T(m.slice(4),16,y,gold);wrap(s,16,y+16,67,ivory,1.5,15)})}
+ phoneFoot([['Back',()=>go(back)],part.more&&[part.more[0],part.more[1],'main']]);return true
+}
+// The road card has two sides on a phone: the facts, and the story.
+function phoneRoad(sel,n,seen){
+ let x=464,rg=REGIONS[n.region],cost=fuelFor(sel);zone(456,32,180,258,()=>mapStory=!mapStory);buttons.at(-1).local=true;
+ T(n.name,x,41,gold,1.75,'left',166);r(x,58,164,1,edge);
+ if(mapStory){wrap(seen?BLURB[n.id]||openers[n.opener]||'Nothing known.':'Rumours only.',x,68,21,ivory,1.25,14);return T('Tap for the facts',x,276,mint,1.25)}
+ T(seen?KINDS[n.kind].n:'Unscouted',x,67,seen?kindColor(n.kind):faint,1.5,'left',164);T(rg.n,x,85,faint,1.25,'left',164);
+ T(cost+' fuel',x,103,cost>G.bag[1]?red:sel.fuel>1?tan:mint);T(sel.fuel>1?'Back road':'Highway',x+164,104,faint,1.25,'right',90);
+ T('Risk',x,122,ivory);let dg=seen?danger(n):-1;if(!dg)T('Safe',x+54,122,mint);else for(let k=0;k<5;k++)box(x+54+k*18,120,15,13,ink,dg<0?edge:k<dg?red:'#2a2f4a',1);
+ wrap(seen?KINDS[n.kind].d:'Too far to read. Train Navigation or bring a Scout.',x,143,21,seen?mint:tan,1.25,13);
+ T('Leads to',x,212,faint,1.25);Object.keys(ENDINGS).filter(id=>reachable(n.id).has(id)).forEach((id,i)=>T(ENDINGS[id].title,x,226+i*12,gold,1.25,'left',164));T('Tap for the story',x,277,mint,1.25)
+}
+</script>
+<script>/*part:saves*/
+'use strict';
+// SAVES: a save code to copy, keep and paste back, on this device or another. Also the web version's update check.
+const CODE='ASH1',PLAIN='ASH0',codeMax=400000,savePhases=['fork','route','hitch','event','challenge','outcome','loadout','camp','won'];
+async function pumpBytes(bytes,stream,limit=4e6){
+ let reader=new Blob([bytes]).stream().pipeThrough(stream).getReader(),parts=[],n=0;
+ for(;;){let {done,value}=await reader.read();if(done)break;n+=value.length;if(n>limit){reader.cancel();throw Error('too big')}parts.push(value)}
+ let all=new Uint8Array(n),at=0;for(let q of parts){all.set(q,at);at+=q.length}return all
+}
+function bytesToText(b){let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function textToBytes(t){let s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,a=>a.charCodeAt(0))}
+async function makeCode(){
+ let raw=new TextEncoder().encode(JSON.stringify({v:1,trip:saveData||null,crew:netSave||null,ends:endingsFound()}));
+ // gzip carries its own checksum, so a code that lost a few letters is refused rather than half loaded.
+ if(window.CompressionStream)return CODE+'.'+bytesToText(await pumpBytes(raw,new CompressionStream('gzip')));
+ return PLAIN+'.'+bytesToText(raw)
+}
+// Everything the game reads by number is checked first, so a wrong code can never leave a run that will not open.
+function goodSave(g){
+ let int=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<hi,num=n=>Number.isFinite(n),nums=(a,n)=>Array.isArray(a)&&a.length>=n&&a.length<=60&&a.every(num);
+ if(!g||typeof g!=='object'||!int(g.level,1,100)||!savePhases.includes(g.phase)||!nums(g.bag,6)||!Array.isArray(g.crew)||g.crew.length!==4)return false;
+ if(g.node!=null&&!Object.hasOwn(NODE,g.node))return false;
+ if(g.van&&(!nums(g.van.pack,6)||!nums(g.van.ammo,1)||!Array.isArray(g.van.w)||!g.van.w.every(a=>arms[a?.w])))return false;
+ return g.crew.every(p=>p&&typeof p.name==='string'&&p.name.length<25&&num(p.hp)&&num(p.max)&&Array.isArray(p.w)&&p.w.length>0&&p.w.length<=6&&p.w.every(w=>int(w,0,arms.length)&&arms[w])&&int(p.eq,0,p.w.length)&&nums(p.pack,6)&&nums(p.ammo,1)&&nums(p.ability,skillNames.length)&&Array.isArray(p.known)&&int(p.role,0,roles.length)&&int(p.perk,0,perks.length)&&int(p.flaw,0,flaws.length)&&int(p.look,0,99)&&int(p.dye,0,99)&&int(p.skin,0,99))
+}
+async function readCode(text){
+ let t=String(text).replace(/\s/g,'');if(!t)throw Error('Paste a save code first.');
+ let m=/^(ASH[01])\.([\w-]+)$/.exec(t);if(!m||t.length>codeMax)throw Error('That is not an Ashline save code.');
+ let d;try{let b=textToBytes(m[2]);if(m[1]===CODE){if(!window.DecompressionStream)throw 0;b=await pumpBytes(b,new DecompressionStream('gzip'))}d=JSON.parse(new TextDecoder().decode(b))}
+ catch{throw Error(m[1]===CODE&&!window.DecompressionStream?'This browser is too old to read the code.':'Part of the code is missing. Copy all of it and try again.')}
+ if(d?.v!==1)throw Error('This code is from a newer version. Update the game first.');
+ let clean=g=>{if(!g)return null;if(!goodSave(g))throw Error('This save is damaged and was not loaded.');return migrateSave(g)};
+ let trip=clean(d.trip),crew=clean(d.crew);if(!trip&&!crew)throw Error('There is no saved run in this code.');
+ return {trip,crew,ends:Array.isArray(d.ends)?d.ends.filter(e=>Object.hasOwn(ENDINGS,e)):[]}
+}
+const tripLine=g=>'stop '+g.level+', '+(NODE[g.node]?.name||'Reno')+', with '+g.crew.filter(p=>!p.quit).map(p=>p.name).join(', ');
+const hasTrip=()=>!!(saveData||netSave);
+async function showCode(){
+ if(!hasTrip())return notify('No saved run yet. Start one first',3);
+ let code;try{code=await makeCode()}catch{return notify('Could not make a code',3)}
+ ask('Your save code','Copy this code and keep it somewhere safe, such as your notes. Paste it here or on another device to carry on from '+tripLine(saveData||netSave)+'. Make a new code after you play on.',[['Copy code',async f=>{try{await navigator.clipboard.writeText(code);dismiss();notify('Save code copied',3)}catch{f.focus();f.select();el('hint').textContent='Press and hold the code, then choose Copy.'}}],['Done',dismiss]],code,true)
+}
+function askCode(){
+ if(page!=='home'||room)return notify('Go to the title screen first',3);
+ ask('Use a save code','Paste the whole code.',[['Continue',async f=>{
+  let got;try{got=await readCode(f.value)}catch(e){el('hint').textContent=e.message;return}
+  let g=got.trip||got.crew,mine=got.trip&&saveData||got.crew&&netSave;
+  ask('Load this run?','The code holds '+tripLine(g)+'.'+(mine?' It replaces your run at '+tripLine(mine)+'.':''),[['Load it',()=>{dismiss();takeCode(got)}],['Cancel',dismiss]])
+ }],['Cancel',dismiss]],'',true)
+}
+function takeCode({trip,crew,ends}){
+ if(page!=='home'||room)return;
+ try{if(trip){localStorage.setItem(saveKey,JSON.stringify(trip));saveData=trip}if(crew){localStorage.setItem(netKey,JSON.stringify(crew));netSave=crew}}catch{return notify('No room to store the save',4)}
+ ends.forEach(noteEnding);closeOptions();notify(trip?'Run loaded. Press Continue':'Online run loaded. Open Online to host it',4)
+}
+function saveTab(){
+ let big=phoneNow,y=big?84:92,h=big?202:186,bh=big?44:32;
+ [['Make a save code',hasTrip()?'Your run: '+tripLine(saveData||netSave)+'.':'No saved run yet.','Keep the code in your notes, or send it to yourself.','Get my code',showCode],
+  ['Use a save code','Paste a code to carry on from that point. It asks before replacing anything.',page==='home'&&!room?webVersion?'A browser can clear its saves after a while, so keep a code.':'Codes work on Windows, phones and tablets.':'Open Settings from the title screen to use a code.','Paste a code',askCode]].forEach(([a,b,m,label,fn],i)=>{
+  let x=(big?12:28)+i*(big?310:298),w=big?306:286;panel(x,y,w,h,i?mint:gold);T(a,x+14,y+14,i?mint:gold,2,'left',w-28);wrap(b,x+14,y+44,big?30:44,ivory,big?1.5:1,big?17:14);wrap(m,x+14,y+(big?112:92),big?30:44,faint,big?1.5:1,big?15:14);button(x+14,y+h-bh-10,w-28,bh,label,fn,'main',1.5)})
+}
+
+// ---------- web version updates ----------
+// The web page carries its version number. The small manifest file on the site always has the newest one.
+const webVersion=String(window.ashWeb||'');
+let webNew='',webHidden=false,webAt=0,webTold=false;
+const newer=(a,b)=>{let p=a.split('.').map(Number),q=b.split('.').map(Number);for(let i=0;i<3;i++)if((p[i]||0)!==(q[i]||0))return (p[i]||0)>(q[i]||0);return false};
+async function webCheck(){
+ if(!webVersion||webNew||Date.now()-webAt<60000)return;webAt=Date.now();
+ try{let a=await fetch('manifest.webmanifest?t='+webAt,{cache:'no-store'});if(!a.ok)return;let v=String((await a.json()).version||'');if(/^\d+\.\d+\.\d+$/.test(v)&&newer(v,webVersion))webNew=v}catch{}
+}
+// A new address makes sure the browser fetches the page again instead of showing its old copy.
+function webRefresh(){location.replace(location.pathname+'?v='+webNew)}
+function webBanner(){
+ if(!webNew||webHidden||update.state==='ready')return;
+ let h=phoneNow?52:40,y=328-h;panel(312,y,316,h,gold,ink);T('Version '+webNew+' is ready',322,y+(phoneNow?11:9),gold,phoneNow?1.5:1,'left',168);T('Your run is kept.',322,y+(phoneNow?31:24),ivory,phoneNow?1.25:1,'left',168);
+ button(496,y+5,82,h-12,'Refresh',webRefresh,'main',phoneNow?1.25:1);button(582,y+5,40,h-12,'Later',()=>webHidden=true)
+}
+function webNotice(){if(webNew&&!webTold&&page==='camp'&&!room){webTold=true;notify('Version '+webNew+' is ready. Refresh from the title screen',5)}}
+if(webVersion){
+ setTimeout(webCheck,3000);setInterval(webCheck,900000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)webCheck()});window.addEventListener('pageshow',webCheck);
+ // Asks the browser to keep the save. Most agree without asking the player.
+ if(coarse())navigator.storage?.persist?.().catch(()=>{})
+}
+</script>
+<script>/*part:rooms*/
+'use strict';
+// ROOMS: what happens when a host steps away. Phones stop a page that is not on screen, so the host may go quiet.
+const awayWait=120000,quietWait=28000;
+let rescue=null,netSeen=0,wake=null,wakeAt=0;
+const handheld=()=>coarse()||touchSeen;
+// A host on a phone tells friends before the page is frozen. They wait longer instead of dropping out.
+document.addEventListener?.('visibilitychange',()=>{
+ if(hosting()&&document.hidden&&handheld())for(let a of room.links)if(a)send(a.c,{t:'away'});
+ if(!document.hidden)wakeAt=0
+});
+// Closing the page is not stepping away: friends are told at once, so one of them can take over.
+window.addEventListener?.('pagehide',()=>{if(hosting())for(let a of room.links)if(a)send(a.c,{t:'bye'})});
+// Runs before the host looks for silent guests. After a long gap the silence was ours, not theirs.
+function hostGap(){
+ let now=performance.now(),gap=netSeen?now-netSeen:0;netSeen=now;if(gap<3000||!hosting())return;
+ let here=0;for(let a of room.links)if(a){a.seen=now;a.time=now;here++}
+ if(here&&handheld())notify('You are back. Your friends waited',3)
+}
+const patience=h=>h.awayAt?awayWait:quietWait;
+// The newest state between raids is what a host would have saved. Raids restart from there, as they do for the host.
+function keepRun(h){h.awayAt=0;if(savePhases.includes(page)&&page!=='won'&&G?.crew?.length===4&&viable(G))h.keep=G}
+function hostLost(h,msg){
+ let run=h?.keep,code=h&&!h.peer?.direct?h.code:'',me=h?.me||0;endRoom(msg);if(!run)return;
+ rescue={run,me,code};offerRescue()
+}
+function rescueRun(){
+ let g=structuredClone(rescue.run),i=rescue.me;g.log??=[];g.echo??=[];g.go=null;
+ // The new host plays seat 1, so their survivor moves there.
+ [g.crew[0],g.crew[i]]=[g.crew[i],g.crew[0]];if(g.outcome?.i===0)g.outcome={...g.outcome,i};else if(g.outcome?.i===i)g.outcome={...g.outcome,i:0};
+ return g
+}
+function offerRescue(){
+ if(!rescue||room||joining)return;let mine=netSave&&netSave.phase!=='won'&&netSave.seed!==rescue.run.seed;
+ ask('The host is gone','You can carry on from stop '+rescue.run.level+' as the new host, then send your friends a new code.'+(mine?' This replaces your own saved online run at stop '+netSave.level+'.':'')+(rescue.code?' If the host comes back, you can rejoin instead.':''),[['Host it myself',()=>{dismiss();takeOver()}],...(rescue.code?[['Rejoin',()=>{dismiss();connect(rescue.code)}]]:[]),['Not now',dismiss]])
+}
+function takeOver(){
+ if(!rescue||room||joining)return;netSave=migrateSave(rescueRun());rescue=null;
+ try{localStorage.setItem(netKey,JSON.stringify(netSave))}catch{}
+ connect('',true)
+}
+function roomNotice(){
+ let h=room;if(!isGuest()||optOver)return;let quiet=performance.now()-h.last;if(quiet<(page==='raid'?1500:3000))return;
+ let left=Math.ceil((patience(h)-quiet)/1000),m=h.awayAt?'Host stepped away. Waiting '+left+'s. Leave to take over':'Waiting for the host... '+left+'s',z=phoneNow?1.5:1,w=m.length*6*z+20,H=z>1?24:17,y=page==='raid'?47:2;
+ r(320-w/2,y,w,H,ink);mid(m,320,y+(z>1?7:5),gold,z)
+}
+// Keeps the screen lit in a raid or a room, so a phone does not lock itself. Browsers drop this when the page is hidden.
+function keepAwake(t){
+ if(t-wakeAt<4000||!navigator.wakeLock||!handheld())return;wakeAt=t;let want=(room||page==='raid')&&!document.hidden;
+ if(want&&(!wake||wake.released))navigator.wakeLock.request('screen').then(w=>{wake=w},()=>{});
+ else if(!want&&wake&&!wake.released){wake.release().catch(()=>{});wake=null}
+}
+function hostTip(){if(handheld())notify('Keep Ashline on screen while you host. Leaving it pauses everyone',6)}
+</script>
 <script>
 'use strict';
 const tilt=.82,goods=['Food','Fuel','Kit','9mm','Scrap','Freq shock','Gear','Charm','Skill manual'],tints=['#8ddd6a','#ffc257','#ff5364','#68bdff','#c9bdd5','#de91fe','#db9264','#ff9bf0','#8df3ff'];
@@ -5063,6 +5445,7 @@ function toggleBag(){
  let n=G.crew.findIndex(q=>inReach(G.crew[bagSeat],q));shareTo=n<0?(bagSeat+1)%4:n
 }
 function bagPanel(){
+ if(phoneNow)return phoneBag();
  if(trunkMode){
    if(!atTrunk(G.crew[loadSeat])){toggleBag();return}
    return loadout(true)
@@ -5127,6 +5510,7 @@ function benchAction(i,op,k){
  checkpoint()
 }
 function workbench(){
+ if(phoneNow)return phoneBench();
  let p=G.crew[deskSeat],mine=!room||mySeat()===deskSeat||hosting()&&!human(deskSeat);
  function doIt(op,index){if(!mine)return;if(isGuest())sendHost({t:'bench',op,index,rev:room.rev});else benchAction(deskSeat,op,index)}
  buttons=[];r(0,0,640,340,ink);txt('Roadside garage',25,17,ivory,2.5);
@@ -5449,9 +5833,9 @@ try{netSave=JSON.parse(localStorage.getItem(netKey)||localStorage.getItem('ashli
 const el=id=>document.getElementById(id),dialogBox=el('popup'),modalOpen=()=>dialogBox.open;
 
 function dismiss(){if(dialogBox.open)dialogBox.close();keys={};down={};cv.focus()}
-function ask(title,text,choices,value){
+function ask(title,text,choices,value,long=false){
  el('heading').textContent=title;el('details').textContent=text;el('hint').textContent='';el('fields').replaceChildren();el('ops').replaceChildren();let field;
- if(value!==undefined){field=document.createElement('input');field.value=value;field.maxLength=18;field.setAttribute('aria-label','Room code');el('fields').append(field);field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();el('ops').firstChild.click()}}}
+ if(value!==undefined){field=document.createElement(long?'textarea':'input');field.value=value;if(long){field.rows=3;field.spellcheck=false}else field.maxLength=18;field.setAttribute('aria-label',long?'Save code':'Room code');el('fields').append(field);if(!long)field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();el('ops').firstChild.click()}}}
  choices.forEach(([name,fn],i)=>{let b=document.createElement('button');b.className=i?'':'primary';b.textContent=name;b.onclick=()=>{audio();fn(field)};el('ops').append(b)});
  if(!modalOpen())dialogBox.showModal();if(field){field.focus();field.select()}
 }
@@ -5462,10 +5846,10 @@ function requestJoin(value=''){
 function endRoom(msg='',next='online'){
  let old=room||joining;room=null;joining=null;try{old?.peer?.destroy()}catch{}errorLine=msg;dismiss();go(next)
 }
-function quitRoom(){ask(hosting()?'Close room?':'Disconnect?',hosting()?'Your crew will disconnect. The last checkpoint stays on your computer.':'A bot will take your place. You can rejoin if there is a free seat.',[['Stay',dismiss],['Settings',()=>{dismiss();openOptions()}],['Leave',()=>endRoom()]])}
+function quitRoom(){ask(hosting()?'Close room?':'Disconnect?',hosting()?'Your crew will disconnect. The last checkpoint stays on your computer.':'A bot will take your place. You can rejoin if there is a free seat.',[['Stay',dismiss],['Settings',()=>{dismiss();openOptions()}],['Leave',()=>isGuest()&&performance.now()-room.last>3000?hostLost(room,'You left while the host was away.'):endRoom()]])}
 async function copyRoom(){try{await navigator.clipboard.writeText(room.code);notify('Code copied')}catch{ask('Room code','Copy this code and send it to your friends.',[['Done',dismiss]],room.code)}}
 function invite(){
- ask('Invite your crew','Send this room code to a friend who has Ashline. They open Online, select Join room and paste the code. Keep the host window open. Only share it with people you trust.',[['Copy code',()=>{dismiss();copyRoom()}],['Done',dismiss]],room.code)
+ ask('Invite your crew','Send this room code to a friend who has Ashline. They open Online, select Join room and paste the code. Keep Ashline open on screen while you host. Only share it with people you trust.',[['Copy code',()=>{dismiss();copyRoom()}],['Done',dismiss]],room.code)
 }
 // A manual handshake lets two trusted players exchange connection details without the room directory.
 function directPeer(){
@@ -5578,11 +5962,11 @@ function onlineMenu(){
  bg('Online co-op','UP TO FOUR / PC');
  if(joining){panel(66,110,508,125);mid(joining.note,320,139,gold,1.5,464);button(253,181,134,32,'Cancel',()=>endRoom());return}
  for(let i=0;i<2;i++){let x=27+i*299;panel(x,67,286,163);txt(i?'Join a friend':'Host a run',x+17,84,i?mint:gold,2);txt(i?'Paste your host code here.':'Invite up to three friends.',x+17,115);txt(i?'Everyone uses the P1 controls.':'Keep this window open.',x+17,131,faint);
- button(x+17,154,252,32,i?'Join room':'Create room',i?()=>requestJoin():()=>connect(''),'main',1.5);
- if(!i&&netSave&&netSave.phase!='won')button(x+17,194,252,24,'Host saved stop '+netSave.level,()=>connect('',true));else mid(i?'Bots cover empty seats':'Send the room code',x+143,202,faint)}
+ button(x+17,phoneNow?146:154,252,phoneNow?42:32,i?'Join room':'Create room',i?()=>requestJoin():()=>connect(''),'main',1.5);
+ if(!i&&netSave&&netSave.phase!='won')button(x+17,194,252,phoneNow?32:24,'Host saved stop '+netSave.level,()=>connect('',true));else if(i&&rescue)button(x+17,194,252,phoneNow?32:24,'Carry on from stop '+rescue.run.level,offerRescue);else mid(i?'Bots cover empty seats':'Send the room code',x+143,202,faint)}
  txt('Connect with trusted friends. Peers may see your network address.',29,247);
  txt('Share your 10-character code. The host chooses the route and saves the run.',29,263,faint);
- txt(errorLine,29,284,red,1,'left',1,578);button(27,305,107,28,'Back',()=>go('home'));txt('Room code not working?',200,316,faint);button(397,305,215,28,'Direct co-op',manualMenu,'main',1.5)
+ txt(errorLine,29,284,red,1,'left',1,578);button(27,phoneNow?300:305,107,phoneNow?42:28,'Back',()=>go('home'));txt('Room code not working?',200,316,faint);button(397,phoneNow?300:305,215,phoneNow?42:28,'Direct co-op',manualMenu,'main',1.5)
 }
 async function peerClass(){return window.Peer}
 function init(peer,code,me){
@@ -5600,7 +5984,7 @@ async function connect(code,cont=false){
  peer.on('open',()=>{
  if(joining!==a)return;
  if(code){a.note='Joining '+code;let c=peer.connect(hostPrefix+code,{serialization:'json',reliable:true});clientLink(a,c,code);return}
- let h=init(peer,id,0);h.cont=cont;creator();if(cont){draft=structuredClone(netSave.crew);mode=netSave.mode}
+ let h=init(peer,id,0);h.cont=cont;creator();if(cont){draft=structuredClone(netSave.crew);mode=netSave.mode}hostTip();
  peer.on('connection',c=>{if(room===h)hostLink(h,c)})
  })
  }catch(e){if(joining===a)endRoom('Could not start co-op. Check your internet connection and try again.')}
@@ -5677,12 +6061,14 @@ function remoteInput(i){
  let u={dx:0,dy:0,...a.input};if(u.tap&&Number.isFinite(u.pressAngle))u.angle=u.pressAngle;u.fire||=u.tap;for(let k of ['swap','use','heal','tap','lure','exchange','call'])a.input[k]=false;return u
 }
 function clientLink(a,c,code){
- let h,whole=joiner();function lost(){if(joining===a||h&&room===h)endRoom('Disconnected. Ask the host for a fresh invite or room code.')}
+ let h,whole=joiner();function lost(){if(h&&room===h)hostLost(h,'Lost the host.');else if(joining===a)endRoom('Disconnected. Ask the host for a fresh invite or room code.')}
  c.on('error',lost);c.on('close',lost);c.on('data',m=>{
  m=whole(m);if(!m)return;
  if(joining===a&&m.t==='full')return endRoom('This room is full.');
  if(joining===a&&m.t==='hello'&&[1,2,3].includes(m.i)){h=init(a.peer,code,m.i);h.links[0]={c};go('sync');return}
  if(!h||h!==room)return;
+ if(m.t==='bye')return hostLost(h,'The host left.');
+ if(m.t==='away'){h.awayAt=h.last=performance.now();return}
  if(m.t==='pong'){h.ms=clamp(round(performance.now()-m.ts),0,9999);return}
  if(m.t==='frame')acceptFrame(h,unpack(h,m))
  })
@@ -5719,10 +6105,10 @@ function acceptFrame(h,f){
  shots=f.b.map(([x,y,u,v,evil,w])=>({x,y,u,v,evil,w}));pools=f.p.map(([x,y,k])=>({x,y,k}));stains=f.stains;drops=f.drops;fx=f.fx;rings=f.rings||[];dust=[];deco=f.deco;attacks=f.attacks||[];mist=f.mist||[];elapsed=f.elapsed;alarm=f.alarm;taken=f.taken;goal=f.goal;shake=f.shake
  }
  }
- notice=f.notice;noticeTime=f.noticeTime
+ notice=f.notice;noticeTime=f.noticeTime;keepRun(h)
 }
 function netTick(t){
- let h=room;if(!h)return;
+ keepAwake(t);hostGap();let h=room;if(!h)return;
  if(h.host){
  if(h.prevPage!==page){h.prevPage=page;h.rev++;h.votes.fill(-1);h.next=0;for(let a of h.links)if(a){a.input={};a.bag=false}}
  if(t<h.next)return;h.next=t+(page==='raid'||page==='intro'?50:180);let frame;
@@ -5732,7 +6118,7 @@ function netTick(t){
  frame??=snapshot(h);send(a.c,pack(frame,a))
  }
  }else{
- if(performance.now()-h.last>28000)return endRoom('Host stopped responding. Try rejoining.');
+ if(performance.now()-h.last>patience(h))return hostLost(h,'The host stopped responding.');
  if(!h.ping||t-h.ping>2000){sendHost({t:'ping',ts:performance.now()});h.ping=t}
  if(page==='create'){
  let str=JSON.stringify(draft[seat]);if(str!==h.lastDraft){h.lastDraft=str;sendHost({t:'build',p:draft[seat],ready:false,rev:h.rev})}
@@ -5765,15 +6151,15 @@ function startGame(){
 function networkHUD(){
  let h=room;
  if(optOver)return;
- if(page==='create'&&h.cont)buttons=buttons.filter(b=>b.y>=300&&b.x!==120||b.y===55&&b.x<410);
- if(page==='create')for(let i=1;i<4;i++)if(h.seats[i]){r(28+i*62,182,54,4,h.ready[i]?mint:red);mid(h.ready[i]?'READY':'EDIT',55+i*62,115,h.ready[i]?mint:red)}
+ if(page==='create'&&h.cont&&!phoneNow)buttons=buttons.filter(b=>b.y>=300&&b.x!==120||b.y===55&&b.x<410);
+ if(page==='create'&&!phoneNow)for(let i=1;i<4;i++)if(h.seats[i]){r(28+i*62,182,54,4,h.ready[i]?mint:red);mid(h.ready[i]?'READY':'EDIT',55+i*62,115,h.ready[i]?mint:red)}
  if(isGuest()&&!bagOpen){
- buttons=buttons.filter(b=>page==='create'&&(!h.cont||b.y>=300&&b.x!==120)||page==='fork'&&b.y===132||page==='event'&&b.y===254||page==='camp'&&(b.x===337||b.local)||page==='route'&&(b.vote||b.local)||page==='loadout');
+ buttons=buttons.filter(b=>page==='create'&&(phoneNow||!h.cont||b.y>=300&&b.x!==120)||page==='fork'&&b.y===132||page==='event'&&b.y===254||page==='camp'&&(b.x===337||b.local)||page==='route'&&(b.vote||b.local)||page==='loadout');
  if(page==='raid')button(600,5,32,24,'X',quitRoom)
  }
- if(page==='raid'){if(isGuest()&&performance.now()-h.last>1500){r(184,47,267,17,ink);mid('Waiting for host...',318,52,gold)}else if(!bagOpen&&bagHolders().length){let m='Paused / '+bagHolders().map(i=>G.crew[i].name).join(' + ')+' in the bag';r(318-m.length*3-10,47,m.length*6+20,17,ink);mid(m,318,52,gold)}return}
+ if(page==='raid'){if(isGuest()&&performance.now()-h.last>1500)roomNotice();else if(!bagOpen&&bagHolders().length){let m='Paused / '+bagHolders().map(i=>G.crew[i].name).join(' + ')+' in the bag';r(318-m.length*3-10,47,m.length*6+20,17,ink);mid(m,318,52,gold)}return}
  if(['fork','event'].includes(page))for(let i=0;i<2;i++){let names=h.votes.map((v,j)=>v===i?'P'+(j+1):'').filter(Boolean).join(' ');if(names)txt(names,300+i*299,page==='fork'?274:313,mint,1,'right')}
- r(0,340,640,20,ink);txt(h.host?'HOST / '+h.code:'P'+(h.me+1)+' / '+(h.ms??'-')+' MS',10,347,mint);
+ roomNotice();r(0,340,640,20,ink);txt(h.host?'HOST / '+h.code:'P'+(h.me+1)+' / '+(h.ms??'-')+' MS',10,347,mint);
  txt(h.seats.filter(Boolean).length+'/4    '+(h.host?'Host leads the crew':['fork','event'].includes(page)?'Pick a card to vote. Host decides.':'Host leads / ESC to leave'),148,347,faint);
  if(!modalOpen())button(548,339,84,20,h.host?h.peer.direct?'Invite':'Copy code':'Leave',h.host?h.peer.direct?directInvite:copyRoom:quitRoom)
 }
