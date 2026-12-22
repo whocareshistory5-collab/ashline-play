@@ -3,7 +3,7 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ashline">
 <meta name="theme-color" content="#100e1c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<script>window.ashWeb="2.9.7"</script>
+<script>window.ashWeb="2.9.8"</script>
 <title>Ashline — Neon Run</title>
 <style>
 *{box-sizing:border-box}body{margin:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;background:#100e1c;height:100dvh;overflow:hidden;display:grid;place-items:center;color:#fff1cd;font:16px/1.45 Consolas,monospace}
@@ -950,7 +950,7 @@ if(guide==0){
 txt('Sprint   '+runKeys.map((k,i)=>'P'+(i+1)+' '+keyName(k)).join('   '),45,218,mint,1,'left',1,550);
 txt(keyName('KeyB')+' drops the weapon in hand. Move and press '+keyName('KeyB')+' to throw it that way.  Full bag? '+keyName('KeyE')+' swaps.',45,236,gold,1,'left',1,550);
 txt('Mouse aims. Left click attacks. Wheel cycles. Middle click quick items. Right click bag.',45,254,ivory);
-txt([['KeyM','Map'],['Tab','Bag'],['KeyC','Regroup'],['KeyV','Orders'],['Digit0','Sound']].map(([k,a])=>keyName(k)+'  '+a).join('    ')+'    Esc  Pause    Change keys in Settings',45,272,faint,1,'left',1,550)
+txt([['KeyM','Map'],['Tab','Bag'],['KeyC','Regroup'],['KeyV','Orders'],['KeyG','Swap character'],['Digit0','Sound']].map(([k,a])=>keyName(k)+'  '+a).join('    ')+'    Esc  Pause    Change keys in Settings',45,272,faint,1,'left',1,550)
 }else if(guide==1){
 [[opt.sticks?'Right stick':'Left stick','Move'],[opt.sticks?'Left stick':'Right stick','Aim'],[padName('fire',true),'Attack / aim assist'],[padName('exchange',true),'Drop / throw with stick'],[padName('use',true),'Use, pick up, revive'],[padName('swap',true),'Next weapon'],[padName('sprint',true),'Sprint']].forEach(([a,m],i)=>{txt(a,45,111+i*21,gold,1,'left',1,110);txt(m,160,111+i*21,ivory,1,'left',1,150)});
 [[padName('heal',true),'Use med kit'],[padName('call')+' / '+padName('orders'),'Regroup / bot orders'],[padName('lure',true),'Frequency shock'],[padName('quick',true),'Quick items'],[padName('map',true),'Town map'],[padName('bag',true),'Bag and sharing'],[padNames[opt.glyph][9],'Pause']].forEach(([a,m],i)=>{txt(a,322,111+i*21,mint,1,'left',1,120);txt(m,448,111+i*21,ivory,1,'left',1,160)});
@@ -996,7 +996,7 @@ r(0,0,640,36,ink);for(let i=0;i<4;i++){let x=9+i*75,p=G.crew[i];hero(p,x+6,26);{
  meters(p,x+17,12,49,3);txt(human(i)?'P'+(i+1):'BOT',x+17,24,team[i]);txt(p.hp,x+65,24,statColor('HP',p),1,'right')}
 for(let i=0;i<6;i++){let x=317+i*46,j=barSlot();if(i===3)ammoIcon(j,x+3,15,.55);else icon(i,x,7);txt(i===3?roundsFor(j):G.bag[i],x+11,8,i===3&&!roundsFor(j)?red:lc[i]);txt(i===3?ammoType[j]:lootNames[i],x,22,faint)}
 button(600,5,32,24,'II',pause)
-drawStatus();if(!showMap){wheelStrip();bossStatus();if(opt.jobs)missionHUD();fieldHUD();pointerCue();returnArrow();rideHUD()}}
+drawStatus();if(!showMap){wheelStrip();bossStatus();if(opt.jobs)missionHUD();fieldHUD();pointerCue();returnArrow();rideHUD();downCue()}}
 function overlay(){
 if(phoneNow&&page==='pause')return phonePause();
 if(page=='pause'){raid();r(0,0,640,360,'#100e1dbb')}else{scene();r(0,0,640,360,'#100e1d99')}
@@ -1021,7 +1021,7 @@ function click(b){if(b){audio();if(page!=='intro')uiBeep(440,.07,.032,'square',6
 cv.onpointermove=e=>{if(padMode&&!e.movementX&&!e.movementY)return;padMode=false;point(e);if(inPlay())hasMouse=true};cv.oncontextmenu=e=>e.preventDefault();
 cv.onpointerdown=e=>{padMode=false;point(e);audio();let press=inPlay()&&opt.mouseSwap&&!buttons.some(b=>inside(b.x,b.y,b.w,b.h))?[2,1,0][e.button]??e.button:e.button;if(inPlay()&&!press)hasMouse=true;if(page==='raid'&&!optOver&&press===1){e.preventDefault();quick=!quick;bagOpen=false;trunkMode=false;fireMouse=false;keys={};down={};return}if(press===2){if(optOver)return;quick=false;return toggleBag()}if(press)return;
 let b=buttons.find(b=>inside(b.x,b.y,b.w,b.h))||phoneNear(e);if(b)click(b);else if(quick)quick=false;else if(inPlay()){fireMouse=true;down.Mouse=true}};
-window.onpointerup=()=>fireMouse=false;
+window.onpointerup=()=>{fireMouse=false;dropBag()};
 // Tap for the map and tap again to close it, or hold it open and let go.
 let mapSince=0;
 function mapPress(){showMap=!showMap;mapSince=showMap?performance.now():0}
@@ -1029,7 +1029,7 @@ function mapRelease(){if(showMap&&mapSince&&performance.now()-mapSince>350)showM
 function esc(){if(optOver){if(capture)capture=null;else closeOptions();return}if(showMap&&page==='raid'&&!bagOpen&&!quick){showMap=false;return}if(journal){journal=false;return}if(desk){desk=false;return}if(quick){quick=false;return}if(page==='intro')return finishFilm();if(bagOpen)return toggleBag();if(isGuest())return quitRoom();if(page=='raid')pause();else if(page=='exit'||page=='pause')go('raid');else if(page=='shop')shopBack();else if(page=='loadout'){if(loadSel){loadSel=null;focus=-1}else openFork()}else if(page=='help')go(back);else if(page==='news')closeNews();else if(page=='online')endRoom('','home');else if(['confirm','create','fork','route','stuck','camp','won','lost'].includes(page))go('home')}
 window.onkeydown=e=>{if(modalOpen())return;if(capture){e.preventDefault();if(!e.repeat)captureKey(e);return}if(e.altKey||e.metaKey||e.ctrlKey&&!/^Control/.test(e.code))return;let raw=e.code,k=gameKey(raw);if(raw==='Escape'||raw==='F11')k=raw;if(k=='F11'){if(!e.repeat&&window.chrome?.webview){e.preventDefault();full()}return;}e.preventDefault();if(e.repeat)return;padMode=false;if(controls[0].slice(0,4).includes(k)||inPlay()&&(room||G.players===1)&&/^(Arrow(Up|Down|Left|Right)|Numpad[24568])$/.test(k))hasMouse=false;audio();if(page==='intro'&&['Enter','Space','Escape'].includes(k))return finishFilm();if(k=='Escape')return esc();if(k=='KeyM'&&inPlay())return mapPress();if(k=='Tab'&&!optOver&&page==='raid'){quick=false;return toggleBag()}if(k=='Digit0')return toggleSound();if(!inPlay()){k=raw;if(k=='Enter'||k=='Space'||k==='NumpadEnter')click(buttons[max(0,focus)]);else if(['Tab','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(k)&&buttons.length){let d=e.shiftKey||k=='ArrowUp'||k=='ArrowLeft'?-1:1;focus=(focus+d+buttons.length)%buttons.length}return}
 if(showMap&&k==='KeyB'){showMap=false;mapSince=0;return}
-if(k==='KeyV')return commandCrew();if(k){keys[k]=true;down[k]=true}}
+if(k==='KeyV')return commandCrew();if(k==='KeyG'&&(room||G.players<4))return playNext();if(k){keys[k]=true;down[k]=true}}
 window.onkeyup=e=>{let code=gameKey(e.code);keys[code]=false;if(controls[0].slice(0,4).includes(code)&&controls[0].slice(0,4).some(k=>keys[k]))hasMouse=false;if(code==='KeyM')mapRelease()};window.onblur=()=>{fireMouse=false;keys={};down={};if(room?.seats.some((s,i)=>i&&s)){bagOpen=false;return}if(page=='raid'&&!isGuest()&&opt.autoPause)pause()}; // never freeze friends because one window lost focus
 // Controllers use the standard Xbox layout. The first one also drives every menu.
 let prior=[],padMode=false,padHeld={},padSpot=null;
@@ -1085,6 +1085,7 @@ function padMenus(edge,b,x,y,hit,held){
  if(raidPlay){
   // B means back while the map is up. It must never drop a weapon the player cannot see.
   if(showMap&&(edge(PAD.B)||hit('exchange'))){showMap=false;mapSince=0;menuFrame=true;return}
+  if(!G.crew[0].hp&&!isGuest()&&hit('use')&&nextPlay())playNext();
   if(hit('orders'))commandCrew();if(hit('map'))mapPress();else if(mapSince&&padMapDown&&!held('map'))mapRelease();padMapDown=held('map');
   if(hit('quick')&&!G.market){quick=true;keys={};down={};focus=G.crew[kitSlot()].eq+1;menuFrame=true;audio()}
   return
@@ -1095,7 +1096,7 @@ function padMenus(edge,b,x,y,hit,held){
   let n=roads().length;
   if((d==='L'||d==='R')&&focus<0){routeSel=(routeSel+(d==='R'?1:-1)+n)%n;mapTarget=clamp(roads()[routeSel].n.y-110,0,MH-284);uiBeep(520,.03,.015,'square');return}
   if((d==='U'||d==='D')&&focus<0){mapTarget=clamp(mapTarget+(d==='D'?54:-54),0,MH-284);return}
-  if(edge(PAD.A)&&focus<0){if(isGuest())vote(routeSel,()=>{});else startTravel(routeSel);return}
+  if(edge(PAD.A)&&focus<0){vote(routeSel,()=>startTravel(routeSel));return}
   if(edge(PAD.Y)){focus=focus<0?max(0,buttons.findIndex(q=>q.y===318)):-1;return}
  }
  if(d)padMove(d);
@@ -2479,7 +2480,7 @@ function routePage(){
  for(let n of Object.values(NODE)){
   if(n.y<sy-12||n.y>sy+VH+12)continue;
   let i=opts.findIndex(l=>l.to===n.id),state=n.id===here.id?'current':i>=0?'option':G.path.includes(n.id)?'visited':!scouted(n)?'hidden':reach.has(n.id)?'normal':'dim';
-  if(i>=0){let id=buttons.length;buttons.push({x:n.x-30,y:n.y+VY-sy-10,w:60,h:28,fn:()=>{routeSel=i;mapTarget=clamp(n.y-110,0,MH-VH);vote(i,()=>{})},vote:true});if(focus===id||focus<0&&inside(n.x-30,n.y+VY-sy-10,60,28))state='option'}
+  if(i>=0){let id=buttons.length;buttons.push({x:n.x-30,y:n.y+VY-sy-10,w:60,h:28,fn:()=>{routeSel=i;mapTarget=clamp(n.y-110,0,MH-VH)},vote:true});if(focus===id||focus<0&&inside(n.x-30,n.y+VY-sy-10,60,28))state='option'}
   kindMark(n.kind,n.x,n.y,state);
   if(state==='option'||state==='current'){let w=n.name.length*6+4;r(n.x-w/2,n.y+8,w,9,ink);txt(n.name,n.x,n.y+9,state==='current'?gold:i===routeSel?ivory:mint,1,'center')}
   if(i>=0){let v=routeVotes(i);if(v){let w=v.length*6+4;r(n.x+10,n.y-14,w,9,ink);txt(v,n.x+12,n.y-13,mint)}}
@@ -2503,12 +2504,11 @@ function routePage(){
   {let q=breakRisk(sel);txt('VAN',466,122,ivory);txt(cost>G.bag[1]?'Will run dry!':q?q+'% breakdown':'Running well',500,122,cost>G.bag[1]?red:q>=25?red:q?gold:mint,1,'left',1,128)}
   txt('RISK',466,134,ivory);let dg=seen?danger(n):-1;for(let k=0;k<5;k++){let x=500+k*11;box(x,132,9,9,ink,dg<0?edge:k<dg?red:'#2a2f4a',1)}if(!dg)txt('SAFE',560,134,mint);
   wrap(seen?K.d:'Too far to read the road. Train Navigation or bring a Scout to see further.',466,146,27,seen?mint:tan,1,11);
-  r(466,180,160,1,edge);wrap(seen?BLURB[n.id]||openers[n.opener]||'':'Rumours only.',466,186,27,ivory,1,11);
+  r(466,180,160,1,edge);{let say=seen?BLURB[n.id]||openers[n.opener]||'':'Rumours only.',rows=1,w=0;for(let q of say.split(' '))if(w&&w+1+q.length>27){rows++;w=q.length}else w+=(w?1:0)+q.length;wrap(say,466,rows>6?184:186,27,ivory,1,rows>7?8:rows>6?10:11)}
   let ends=Object.keys(ENDINGS).filter(id=>reachable(n.id).has(id)).map(id=>ENDINGS[id].title);
   r(466,255,160,1,edge);txt('LEADS TO',466,261,faint);txt(ends.join(' / ')||'Nowhere',466,273,gold,1,'left',1,160);
  }
- if(isGuest())mid(G.go?'On the road...':'Click a town to vote',546,296,faint,1,170);
- else if(sel)button(phoneNow?430:464,phoneNow?295:286,phoneNow?202:164,phoneNow?42:24,G.go?'On the road...':'Drive / '+fuelFor(sel)+' fuel',()=>startTravel(routeSel),'main',phoneNow?1.5:1);
+ if(sel){let many=voting();button(phoneNow?430:464,phoneNow?295:286,phoneNow?202:164,phoneNow?42:24,G.go?'On the road...':(!many?'Drive':room.votes[mySeat()]===routeSel?'Voted':'Vote')+' / '+fuelFor(sel)+' fuel',()=>vote(routeSel,()=>startTravel(routeSel)),many&&room.votes[mySeat()]===routeSel?'':'main',phoneNow?1.5:1);buttons.at(-1).vote=true}
  // bottom controls
  let b1=buttons.length,by=phoneNow?295:318,bh=phoneNow?42:20,k0=phoneNow?1.45:1;button(8,by,64*k0,bh,'Guide',()=>showHelp('route'));button(8+70*k0,by,64*k0,bh,room?'Leave':'Title',()=>go('home'));button(8+140*k0,by,phoneNow?50:26,bh,phoneNow?'Up':'<',()=>mapTarget=clamp(mapTarget-108,0,MH-VH));button(phoneNow?267:178,by,phoneNow?56:26,bh,phoneNow?'Down':'>',()=>mapTarget=clamp(mapTarget+108,0,MH-VH));
  for(let k=b1;k<buttons.length;k++)buttons[k].local=k>b1+1;
@@ -3645,8 +3645,8 @@ function support(p,i,lead,speed,live,dt){if(p.aboard)return;
  if(p.cd<=0&&p.reaction>(dist(p,foe)<28?.15:.42)){let k=pickWeapon(p,foe,near.length);if(quiet)k=dist(p,foe)<30?p.w.findIndex(w=>!isGun(w)&&p.energy>=arms[w][3]):-1;if(k>=0){p.eq=k;let w=arms[p.w[k]],d=dist(p,foe);if(d<w[5]+(foe.boss?6:0)){attack(p,Math.atan2(foe.y-p.y,foe.x-p.x));p.cd=max(isGun(p.w[k])?1.25:1,p.cd)}}}
  }else p.reaction=0;
  if(gassed)return;
- let fallen=!called?closest(p,G.crew,foes.length?48:72,q=>!q.hp&&!q.quit&&dist(q,goal)<68&&p.pack[2]&&(dist(p,q)<40||los(p,q,6)||!foes.length)):null;
- if(fallen&&dist(p,fallen)<25){heal(fallen,p);fallen=null}
+ let fallen=!called?closest(p,G.crew,foes.length?48:72,q=>!q.hp&&!q.quit&&dist(q,goal)<68&&kitFor(p,q)&&(dist(p,q)<40||los(p,q,6)||!foes.length)):null;
+ if(fallen&&dist(p,fallen)<25){heal(fallen,kitFor(p,fallen),p);fallen=null}
  
  // Collect only what is already in reach. Never pick a destination based on loot or enemies.
  if(!quiet&&!foes.length&&!called&&n<70&&p.auto<=0){
@@ -3861,7 +3861,7 @@ function missionHUD(){
  y+=23;
  if(done||m.x==null||m.k==='signal'&&!m.st||m.by===G.crew.indexOf(me))continue;
  let to=m.key&&!m.keys&&!m.st?m.key:m,X=(to.x-cam.x)*cam.z,Y=36+(to.y-cam.y)*cam.z*tilt;if(X>8&&X<632&&Y>44&&Y<322)continue;
- let a=Math.atan2(Y-182,X-320),k=min(296/abs(cos(a)||.01),126/abs(sin(a)||.01)),ax=320+cos(a)*k,ay=182+sin(a)*k;ax=max(ax,ay<176?136:20);if(ay<106&&ax>560)ay=106;
+ let a=Math.atan2(Y-182,X-320),k=min(296/abs(cos(a)||.01),126/abs(sin(a)||.01)),ax=320+cos(a)*k,ay=182+sin(a)*k;ax=max(ax,ay<176?136:20);ay=max(ay,68);if(ay<106&&ax>560)ay=106;
  let pt=(d,b)=>[ax+cos(a)*d-sin(a)*b,ay+sin(a)*d+cos(a)*b];poly([pt(13,0),pt(-3,-8),pt(-3,8)],ink);poly([pt(10,0),pt(-1,-5),pt(-1,5)],gold);star(ax-cos(a)*9,ay-sin(a)*9,1,gold)
  }
 }
@@ -3943,16 +3943,17 @@ function bossThink(e,p,dt,live){
  // Out of reach for a while: try the next move instead of chasing forever.
  if(e.cd<-3.5){e.turn=(e.turn||0)+1;e.cd=0}
 }
+function bossesUp(){return mobs.filter(m=>m.boss&&m.hp>0&&(m.mode!=='idle'||m.hp<m.max||m.phase>1||m.form>1)).slice(0,3)}
+// One slim see-through strip under the top bar. Several bosses share it side by side.
 function bossStatus(){
- let hot=mobs.filter(m=>m.boss&&m.hp>0&&(m.mode!=='idle'||m.hp<m.max||m.phase>1||m.form>1));if(!hot.length)return;
- let tier=bossTier(),y=39,many=hot.length>1;
- for(let e of hot.slice(0,3)){
- let late=tier<4&&e.phase===2,what=e.wind>0?e.style+'!':tier===4?trio()?e.form+' of 3':'Form '+e.form+' of 5 / '+FORMS[e.form-1].n:late?bossInfo()[2]:bossInfo()[1];
- panel(188,y,265,many?24:32,late||e.form>3?red:gold);mid(bossTitle(e)+' / '+what,320,y+(many?4:7),e.wind>0?red:ivory,1,251);
- let by=y+(many?14:19),n=tier<4?2:trio()?1:5,at=tier<4?e.phase:trio()?1:e.form,w=(246-(n-1)*3)/n;
- for(let i=0;i<n;i++){let x=197+i*(w+3);r(x,by,w,6,ink);r(x+1,by+1,max(0,(w-2)*(i===at-1?e.hp/e.max:i>=at?1:0)),4,i===at-1?red:gold)}
- y+=27
- }
+ let hot=bossesUp();if(!hot.length)return;
+ let tier=bossTier(),W=(265-(hot.length-1)*4)/hot.length;
+ hot.forEach((e,q)=>{
+ let X=188+q*(W+4),late=tier<4&&e.phase===2,what=e.wind>0?e.style+'!':tier===4?trio()?e.form+' of 3':FORMS[e.form-1].n:late?bossInfo()[2]:bossInfo()[1];
+ r(X,37,W,14,'#0d1020b0');mid(hot.length>1?bossTitle(e):bossTitle(e)+' / '+what,X+W/2,38,e.wind>0?gold:ivory,1,W-6);
+ let n=tier<4?2:trio()?1:5,at=tier<4?e.phase:trio()?1:e.form,w=(W-4-(n-1)*2)/n;
+ for(let i=0;i<n;i++){let x=X+2+i*(w+2);r(x,47,w,3,ink);r(x,47,max(0,w*(i===at-1?e.hp/e.max:i>=at?1:0)),3,i===at-1?red:gold)}
+ })
 }
 </script>
 <script>/*part:options*/
@@ -4005,7 +4006,7 @@ function saveOptions(){try{localStorage.setItem(optKey,JSON.stringify(opt))}catc
 // ---------- keys ----------
 // The game thinks in its original keys. A remapped key is turned back into the original before anything else sees it.
 const lureKeys=['KeyR','Comma','KeyT','Numpad9'],swapKeys=['KeyB','Semicolon','KeyN','Numpad7'],runKeys=['ShiftLeft','ControlRight','KeyH','NumpadAdd'];
-const keyRows=[[['KeyW','Up'],['KeyA','Left'],['KeyS','Down'],['KeyD','Right'],['Space','Attack'],['KeyE','Use / revive'],['KeyQ','Next weapon'],['KeyF','Med kit'],['ShiftLeft','Sprint'],['KeyR','Frequency shock'],['KeyB','Drop / throw'],['KeyC','Regroup crew'],['KeyV','Crew orders'],['KeyM','Map'],['Tab','Bag'],['Digit0','Mute']],
+const keyRows=[[['KeyW','Up'],['KeyA','Left'],['KeyS','Down'],['KeyD','Right'],['Space','Attack'],['KeyE','Use / revive'],['KeyQ','Next weapon'],['KeyF','Med kit'],['ShiftLeft','Sprint'],['KeyR','Frequency shock'],['KeyB','Drop / throw'],['KeyC','Regroup crew'],['KeyV','Crew orders'],['KeyM','Map'],['Tab','Bag'],['Digit0','Mute'],['KeyG','Change character']],
  ...[1,2,3].map(i=>[...controls[i].map((k,j)=>[k,['Up','Left','Down','Right','Attack','Use / revive','Next weapon','Med kit'][j]]),[runKeys[i],'Sprint'],[lureKeys[i],'Frequency shock'],[swapKeys[i],'Drop / throw']])];
 const allKeys=keyRows.flat().map(a=>a[0]);
 const keyAllowed=k=>!!k&&!/^(Escape|F\d+|Alt|Meta|ContextMenu|PrintScreen|CapsLock|NumLock|ScrollLock|Pause)/.test(k);
@@ -4184,7 +4185,7 @@ function controllerTab(){
 function keysTab(){
  for(let i=0;i<4;i++){let on=optSeat===i;chip(OL+i*47,84,43,'P'+(i+1),()=>{optSeat=i;capture=null},on?gold:faint);if(on)r(OL+i*47+4,100,35,1,gold)}
  txt(optSeat?'Used when several people share this keyboard.':'Player 1, and you in online games.',OL+196,90,faint,1,'left',1,380);
- keyRows[optSeat].forEach(([k,label],i)=>{let x=i<8?OL:OM,y=108+(i%8)*20,wait=capture?.kind==='key'&&capture.k===k;optLabel(x,y-1,label);
+ keyRows[optSeat].forEach(([k,label],i)=>{let x=i<9?OL:OM,y=106+(i%9)*18,wait=capture?.kind==='key'&&capture.k===k;optLabel(x,y-1,label);
   chip(x+130,y,150,wait?'Press a key...':keyName(k),()=>{capture={kind:'key',k}},wait?red:opt.keys[k]?mint:gold,17)});
  txt('Mouse',OL,276,gold);
  [['Aim with mouse','mouseAim',66],['Swap buttons','mouseSwap',258],['Reverse wheel','wheelFlip',432]].forEach(([a,k,x])=>{txt(a,x+OL-24,276,ivory);chip(x+OL+66,270,54,opt[k]?'On':'Off',()=>optSet(k,!opt[k]),opt[k]?mint:faint)})
@@ -5022,13 +5023,11 @@ function phoneLoad(trunk=false){
  holdFocus()
 }
 
-let phoneAmount=1;
 function phoneBag(){
  if(trunkMode){if(!atTrunk(G.crew[loadSeat])){toggleBag();return}return phoneLoad(true)}
- let me=kitSlot();if(bagSeat!==me&&(room||!human(bagSeat))&&(!inReach(G.crew[me],G.crew[bagSeat])||human(bagSeat))){bagSeat=me;bagIndex=0}
- let p=G.crew[bagSeat],act=(op,to=shareTo,amount=0)=>{let m={t:'bag',op,index:bagIndex,amount,to,from:bagSeat,rev:room?.rev};if(isGuest())sendHost(m);else bagCommand(room?mySeat():human(bagSeat)?bagSeat:me,m)};
- buttons=[];phoneTop(p.name+"'s bag",false,p.hp+' HP / '+p.w.length+' of 6');
- phoneRow(12,36,616,38,[['Weapons',()=>{bagMode=0;bagIndex=p.eq},bagMode?'':'main'],['Items + ammo',()=>{bagMode=1;bagIndex=2},bagMode?'main':''],["Next crew bag",()=>{for(let n=1;n<=4;n++){let i=(bagSeat+n)%4;if(i===me||!room&&human(i)||!human(i)&&inReach(G.crew[me],G.crew[i])){if(i===bagSeat)notify('Nobody else is close enough',2);bagSeat=i;bagIndex=0;break}}}]]);
+ let p=bagCheck(),me=kitSlot(),act=bagSend;
+ buttons=[];phoneTop('Crew bags',false,p.name+' / '+(p.hp>0?round(p.hp)+' HP':'Down')+' / '+p.w.length+' of 6');
+ phoneTabs(36,38,bagSeat,i=>{if(!canTake(i))return notify(G.crew[i].name+(human(i)&&room&&G.crew[i].hp?' looks after that bag':' is too far away'),2);bagSeat=i;bagMode=0;bagIndex=G.crew[i].eq},(q,i)=>i===me?['YOU',gold]:!q.hp?['DOWN',red]:inReach(G.crew[me],q)?['NEAR',mint]:['FAR',red]);
  let ammo=bagMode&&bagIndex>=6,w=0;
  if(!bagMode){
   bagIndex=clamp(bagIndex,0,p.w.length-1);w=p.w[bagIndex];p.w.forEach((q,i)=>phoneItem(12+(i%3)*207,81+floor(i/3)*51,202,48,{k:'w',w:q,j:i,n:1,eq:p.eq===i},i===bagIndex,()=>bagIndex=i));
@@ -5039,11 +5038,9 @@ function phoneBag(){
   T(bagIndex===2?'Heals '+(charm(6)?60:45)+' HP':bagIndex===5?'Stuns every enemy in range for 7s':'Fits '+(p.w.filter(q=>slot(q)===bagIndex-6).map(q=>arms[q][0]).join(', ')||'no gun in this bag'),14,187,gold,1.25,'left',612)
  }
  let have=!bagMode||(ammo?p.ammo[bagIndex-6]:p.pack[bagIndex])>0;
- phoneRow(12,201,616,40,!bagMode?[['Equip',()=>act('equip'),'main'],['Sort',()=>act('sort')],['Drop',()=>act('drop')],isGun(w)&&['Give ammo',()=>{bagMode=1;bagIndex=6+slot(w)}]]:ammo?[1,0,-1].map((n,i)=>[['Give 1','Give half','Give all'][i],()=>phoneAmount=n,phoneAmount===n?'main':'']):[['Use '+(bagIndex===2?'med kit':'shock'),()=>act('use'),have?'main':'']]);
- phoneRow(12,247,616,40,G.crew.map((q,i)=>{
-  if(i===bagSeat)return null;let near=inReach(p,q),ok=near&&have&&(bagMode||hasSpace(q,w)&&!atCopyLimit(q,w)&&w!==49);
-  return [ok?'Give '+q.name:q.name+(q.quit?' / gone':!q.hp?' / down':!near?' / too far':!have?' / none left':q.w.length>=6?' / full':w===49?'':' / has it'),()=>{if(ok)act(bagMode?'supply':'give',i,ammo?phoneAmount:0)},'']}),1.25);
- phoneFoot([['Close',toggleBag,'main']])
+ phoneRow(12,201,616,40,!bagMode?[p.hp>0&&['Equip',()=>act('equip'),'main'],p.hp>0&&['Sort',()=>act('sort')],p.hp>0&&['Drop',()=>act('drop')],isGun(w)&&['Give ammo',()=>{bagMode=1;bagIndex=6+slot(w)}],isGun(w)&&[bagRounds?'With rounds':'Gun only',()=>bagRounds=!bagRounds]]:ammo?[1,0,-1].map((n,i)=>[['Give 1','Give half','Give all'][i],()=>bagAmount=n,bagAmount===n?'main':'']):[p.hp>0?['Use '+(bagIndex===2?'med kit':'shock'),()=>act('use'),have?'main':'']:['Take it with the buttons below',()=>{}]],1.25);
+ phoneRow(12,247,616,40,G.crew.map((q,i)=>{if(i===bagSeat)return null;let a=handPlan(i);return [a.op?a.op==='trade'?q.name+': '+a.say:(i===me?'Take / ':'Give ')+q.name:q.name+' / '+a.no,()=>handTo(i),a.op?i===me?'main':'':'']}),1.25);
+ phoneFoot([['Weapons',()=>{bagMode=0;bagIndex=p.eq},bagMode?'':'main'],['Items + ammo',()=>{bagMode=1;bagIndex=2},bagMode?'main':''],canPlay(bagSeat)&&['Play as '+p.name,()=>playAs(bagSeat)],['Close',toggleBag]])
 }
 
 function phoneCrew(){
@@ -5407,7 +5404,7 @@ function rideHUD(){
   let k=clamp(ride.fix,0,1);panel(196,42,248,34,gold,ink);mid('Fix the '+partName(G.roadside.part)+' / '+round(k*100)+'%',320,49,gold);r(206,62,228,6,edge);r(206,62,228*k,6,mint)
  }
  if(!near)return;
- let driving=ride.driver===kitSlot(),who=G.crew[ride.driver]?.name||'',bosses=min(3,mobs.filter(m=>m.boss&&m.hp>0&&(m.mode!=='idle'||m.hp<m.max||m.phase>1||m.form>1)).length),X=150,Y=40+(bosses>1?bosses*27:bosses*34),use=actKey('use','KeyE'),v=car();
+ let driving=ride.driver===kitSlot(),who=G.crew[ride.driver]?.name||'',bosses=bossesUp().length,X=150,Y=bosses?55:40,use=actKey('use','KeyE'),v=car();
  panel(X,Y,304,58,ride.running?mint:ride.stalled?red:gold,ink);
  let line1=ride.t>0?'Hold on!':ride.running?driving?use+' / Drive off':me.aboard?who+' is ready to go':use+' / Get in. '+who+' is leaving':ride.stalled?'It stalled!':driving?'Hold '+use+' to start the engine':who+' is starting the engine';
  txt(line1,X+10,Y+7,ride.running?mint:ride.stalled?red:ivory,1.25,'left',1,206);
@@ -6475,6 +6472,195 @@ function ammoText(a){let n=ammoUse(a.ammo),me=G.crew[kitSlot()],gun=(q=>q&&arms[
 // The top bar counts the rounds that fit the gun you carry.
 const barSlot=()=>{let p=G.crew[kitSlot()],w=isGun(p.w[p.eq])?p.w[p.eq]:p.w.find(isGun);return w==null?0:slot(w)};
 </script>
+<script>/*part:teamwork*/
+'use strict';
+// TEAMWORK: friends vote on the next step, characters can be changed during a raid, bags are open to the whole crew, and a fallen friend's kits can save them.
+
+// ---------- votes ----------
+const VOTEPAGES=['route','fork','event','stuck'],VOTEWAIT=25000,VOTESHOW=2200;
+const voters=()=>room?[0,1,2,3].filter(i=>room.seats[i]):[],voting=()=>voters().length>1&&VOTEPAGES.includes(page);
+const ballots=()=>page==='route'?roads().length:page==='stuck'?stuckOptions(G.stuck).length:2;
+const noVote=i=>page==='event'?roadBlock(stories[G.story][i+1][1]):page==='stuck'?stuckOptions(G.stuck)[i]?.why||'':'';
+// The option with most votes. In a tie the host's own pick wins; -1 means the host still has to break it.
+function voteResult(){
+ let n=Array(ballots()).fill(0);for(let i of voters()){let v=room.votes[i];if(v>=0&&v<n.length)n[v]++}
+ let top=max(...n),best=n.map((v,i)=>v===top?i:-1).filter(i=>i>=0);
+ return !top?-1:best.length===1?best[0]:best.includes(room.votes[0])?room.votes[0]:-1
+}
+function castVote(seat,i){
+ if(!hosting()||!VOTEPAGES.includes(page)||G.go||!Number.isInteger(i)||i<0||i>=ballots())return;
+ let why=noVote(i);if(why){if(!seat)notify(why);return}
+ room.votes[seat]=i;room.next=0
+}
+function vote(i,act){
+ if(isGuest())return sendHost({t:'vote',v:i,rev:room.rev});
+ if(voting())castVote(0,i);else act()
+}
+// Host only. Everyone in: a moment to see the result, then go. Somebody slow: the rest wait 25 seconds at most.
+function voteTick(){
+ let h=room;if(!hosting())return;
+ let list=VOTEPAGES.includes(page)&&!G?.go?voters():[],inn=list.filter(i=>h.votes[i]>=0),now=performance.now();
+ if(!inn.length){h.voteSig='';h.voteEnd=h.voteMax=0;h.voteLeft=0;return}
+ if(!h.voteMax)h.voteMax=now+VOTEWAIT;
+ let sig=page+list.join()+h.votes.join();if(sig!==h.voteSig){h.voteSig=sig;h.voteEnd=inn.length===list.length?now+VOTESHOW:h.voteMax}
+ h.voteLeft=max(0,Math.ceil((h.voteEnd-now)/1000));if(now<h.voteEnd)return;
+ let k=voteResult();if(k<0)return;
+ h.votes.fill(-1);h.voteSig='';h.voteMax=h.voteEnd=h.voteLeft=0;h.next=0;
+ if(page==='route')startTravel(k);else if(page==='fork')prepare(k);else if(page==='event')choose(k);else chooseStuck(k)
+}
+const voteName=i=>page==='route'?roads()[i]?.n.name:page==='fork'?sites[G.sites[i]]?.[0]:page==='event'?stories[G.story][i+1]?.[0]:stuckOptions(G.stuck)[i]?.n;
+function voteLine(){
+ let list=voters(),out=list.filter(i=>room.votes[i]<0),inn=list.length-out.length,k=voteResult(),s=room.voteLeft||0;
+ if(!inn)return ['Everyone votes. Most votes wins, the host breaks a tie',faint];
+ if(!out.length)return k<0?['A tie',gold]:['Crew picks '+voteName(k),mint];
+ if(!s&&k<0)return ['Tie! Waiting for the host to decide',gold];
+ return ['Votes '+inn+' of '+list.length+' / waiting for '+out.map(i=>'P'+(i+1)).join(' + ')+(s?' / '+s+'s':''),gold]
+}
+
+// ---------- change character ----------
+// Only the host or somebody playing alone: the character you leave becomes a bot, the bot becomes you.
+const canPlay=i=>page==='raid'&&!G.market&&!isGuest()&&i>0&&i<4&&!human(i)&&!G.crew[i].quit&&G.crew[i].hp>0&&!(ride.t>0)&&(!G.crew[0].aboard||G.crew[i].aboard);
+let lastPlayed=0;
+const nextPlay=()=>[1,2,3].map(k=>(lastPlayed+k-1)%3+1).find(canPlay)||0;
+function playAs(i){
+ if(!canPlay(i))return false;
+ let a=G.crew[0],b=G.crew[i],to=n=>n===0?i:n===i?0:n;G.crew[0]=b;G.crew[i]=a;lastPlayed=i;
+ // Everything that remembers people by seat follows them.
+ if(ride.driver>=0){ride.driver=to(ride.driver);pickDriver()}
+ if(G.field?.carrier>=0)G.field.carrier=to(G.field.carrier);
+ for(let m of G.missions||[])if(m.by!=null)m.by=to(m.by);
+ if(ride.gang?.help>=0)ride.gang.help=to(ride.gang.help);
+ for(let p of G.crew){p.escort=p.trailHeading=p.coverTarget=undefined;p.reaction=0;p.detour=null;p.still=0}
+ a.moving=a.sprinting=false;keys={};down={};fireMouse=false;bagOpen=quick=false;focus=-1;recount();
+ mark(b,'YOU',gold);notify('You are now '+b.name+(a.hp>0?'. '+a.name+' follows':''),3);beep(520,.16,.05,'triangle',980);return true
+}
+function playNext(){
+ if(isGuest()||page!=='raid')return;let i=nextPlay();if(i)return playAs(i);
+ notify(G.market?'Not at the stall':G.crew[0].aboard?'Get out of the van first':'Nobody else to play as',2)
+}
+// Down, with bots still standing: say how to carry on.
+function downCue(){
+ if(isGuest()||G.crew[0].hp>0||bagOpen||quick)return;let i=nextPlay();if(!i)return;
+ let key=padMode?padName('use'):touchMode&&!padRaw.length?'':keyName('KeyG'),w=phoneNow?270:232,h=phoneNow?40:26;
+ button(320-w/2,56,w,h,(key?key+'  ':'')+'Play as '+G.crew[i].name,playNext,'main',phoneNow?1.5:1.25)
+}
+
+// ---------- fallen friends ----------
+const inArm=(p,q)=>!!p&&!!q&&p!==q&&p.hp>0&&!q.quit&&!q.hp&&dist(p,q)<=48;
+// Whose kit revives q: their own first, then yours, then one from another body in reach.
+const kitFor=(p,q)=>q.pack[2]>0?q:p.pack[2]>0?p:G.crew.find(o=>o!==q&&inArm(p,o)&&o.pack[2]>0);
+
+// ---------- the crew's bags ----------
+const bagReach=(p,q)=>inReach(p,q)||inArm(p,q);
+let bagRounds=true,bagAmount=0,bagDrag=null;
+const canTake=i=>{let me=kitSlot(),q=G.crew[i];return i===me||!!q&&!q.quit&&(!room&&human(i)&&q.hp>0||(!human(i)||!q.hp)&&bagReach(G.crew[me],q))};
+const bagActor=()=>room?mySeat():human(bagSeat)&&G.crew[bagSeat].hp>0?bagSeat:kitSlot();
+function bagSend(op,to=shareTo,x={}){
+ let m={t:'bag',op,index:bagIndex,to,from:bagSeat,rev:room?.rev,...x};if(isGuest())sendHost(m);else bagCommand(bagActor(),m)
+}
+const limitAfter=(p,w,skip=-1)=>p.w.filter((v,k)=>k!==skip&&v===w).length>=(isGun(w)?2:1);
+// What handing the chosen thing to crew member i would do, or why it cannot be done.
+function handPlan(i){
+ let p=G.crew[bagSeat],q=G.crew[i],actor=G.crew[bagActor()];
+ if(i===bagSeat)return {no:''};if(q.quit)return {no:'Gone'};if(!q.hp)return {no:'Down'};
+ if(!(q===actor?bagReach(q,p):inReach(p.hp?p:actor,q)))return {no:'Too far'};
+ if(bagMode)return (bagIndex<6?p.pack[bagIndex]:p.ammo[bagIndex-6])>0?{op:'supply',say:'Give to '+q.name}:{no:'None left'};
+ let w=p.w[bagIndex];if(w==null||w===49)return {no:'Nothing to give'};
+ if(hasSpace(q,w))return atCopyLimit(q,w)?{no:'Has one'}:{op:'give',say:'Give to '+q.name};
+ if(!p.hp||room&&human(i)&&q!==actor)return {no:'Bag full'};
+ let k=worstGear(q).k;if(k<0||limitAfter(q,w,k)||limitAfter(p,q.w[k],bagIndex))return {no:'Bag full'};
+ return {op:'trade',k,say:'Swap for '+arms[q.w[k]][0]}
+}
+function handTo(i){
+ let a=handPlan(i);if(!a.op)return a.no&&notify(a.no,1.5);
+ shareTo=i;bagSend(a.op,i,{amount:bagAmount,rounds:bagRounds,other:a.k})
+}
+// A gun can take its share of the rounds along.
+function pullGear(p,i,rounds){
+ let w=p.w[i],n=0;if(isGun(w)&&rounds){let j=slot(w);n=ceilTime(p.ammo[j]/p.w.filter(v=>slot(v)===j).length);p.ammo[j]-=n}
+ let left=wear(p,w);delete p.wear[w];removeSlot(p,i);return {w,n,left}
+}
+function putGear(q,a){if(a.left)q.wear[a.w]=a.left;else delete q.wear[a.w];addWeapon(q,a.w);if(a.n)supply(q,a.w,a.n)}
+function handOver(p,q,i,rounds){
+ let w=p.w[i];if(w==null||w===49)return;if(!hasSpace(q,w)||atCopyLimit(q,w))return notify('Need a slot / max two identical guns');
+ let a=pullGear(p,i,rounds);putGear(q,a);remember(p,q,'armed',1);recount();mark(q,'+ '+arms[w][0]+(a.n?' / '+a.n+' rounds':''),mint);beep(550)
+}
+function tradeGear(p,q,i,k,rounds){
+ let w=p.w[i],v=q.w[k];if(w==null||v==null||w===49||v===49||limitAfter(q,w,k)||limitAfter(p,v,i))return;
+ let a=pullGear(p,i,rounds),b=pullGear(q,k,rounds);putGear(q,a);putGear(p,b);remember(p,q,'swapped gear with',1);recount();mark(q,'+ '+arms[w][0],mint);mark(p,'+ '+arms[v][0],mint);beep(550)
+}
+function bagCommand(actor,m){
+ if(page!=='raid')return;
+ let {op,index,to}=m,from=m.from??actor,me=G.crew[actor],p=G.crew[from],q=G.crew[to];
+ if(!Number.isInteger(from)||!Number.isInteger(to)||!Number.isInteger(index)||index<0||!me?.hp||!p||p.quit)return;
+ if(from!==actor&&(human(from)&&p.hp>0||!bagReach(me,p)))return;
+ let pass=['give','ammo','supply','trade'].includes(op);if(!p.hp&&op!=='give'&&op!=='supply')return;
+ if(pass&&(!q?.hp||q===p||!(to===actor?bagReach(q,p):inReach(p.hp?p:me,q))))return;
+ if(op==='supply'){
+ let j=index<6?index:index-6,store=index<6?'pack':'ammo';
+ if((index<6&&index!==2&&index!==5)||index>=6+packs.length||p[store][j]<=0)return;
+ let n=index<6?1:m.amount===1?1:m.amount===-1?p.ammo[j]:ceilTime(p.ammo[j]/2);p[store][j]-=n;q[store][j]+=n;remember(p,q,"shared supplies with",1);recount();mark(q,'+'+n+' '+(index<6?goods[j]:ammoType[j]),mint);beep(550);return
+ }
+ if(op==='give')return handOver(p,q,index,m.rounds===true);
+ if(op==='trade'){if(Number.isInteger(m.other)&&(to===actor||!human(to)||!room))tradeGear(p,q,index,m.other,m.rounds===true);return}
+ if(op==='use'){if(index===2)heal(p);if(index===5)lure(p);return}
+ if(['ammo','equip','drop','sort'].includes(op)){equipAction(from,op,index,to);recount()}
+}
+// Keeps the selection on something that is really there.
+function bagCheck(){
+ let me=kitSlot();if(!canTake(bagSeat)){bagSeat=me;bagMode=0;bagIndex=G.crew[me].eq;bagDrag=null}
+ let p=G.crew[bagSeat];if(!bagMode)bagIndex=clamp(bagIndex,0,p.w.length-1);
+ else if(!bagList(p).some(a=>a.at===bagIndex))bagIndex=2;
+ return p
+}
+const bagList=p=>[{at:2,n:p.pack[2]},{at:5,n:p.pack[5]},...p.ammo.map((n,j)=>({at:6+j,n})).filter(a=>a.n)];
+const colX=i=>12+i*155;
+function dropBag(){
+ let d=bagDrag;bagDrag=null;if(!d||!bagOpen||phoneNow||trunkMode||Math.hypot(pointer[0]-d.x,pointer[1]-d.y)<9)return;
+ let i=[0,1,2,3].find(i=>inside(colX(i),38,151,262));if(i!=null&&i!==bagSeat)handTo(i)
+}
+function bagPanel(){
+ if(phoneNow)return phoneBag();
+ if(trunkMode){if(!atTrunk(G.crew[loadSeat])){toggleBag();return}return loadout(true)}
+ let p=bagCheck(),me=kitSlot(),grab=(i,mode,at)=>()=>{bagSeat=i;bagMode=mode;bagIndex=at;bagDrag={x:pointer[0],y:pointer[1]}};
+ buttons=[];r(0,0,640,360,'#100e1dd8');panel(5,4,629,350,mint);
+ txt('Crew bags',14,13,gold,2);txt('Pick an item, then who gets it. Or drag it across.',134,17,ivory);button(556,10,70,22,'Close',toggleBag);
+ let over=bagDrag&&Math.hypot(pointer[0]-bagDrag.x,pointer[1]-bagDrag.y)>8;
+ G.crew.forEach((q,i)=>{
+  let x=colX(i),mine=canTake(i),plan=handPlan(i),target=over&&i!==bagSeat&&inside(x,38,151,262);
+  panel(x,38,151,238,target?plan.op?ivory:red:i===bagSeat?team[i]:edge,target&&plan.op?'#2c3a5e':dark);
+  hero(q,x+14,67);txt(q.name,x+28,45,q.quit?faint:team[i],1.25,'left',1,64);
+  if(q.quit){mid(q.dead?'Died':'Left',x+75,140,faint);return}
+  let near=i===me?'You':!q.hp?inArm(G.crew[me],q)?'Down / search':'Down':inReach(G.crew[me],q)?'Near':'Too far';
+  txt(q.hp>0?round(q.hp)+' HP':near,x+28,58,q.hp>0?statColor('HP',q):red);if(q.hp>0)txt(near,x+145,46,i===me?gold:near==='Near'?mint:red,1,'right');
+  if(canPlay(i))button(x+80,56,66,15,'Play as',()=>playAs(i));
+  c.save();if(!mine)c.globalAlpha*=.6;
+  for(let k=0;k<6;k++){let w=q.w[k],y=74+k*19;if(w==null){r(x+5,y+8,141,1,'#2a3150');continue}
+   let sel=i===bagSeat&&!bagMode&&bagIndex===k,hot=mine&&zone(x+4,y,143,18,grab(i,0,k));box(x+4,y,143,18,sel?gold:hot?ivory:'#2f3859',sel?'#4a3a4c':ink);
+   weaponIcon(w,x+20,y+9,.85,29);let gun=isGun(w),n=gun?q.ammo[slot(w)]:wearLimit[w]?wear(q,w):'';
+   txt((q.eq===k?'*':'')+arms[w][0],x+37,y+5,sel?gold:ivory,1,'left',1,gun?70:82);
+   if(gun)ammoIcon(slot(w),x+138,y+13,.5);txt(n,x+(gun?129:143),y+5,gun&&!n?red:faint,1,'right')}
+  bagList(q).forEach((a,k)=>{let X=x+4+(k%3)*48,y=191+floor(k/3)*20,sel=i===bagSeat&&bagMode===1&&bagIndex===a.at,hot=mine&&a.n>0&&zone(X,y,46,19,grab(i,1,a.at));
+   box(X,y,46,19,sel?gold:hot?ivory:'#2f3859',sel?'#4a3a4c':a.at>5?'#142849':ink);
+   if(a.at===2)icon(2,X+5,y+5);else if(a.at===5)sprite(boltRows,X+5,y+4,{k:ink,a:'#4a7bff',l:'#9fe9ff'},1);else ammoIcon(a.at-6,X+13,y+13,.6);
+   txt(a.n,X+42,y+6,a.n?sel?gold:mint:edge,1,'right')});
+  c.restore();
+  if(i===bagSeat){if(q.hp>0&&(!bagMode||bagIndex<6))button(x,279,151,22,bagMode?bagIndex===2?'Use med kit':'Use shock':q.eq===bagIndex?'In hand':'Equip',()=>bagSend(bagMode?'use':'equip'),'main');else mid(q.hp>0?'Selected':'Take what helps',x+75,286,faint)}
+  else if(plan.op)button(x,279,151,22,plan.say,()=>handTo(i));else mid(plan.no,x+75,286,edge)
+ });
+ // What is selected, and how much of it moves.
+ let w=p.w[bagIndex],j=bagIndex-6;
+ if(!bagMode){weaponIcon(w,32,322,1.2,40);txt(arms[w][0],58,308,gold,1.25,'left',1,150);txt(arms[w][1]+' / '+trait(w)+'. '+traitInfo[trait(w)],58,338,ivory,1,'left',1,310);weaponCard(p,w,58,321,300);
+  if(isGun(w))button(378,311,140,26,bagRounds?'With its rounds':'Gun only',()=>bagRounds=!bagRounds);
+  if(p.hp>0){button(522,311,50,26,'Sort',()=>bagSend('sort'));button(576,311,50,26,'Drop',()=>bagSend('drop'))}
+ }else if(bagIndex<6){if(bagIndex===2)icon(2,26,315,1.5);else sprite(boltRows,26,313,{k:ink,a:'#4a7bff',l:'#9fe9ff'},1.5);
+  txt(bagIndex===2?'Med kit':'Frequency shock',58,310,gold,1.25);txt(bagIndex===2?'Heals '+(charm(6)?60:45)+' HP. Also revives a fallen friend.':'Stuns every enemy in range for 7s',58,326,ivory,1,'left',1,310)
+ }else{ammoIcon(j,32,326,1.2);txt(ammoType[j]+' x'+p.ammo[j],58,310,gold,1.25);
+  txt('Fits '+(G.crew.filter(q=>!q.quit&&q.w.some(v=>slot(v)===j)).map(q=>q.name+"'s "+arms[q.w.find(v=>slot(v)===j)][0]).join(', ')||'no gun in the crew'),58,326,blue,1,'left',1,310);
+  [['1',1],['Half',0],['All',-1]].forEach(([s,n],k)=>button(378+k*84,311,80,26,'Give '+s,()=>bagAmount=n,bagAmount===n?'main':''))}
+ if(over){if(!bagMode)weaponIcon(w,pointer[0],pointer[1],1.3,60);else if(bagIndex>5)ammoIcon(j,pointer[0],pointer[1]+6,1);else icon(2,pointer[0]-5,pointer[1]-5,1.5)}
+}
+</script>
 <script>
 'use strict';
 const tilt=.82,goods=['Food','Fuel','Kit','9mm','Scrap','Freq shock','Gear','Charm','Skill manual','Van part','Find'],tints=['#8ddd6a','#ffc257','#ff5364','#68bdff','#c9bdd5','#de91fe','#db9264','#ff9bf0','#8df3ff','#ffb35c','#7fe6ff'];
@@ -6555,10 +6741,10 @@ function upgrade(p,k){
  p.ability[k]++;if(!p.known.includes(k))p.known.push(k);
  if(k===13)p.energy+=5
 }
-function heal(p,owner=p){
+function heal(p,owner=p,by=owner){
  if(!p||p.quit||p.hp>=p.max)return notify('Already healthy');if(page!=='raid'&&!p.hp)return;
  if(page==='raid'?!owner.pack[2]:!G.bag[2])return notify(owner.name+' needs a kit');
- if(owner!==p)remember(owner,p,p.hp?"treated":"revived",p.hp?1:2);stock(2,-1,owner);
+ if(by!==p)remember(by,p,p.hp?"treated":"revived",p.hp?1:2);stock(2,-1,owner);
  p.hp=min(p.max,p.hp+45+(charm(6)?15:0)+(page==='raid'?0:best(2)*3+(has(2)?25:0)));if(page!=='raid')practice(owner,2,3);
  beep(560,.22,.05,'sine',1000);if(page==='raid')mark(p,'PATCHED',mint)
 }
@@ -6633,7 +6819,7 @@ function primaryTarget(p,skipVan=false){
    return {van:true,text:G.roadside&&!ride.fixed?'Hold / Fix the '+partName(G.roadside.part):!canLeave()?'Check goals':out.length?'Get in / '+(out.length>1?out.length+' too far':out[0].name+' too far'):'Get in',col:mint}
  }
  let door=nearDoor(p);if(door)return {door,text:door.rear?'Rear exit':'Open',col:gold};
- let friend=p.pack[2]&&closest(p,G.crew,32,q=>!q.hp&&!q.quit&&los(p,q));if(friend)return {friend,text:'Revive '+friend.name,col:red};
+ let friend=closest(p,G.crew,32,q=>!q.hp&&!q.quit&&los(p,q)&&kitFor(p,q));if(friend){let kit=kitFor(p,friend);return {friend,text:'Revive '+friend.name+(kit===friend?' / their kit':kit!==p?' / kit from '+kit.name:''),col:red}}
 
  let quest=missionTarget(p);if(quest)return quest;
  let service=fieldTarget(p);if(service)return service;let loose=closest(p,drops,24,q=>!atCopyLimit(p,q.w)&&los(p,q));if(loose&&hasSpace(p,loose.w))return {loose,text:arms[loose.w][0],col:tints[6]};
@@ -6666,7 +6852,7 @@ function interact(p,secondary=false){
  if(t.exchange)return swapPickup(p);
  if(t.door)return openDoor(t.door,p);
  if(t.ajar)return closeDoor(t.ajar,p)||notify('Something is in the doorway',1);
- if(t.friend)return heal(t.friend,p);
+ if(t.friend)return heal(t.friend,kitFor(p,t.friend),p);
  if(t.gang)return gangTalk(p,t.gang);
  if(t.bench)return operate(p);if(t.post)return gateUse(p,t.post);if(t.m)return missionUse(p,t.m);
  if(t.a)return collect(p,t.a);
@@ -6684,73 +6870,9 @@ function inReach(p,q){if(!p||!q||p===q||!p.hp||!q.hp)return false;let d=dist(p,q
 let rally=0,rallyVan=false;
 function callCrew(p,van=false){rally=van?14:7;rallyVan=van;mark(p,van?'TO THE VAN!':'REGROUP!',gold);makeNoise(p,120);beep(880,.12,.05,'square',1320);beep(1180,.16,.05,'square',1560,.14)}
 function absent(){return G.crew.filter(p=>!p.quit&&p.hp>0&&dist(p,vanSpot)>BOARD)}
-function bagCommand(actor,m){
- if(page!=='raid')return;
- let {op,index,to}=m,from=m.from??actor,p=G.crew[from],q=G.crew[to];
- if(!Number.isInteger(from)||!p?.hp||!Number.isInteger(to)||!Number.isInteger(index)||index<0)return;
- if(from!==actor&&(human(from)||!inReach(p,G.crew[actor])))return;
- if(['give','ammo','supply'].includes(op)&&!inReach(p,q))return;
- if(op==='supply'){
- let j=index<6?index:index-6,store=index<6?'pack':'ammo';
- if((index<6&&index!==2&&index!==5)||index>=6+packs.length||p[store][j]<=0)return;
- let n=index<6?1:m.amount===1?1:m.amount===-1?p.ammo[j]:ceilTime(p.ammo[j]/2);p[store][j]-=n;q[store][j]+=n;remember(p,q,"shared supplies with",1);mark(q,'+'+n+' '+(index<6?goods[j]:ammoType[j]),mint);beep(550);return
- }
- if(op==='use'){if(index===2)heal(p);if(index===5)lure(p);return}
- if(['give','ammo','equip','drop','sort'].includes(op)){equipAction(from,op,index,to);recount()}
-}
 function toggleBag(){
  if(page!=='raid')return;if(G.market)return notify('Bags stay shut at the stall. Trade, or sort them at camp');trunkMode=false;focus=-1;buttons=[];bagOpen=!bagOpen;quick=false;fireMouse=false;keys={};down={};bagSeat=kitSlot();bagIndex=G.crew[bagSeat].eq;bagMode=0;
  let n=G.crew.findIndex(q=>inReach(G.crew[bagSeat],q));shareTo=n<0?(bagSeat+1)%4:n
-}
-function bagPanel(){
- if(phoneNow)return phoneBag();
- if(trunkMode){
-   if(!atTrunk(G.crew[loadSeat])){toggleBag();return}
-   return loadout(true)
- }
- let me=kitSlot();if(bagSeat!==me&&(room||!human(bagSeat))&&(!inReach(G.crew[me],G.crew[bagSeat])||human(bagSeat))){bagSeat=me;bagIndex=0;shareTo=(me+1)%4}
- let p=G.crew[bagSeat],q=G.crew[shareTo],near=inReach(p,q);
- function act(op,index=bagIndex,amount=0){
- let m={t:'bag',op,index,amount,to:shareTo,from:bagSeat,rev:room?.rev};if(isGuest())sendHost(m);else bagCommand(room?mySeat():human(bagSeat)?bagSeat:me,m)
- }
- buttons=[];r(0,0,640,360,'#100e1dcb');panel(25,19,590,320,mint);
- txt(p.name+' / '+p.w.length+' of 6',40,34,team[bagSeat],2);
- button(227,28,132,26,'Weapons',()=>{bagMode=0;bagIndex=p.eq},bagMode?'':'main');
- button(362,28,135,26,'Combat items',()=>{bagMode=1;bagIndex=2},bagMode?'main':'');
- button(520,28,79,26,'Close',toggleBag);
- drawStats(p,41,67,undefined,24);
- let list=[2,5,...packs.map((v,i)=>6+i)];
- if(!bagMode){
- bagIndex=clamp(bagIndex,0,p.w.length-1);
- for(let i=0;i<6;i++){let y=87+i*33,w=p.w[i];if(w==null){txt('Empty slot',87,y+10,edge);continue}
- button(39,y,258,31,'',()=>bagIndex=i,bagIndex===i?'main':'');
- weaponIcon(w,66,y+15,1,46);txt((p.eq===i?'* ':'')+arms[w][0],93,y+11,i===bagIndex?ink:ivory);
- txt(isGun(w)?ammoType[slot(w)]+' x'+p.ammo[slot(w)]:wearLimit[w]?wear(p,w)+' hits':arms[w][1],isGun(w)?264:282,y+11,i===bagIndex?ink:isGun(w)&&!p.ammo[slot(w)]?red:faint,1,'right');if(isGun(w))ammoIcon(slot(w),281,y+20,.8)}
- let w=p.w[bagIndex],a=arms[w];txt(a[0],318,85,gold,1.5);txt(a[1]+' / '+trait(w)+'. '+traitInfo[trait(w)],318,101,ivory,1,'left',1,282);weaponCard(p,w,318,114,285);
- txt(isGun(w)?ammoType[slot(w)]+'   Bag '+p.ammo[slot(w)]+' / Van '+G.van.ammo[slot(w)]+'   Give ammo separately':wearLimit[w]?'Condition '+wear(p,w)+'/'+wearLimit[w]+' / repair at camp':uniqueArms.includes(w)?'One of a kind / never wears out':rareArms.includes(w)?'Rare find':isGun(w)?'Rounds '+p.ammo[slot(w)]:'Unbreakable',318,132,mint,1,'left',1,282);
- button(316,146,90,25,'Equip',()=>act('equip'));button(410,146,91,25,'Sort',()=>act('sort'));button(505,146,93,25,'Drop',()=>act('drop'))
- }else{
- if(!list.includes(bagIndex))bagIndex=2;
- list.forEach((j,i)=>{let x=39+131*(i%2),y=87+floor(i/2)*28;button(x,y,129,26,(j<6?goods[j]:ammoType[j-6])+' x'+(j<6?p.pack[j]:p.ammo[j-6]),()=>bagIndex=j,bagIndex===j?'main':'');if(j>5)ammoIcon(j-6,x+15,y+17,.8)});
- txt(bagIndex<6?goods[bagIndex]:ammoType[bagIndex-6],318,95,gold,1.5);
- txt(['','','Heals '+(charm(6)?60:45)+' HP','','','Stuns every enemy in range for 7s'][bagIndex]||'Bag '+p.ammo[bagIndex-6]+' / Van '+G.van.ammo[bagIndex-6]+' / '+q.name+' '+q.ammo[bagIndex-6],318,118,ivory,1,'left',1,279);
- if(bagIndex>=6)txt('Fits  '+(p.w.filter(w=>slot(w)===bagIndex-6).map(w=>arms[w][0]).join(', ')||'No matching gun in bag'),318,143,blue,1,'left',1,280);
- if([2,5].includes(bagIndex))button(316,144,282,26,'Use '+goods[bagIndex],()=>act('use'))
- }
- txt('HAND TO',318,186,faint);
- G.crew.forEach((v,i)=>{if(i===bagSeat)return;let x=315+(i>bagSeat?i-1:i)*95;
- button(x,199,93,26,v.name,()=>shareTo=i,shareTo===i?'main':'');mid(inReach(p,v)?'Near':!v.hp?'Out':'Too far',x+46,228,inReach(p,v)?mint:red)});
- if(near){
- let able=bagMode?(bagIndex>=6?p.ammo[bagIndex-6]:p.pack[bagIndex])>0:hasSpace(q,p.w[bagIndex])&&!atCopyLimit(q,p.w[bagIndex])&&p.w[bagIndex]!==49;
- if(able&&bagMode&&bagIndex>=6){['Give 1','Give half','Give all'].forEach((s,j)=>button(315+95*j,243,92,30,s,()=>act('supply',bagIndex,[1,0,-1][j]),j===1?'main':''))}
- else if(able)button(315,243,bagMode?283:140,30,bagMode?'Give one':'Give weapon',()=>act(bagMode?'supply':'give'),'main');
- else txt(bagMode?'None left':q.w.length>=6?'Six full':'Cannot give',319,254,red);
- if(!bagMode&&isGun(p.w[bagIndex]))button(456,243,142,30,'Half ammo',()=>act('ammo'))
- }else txt('Move closer with a clear path.',318,254,tan);
- button(39,291,258,30,'Change pack / '+p.name,()=>{
- for(let n=1;n<=4;n++){let i=(bagSeat+n)%4;if(i===me||!room&&human(i)||!human(i)&&inReach(G.crew[me],G.crew[i])){bagSeat=i;bagIndex=0;shareTo=i===me?(i+1)%4:me;break}}
- });
- txt(room?'Paused for everyone / nearby bot packs available':'Paused / nearby bot packs available',318,302,mint)
 }
 // Keep original skill IDs for saves and co-op.
 const combatSkills=[7,13,3,6,0],roadSkills=[8,5,2,1,4,11,9,10,12];
@@ -7087,7 +7209,7 @@ function glow(x,y,w,h,col){
 }
 let room=null,netSave=null,joining=null,errorLine='',loadingPeer;
 const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'};
-const netKey='ashline-crew-v8',hostPrefix='ashline-v25-',alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const netKey='ashline-crew-v8',hostPrefix='ashline-v26-',alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const hosting=()=>room?.host===true,isGuest=()=>room?.host===false,mySeat=()=>room?.me||0,human=i=>room?room.seats[i]:i<G.players;
 try{netSave=JSON.parse(localStorage.getItem(netKey)||localStorage.getItem('ashline-crew-v7'))}catch{}
 const el=id=>document.getElementById(id),dialogBox=el('popup'),modalOpen=()=>dialogBox.open;
@@ -7140,10 +7262,10 @@ async function ticket(pc,description){
  if(!pc.localDescription||pc.signalingState==='closed')throw Error('closed');
  let text=pc.localDescription.sdp;
  if(!text.includes('a=candidate:'))throw Error('No network route');
- return (description.type==='offer'?'ASH25-':'REPLY25-')+btoa(text)
+ return (description.type==='offer'?'ASH26-':'REPLY26-')+btoa(text)
 }
 function readTicket(str,type){
- let v=str.replace(/\s+/g,''),start=type==='offer'?'ASH25-':'REPLY25-';
+ let v=str.replace(/\s+/g,''),start=type==='offer'?'ASH26-':'REPLY26-';
  if(!v.startsWith(start)||v.length>32000)throw Error('Invalid invite');
  let sdp=atob(v.slice(start.length));
  if(!sdp.includes('m=application ')||/^m=(?!application )/m.test(sdp))throw Error('Not a game');
@@ -7194,9 +7316,9 @@ async function directInvite(){
  }catch{if(room===h&&pc.signalingState!=='closed'){cancel();notify('Invite failed. Check your connection.',4)}}
 }
 function directJoin(){
- directBox('Join direct','Paste the entire ASH25 invite from your host. Only accept invites from people you trust.',[['Make reply',async f=>{
+ directBox('Join direct','Paste the entire ASH26 invite from your host. Only accept invites from people you trust.',[['Make reply',async f=>{
  let offer;
- try{offer=readTicket(f.value,'offer')}catch{el('hint').textContent='Paste a complete ASH25 invite.';return}
+ try{offer=readTicket(f.value,'offer')}catch{el('hint').textContent='Paste a complete ASH26 invite.';return}
  let a=joining={peer:directPeer(),note:'Waiting for host...'};
  let pc=linkFor(a.peer),cancel=()=>endRoom();
  ask('Join direct','Making your reply...',[['Cancel',cancel]]);
@@ -7225,7 +7347,7 @@ function onlineMenu(){
  button(x+17,phoneNow?146:154,252,phoneNow?42:32,i?'Join room':'Create room',i?()=>requestJoin():()=>connect(''),'main',1.5);
  if(!i&&netSave&&netSave.phase!='won')button(x+17,194,252,phoneNow?32:24,'Host saved stop '+netSave.level,()=>connect('',true));else if(i&&rescue)button(x+17,194,252,phoneNow?32:24,'Carry on from stop '+rescue.run.level,offerRescue);else mid(i?'Bots cover empty seats':'Send the room code',x+143,202,faint)}
  txt('Connect with trusted friends. Peers may see your network address.',29,247);
- txt('Share your 10-character code. The host chooses the route and saves the run.',29,263,faint);
+ txt('Share your 10-character code. The crew votes on the route. The host breaks a tie.',29,263,faint);
  txt(errorLine,29,284,red,1,'left',1,578);button(27,phoneNow?300:305,107,phoneNow?42:28,'Back',()=>go('home'));txt('Room code not working?',200,316,faint);button(397,phoneNow?300:305,215,phoneNow?42:28,'Direct co-op',manualMenu,'main',1.5)
 }
 async function peerClass(){return window.Peer}
@@ -7304,7 +7426,8 @@ function hostLink(h,c){
  }else if(m.t==='build'&&page==='create'&&m.p){
  if(!h.cont)for(let [k,n] of Object.entries({role:13,perk:5,flaw:5,skin:5,look:7,dye:7}))if(Number.isInteger(m.p[k])&&m.p[k]>=0&&m.p[k]<n)draft[i][k]=m.p[k];
  h.ready[i]=m.ready===true;h.next=0
- }else if(m.t==='vote'&&['fork','event','stuck','route','loadout'].includes(page)&&Number.isInteger(m.v)&&m.v>=0&&m.v<4){h.votes[i]=m.v;h.next=0}
+ }else if(m.t==='vote'&&VOTEPAGES.includes(page))castVote(i,m.v)
+ else if(m.t==='vote'&&page==='loadout'&&(m.v===0||m.v===1)){h.votes[i]=m.v;h.next=0}
  else if(m.t==='bag'&&page==='raid')bagCommand(i,m)
  else if(m.t==='trunk'&&page==='raid'&&link.bag)loadAction(i,m)
  else if(m.t==='load'&&page==='loadout')loadAction(i,m)
@@ -7335,7 +7458,7 @@ function clientLink(a,c,code){
  })
 }
 function snapshot(h){
- let f={t:'frame',raidSerial,film,filmId:page==='intro'?filmId:undefined,swapChoice,rev:h.rev,page,mode,ready:h.ready,seats:h.seats,votes:h.votes,hold:page==='raid'?bagHolders():[],cont:h.cont,guide,notice,noticeTime,exitBy};
+ let f={t:'frame',raidSerial,film,filmId:page==='intro'?filmId:undefined,swapChoice,rev:h.rev,page,mode,ready:h.ready,seats:h.seats,votes:h.votes,voteLeft:h.voteLeft||0,hold:page==='raid'?bagHolders():[],cont:h.cont,guide,notice,noticeTime,exitBy};
  if(page==='create'){f.draft=draft;return f}
  f.G={...G,log:[],echo:[]};
  if(['raid','pause','exit'].includes(page)){
@@ -7348,7 +7471,7 @@ function snapshot(h){
 }
 function acceptFrame(h,f){
  let change=h.rev!==f.rev||page!==f.page;
- h.last=performance.now();h.rev=f.rev;h.seats=f.seats;h.ready=f.ready;h.cont=f.cont;h.votes=f.votes;h.hold=f.hold||[];mode=f.mode;guide=f.guide;exitBy=f.exitBy;film=f.film;
+ h.last=performance.now();h.rev=f.rev;h.seats=f.seats;h.ready=f.ready;h.cont=f.cont;h.votes=f.votes;h.voteLeft=f.voteLeft||0;h.hold=f.hold||[];mode=f.mode;guide=f.guide;exitBy=f.exitBy;film=f.film;
  if(change){go(f.page);
  if(page==='intro')playMovie(Object.hasOwn(filmFiles,f.filmId)?f.filmId:'opening',clamp(film||0,0,19.95));
  journal=false;h.lastCmd='';h.lastDraft='';if(page==='loadout'){loadSeat=h.me;loadSel=null}}
@@ -7371,6 +7494,7 @@ function acceptFrame(h,f){
 function netTick(t){
  keepAwake(t);hostGap();let h=room;if(!h)return;
  if(h.host){
+ voteTick();if(room!==h)return;
  if(h.prevPage!==page){h.prevPage=page;h.rev++;h.votes.fill(-1);h.next=0;for(let a of h.links)if(a){a.input={};a.bag=false}}
  if(t<h.next)return;h.next=t+(page==='raid'||page==='intro'?50:180);let frame;
  for(let a of h.links)if(a){
@@ -7401,7 +7525,6 @@ function drawLobby(){
  txt('Host / P1',535,65,mint)
  }else{txt('P'+(seat+1)+' / '+(room.cont?'Saved crew':'Choose your build'),27,62,team[seat],1.5);txt('Click Ready, then wait for the host.',369,64,faint)}
 }
-function vote(i,act){if(!isGuest())return act();sendHost({t:'vote',v:i,rev:room.rev})}
 function startGame(){
  if(!room)return newTrip();
  if(isGuest()){room.lastDraft=JSON.stringify(draft[seat]);sendHost({t:'build',p:draft[seat],ready:!room.ready[seat],rev:room.rev});return}
@@ -7421,7 +7544,7 @@ function networkHUD(){
  if(page==='raid'){if(isGuest()&&performance.now()-h.last>1500)roomNotice();else if(!bagOpen&&bagHolders().length){let m='Paused / '+bagHolders().map(i=>G.crew[i].name).join(' + ')+' in the bag';r(318-m.length*3-10,47,m.length*6+20,17,ink);mid(m,318,52,gold)}return}
  if(['fork','event'].includes(page))for(let i=0;i<2;i++){let names=h.votes.map((v,j)=>v===i?'P'+(j+1):'').filter(Boolean).join(' ');if(names)txt(names,300+i*299,page==='fork'?274:313,mint,1,'right')}
  roomNotice();r(0,340,640,20,ink);txt(h.host?'HOST / '+h.code:'P'+(h.me+1)+' / '+(h.ms??'-')+' MS',10,347,mint);
- txt(h.seats.filter(Boolean).length+'/4    '+(h.host?'Host leads the crew':['fork','event','stuck'].includes(page)?'Pick a card to vote. Host decides.':'Host leads / ESC to leave'),148,347,faint);
+ txt(h.seats.filter(Boolean).length+'/4    '+(voting()?voteLine()[0]:h.host?'Host leads the crew':'Host leads / ESC to leave'),148,347,voting()?voteLine()[1]:faint,1,'left',1,392);
  if(!modalOpen())button(548,339,84,20,h.host?h.peer.direct?'Invite':'Copy code':'Leave',h.host?h.peer.direct?directInvite:copyRoom:quitRoom)
 }
 function sync(){bg('Joining','Connecting to host');mid('Receiving crew data...',320,163,mint,1.5)}
