@@ -6,7 +6,7 @@
 <title>Ashline — Neon Run</title>
 <style>
 *{box-sizing:border-box}body{margin:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;background:#100e1c;height:100dvh;overflow:hidden;display:grid;place-items:center;color:#fff1cd;font:16px/1.45 Consolas,monospace}
-canvas,#crt{grid-area:1/1;width:min(100vw,177.77778dvh);aspect-ratio:16/9}canvas{image-rendering:pixelated;touch-action:none;outline:0}
+canvas,#crt{grid-area:1/1;width:min(100vw,177.77778dvh);aspect-ratio:16/9}html,body{touch-action:none}canvas{image-rendering:pixelated;touch-action:none;outline:0}
 #crt{pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000026 2px 3px),radial-gradient(ellipse at center,#0000 62%,#0000005c 100%)}#crt.off{display:none}
 dialog{color:inherit;background:#211f32;border:3px solid #71e3c3;box-shadow:0 6px #141323;padding:clamp(14px,4vw,30px);width:min(94vw,520px)}
 dialog::backdrop{background:#100e1dbb}
@@ -1444,7 +1444,7 @@ function localInput(i=0){
  dx+=x;dy+=y;if(aim)angle=Math.atan2(pad.ay,pad.ax)}
  if(i===0&&hasMouse&&opt.mouseAim)angle=Math.atan2((pointer[1]-36)/cam.z/tilt+cam.y-a.y+handHeight,pointer[0]/cam.z+cam.x-a.x);
  else if(!Number.isFinite(angle))angle=dx||dy?Math.atan2(dy,dx):a.angle;
- return {dx,dy,angle,sprint:sprinting(i,!!(keys[runKeys[i]]||down[runKeys[i]]||pad?.sprint),!!(dx||dy)),swap:!!(down[k[6]]||pad?.swap),heal:!!(down[k[7]]||pad?.heal),holdUse:!!(keys[k[5]]||pad?.holdUse),use:!!(down[k[5]]||pad?.use),fire:!!(keys[k[4]]||pad?.fire||i==0&&(fireMouse||down.Mouse)),lure:!!down[lureKeys[i]]||!!pad?.lure,exchange:!!down[swapKeys[i]]||!!pad?.exchange,call:i===0&&!!down.KeyC||!!pad?.call}
+ return {dx,dy,angle,sprint:!!pad?.run||sprinting(i,!!(keys[runKeys[i]]||down[runKeys[i]]||pad?.sprint),!!(dx||dy)),swap:!!(down[k[6]]||pad?.swap),heal:!!(down[k[7]]||pad?.heal),holdUse:!!(keys[k[5]]||pad?.holdUse),use:!!(down[k[5]]||pad?.use),fire:!!(keys[k[4]]||pad?.fire||i==0&&(fireMouse||down.Mouse)),lure:!!down[lureKeys[i]]||!!pad?.lure,exchange:!!down[swapKeys[i]]||!!pad?.exchange,call:i===0&&!!down.KeyC||!!pad?.call}
 }
 function drawStatus(){
  let p=G.crew[kitSlot()],a=gunInfo(p);
@@ -1457,7 +1457,7 @@ function drawStatus(){
  drawStats(p,208,347);
  let heading=(abs(p.y-vanSpot.y)>39?p.y>vanSpot.y?'N':'S':'')+(abs(p.x-vanSpot.x)>47?p.x>vanSpot.x?'W':'E':'');
  if(p.exposure>0)return txt(p.exposure>=1.8?'DIZZY / SPEED AND STAMINA DOWN':'SPORES / MOVE TO CLEAR AIR',632,347,p.exposure>=1.8?red:gold,1,'right',1,177);
- if(opt.hints||ready()&&!byVan(p)||p.sprinting||p.windOff)txt(ready()&&!byVan(p)?(padMode?padName('use'):keyName('KeyE'))+' AT VAN'+(heading?' / '+heading:''):p.sprinting?'SPRINT   -27 STA/S':p.windOff?'WINDED   RECOVER TO 24':(touchMode&&!padRaw.length?'KIT '+p.pack[2]+'   SHOCK '+p.pack[5]:(padMode?padName('heal'):keyName('KeyF'))+' KIT '+p.pack[2]+'   '+(padMode?padName('lure'):keyName('KeyR'))+' SHOCK '+p.pack[5]),632,347,faint,1,'right',1,250);
+ if(opt.hints||ready()&&!byVan(p)||p.sprinting||p.windOff)txt(ready()&&!byVan(p)?(padMode?padName('use'):keyName('KeyE'))+' AT VAN'+(heading?' / '+heading:''):p.sprinting?'SPRINT   -27 STA/S':p.windOff?'WINDED   RECOVER TO 24':(touchMode&&!padRaw.length?'':(padMode?padName('heal'):keyName('KeyF'))+' KIT '+p.pack[2]+'   '+(padMode?padName('lure'):keyName('KeyR'))+' SHOCK '+p.pack[5]),632,347,faint,1,'right',1,250);
  if(hasMouse&&opt.mouseAim&&inPlay()){let [x,y]=pointer;for(let j of [-7,3]){r(x+j,y,5,1,ivory);r(x,y+j,1,5,ivory)}}
  if(opt.map||showMap)mini()
 }
@@ -3260,7 +3260,7 @@ function enter(route){
  for(let i=0;i<(4+floor(G.level/3))*size;i++){let q=freePoint(60+b(mapW-120),rig.y-30+b(90));if(dist(q,vanSpot)>190)spawn(q.x,q.y,randomMob())}
  if(bossTier()){let q=freePoint(bossSpot.x,bossSpot.y);spawn(q.x,q.y,[0,1,2,6][bossTier()-1],true);let e=mobs.at(-1);if(e?.boss)wakeBoss(e)}
  if(hasRelay()){let s=[...rooms].sort((a,z)=>Math.hypot(z.x+z.w/2-vanSpot.x,z.y+z.dep/2-vanSpot.y)-Math.hypot(a.x+a.w/2-vanSpot.x,a.y+a.dep/2-vanSpot.y))[b(3)];crates.push({...roomPoint(s,b),t:5,relay:true,used:false})}
- balanceAmmo(b);fieldSetup(id);extraAmmo(rng(G.seed+G.level*1709+id*431+route));go('raid');notify((hotZone()?'HOT ZONE / ':'')+v[0]+' / '+goal+' items in '+ZONES+' areas'+(G.missions.length?' / Missions: '+G.missions.map(m=>JOBS[m.k].n).join(', '):'')+' / '+(padMode||touchMode?padName('map'):keyName('KeyM'))+' map',5)
+ balanceAmmo(b);fieldSetup(id);extraAmmo(rng(G.seed+G.level*1709+id*431+route));go('raid');notify((hotZone()?'HOT ZONE / ':'')+v[0]+' / '+goal+' items in '+ZONES+' areas'+(G.missions.length?' / Missions: '+G.missions.map(m=>JOBS[m.k].n).join(', '):'')+' / '+(touchMode&&!padRaw.length?'Tap small':padMode?padName('map'):keyName('KeyM'))+' map',5)
 }
 const ammoYield=j=>[9,5,7,2,9,6,12,6,5][j]+G.route;
 // Independent seed keeps map generation and quest locations unchanged.
@@ -3945,7 +3945,7 @@ function newsPage(){
  let touch=touchMode&&!padRaw.length,X=[44,230,410];['Action',touch?'On screen':'Controller','Keyboard / mouse'].forEach((a,i)=>txt(a,X[i],74,gold));
  [['Attack','fire','Left click / '+keyName('Space')],['Drop weapon','exchange',keyName('KeyB')],['Throw weapon','',''],['Use / pick up / swap','use',keyName('KeyE')],['Next weapon','swap',keyName('KeyQ')+' / wheel'],['Med kit','heal',keyName('KeyF')],['Regroup crew','call',keyName('KeyC')],['Frequency shock','lure',keyName('KeyR')],['Bag','bag',keyName('Tab')+' / right click'],['Map: press to open or close','map',keyName('KeyM')]].forEach(([a,p,k],i)=>{
   let y=91+i*16;txt(a,X[0],y,ivory);txt(p?padName(p,true):'Move + '+padName('exchange',true),X[1],y,mint);txt(k||'Move + '+keyName('KeyB'),X[2],y,mint)});
- txt(newsReset?'Your own button changes were reset to this layout. Everything else was kept.':touch?'On screen: tap DROP to drop. Push the stick and tap DROP to throw.':'Players 2 to 4 have their own keys. See the field guide.',44,262,newsReset?tan:faint,1,'left',1,550);
+ txt(newsReset?'Your own button changes were reset to this layout. Everything else was kept.':touch?'Push the left stick further to run. Hold the weapon button to drop or throw.':'Players 2 to 4 have their own keys. See the field guide.',44,262,newsReset?tan:faint,1,'left',1,550);
  button(27,304,190,28,'Change buttons',()=>closeNews(()=>{openOptions();optTab=touch?4:padMode?2:3}));button(421,304,191,28,'Got it',()=>closeNews(),'main')
 }
 function saveOptions(){try{localStorage.setItem(optKey,JSON.stringify(opt))}catch{}applyOptions()}
@@ -4139,11 +4139,12 @@ function keysTab(){
 }
 function touchTab(){
  optList(OL,86,[['Touch controls','touch'],['Layout','touchStyle'],['Button size','touchSize'],['See-through','touchAlpha'],['Left-handed','lefty'],['Buzz on hits','buzz']]);
- ['Auto shows them once you touch the screen.','Twin sticks: left thumb moves, right thumb','aims and attacks. A quick tap attacks the','nearest enemy.','Simple: hold the right side to attack the','nearest enemy.','USE opens doors, picks up and boards the van.','Hold USE to drain fuel. TAKE swaps a pickup.','Buzz works on Android. iPhones cannot buzz.'].forEach((a,i)=>txt(a,OM,90+i*14,i===6||i===7?ivory:faint,1,'left',1,281));
- // A small picture of the layout.
- panel(OM,222,281,62,edge,ink);let k=281/640;r(OM+3,225,275,56,'#101a33');
- for(let [a,x,y,R] of touchButtons()){oval(OM+3+round(x*k*.98),225+round((y-36)*56/292),max(2,round(R*k)),max(2,round(R*k)),a==='use'?mint:edge)}
- oval(OM+3+round((opt.lefty?560:80)*k),225+round(234*56/292),12,12,'#ffffff30')
+ ['Left thumb: push to walk, push further to run.','Right thumb: aim and attack. A quick tap attacks','the nearest enemy. Simple: just hold.','Weapon: tap for the next one. Hold to drop, or','to throw if you are moving.','Tap the small map to open the whole map.','USE and CALL show up when they are needed.','Hold USE to drain fuel.','Buzz works on Android. iPhones cannot buzz.'].forEach((a,i)=>txt(a,OM,90+i*14,i<5?ivory:faint,1,'left',1,281));
+ // A small picture of this screen: the game in the middle, bars and buttons round it.
+ panel(OM,222,281,62,edge,ink);let A=touchArea(),b=A.top/A.u,W2=A.R-A.L,H2=A.B+b,k=min(275/W2,56/H2),X=OM+140-W2*k/2-A.L*k,Y=225+b*k;
+ r(X+A.L*k,Y-b*k,W2*k,H2*k,'#05070f');r(X,Y,640*k,360*k,'#22345c');
+ for(let [a,x,y,R] of touchButtons(true,A))oval(round(X+x*k),round(Y+y*k),max(1,round(R*k)),max(1,round(R*k)),a==='use'||a==='call'?mint:gold);
+ oval(round(X+(opt.lefty?560:80)*k),round(Y+270*k),4,4,'#ffffff60')
 }
 function gameTab(){
  optList(OL,86,[['Sprint','sprint'],['Pause when away','autoPause'],['Name tags','tags'],['Mission list','jobs'],['Small map','map'],['Control hints','hints'],['Comic words','words']]);
@@ -4185,77 +4186,138 @@ applyOptions();startWindow();
 // Touches in a raid become a pretend controller for player 1, so the game rules see nothing new.
 // Menus, the bag and quick items keep using ordinary taps.
 let touchMode=false,touchSeen=false,touches=new Map(),touchTaps={},touchHit=null;
-const touchNames={use:'USE',fire:'FIRE',exchange:'DROP',swap:'NEXT',sprint:'RUN',heal:'KIT',call:'CALL',orders:'ORDERS',lure:'SHOCK',quick:'ITEMS',map:'MAP',bag:'BAG'};
+const touchNames={use:'USE',fire:'RIGHT THUMB',exchange:'HOLD WEAPON',swap:'WEAPON',sprint:'PUSH FURTHER',heal:'KIT',call:'CALL',orders:'ORDERS',lure:'SHOCK',quick:'BAG',map:'SMALL MAP',bag:'BAG'};
 const coarse=()=>!!window.matchMedia?.('(pointer: coarse)').matches;
 const touchShown=()=>opt.touch==='On'||opt.touch==='Auto'&&(touchSeen||coarse()&&!padRaw.length);
-// Buttons: [name, x, y, radius]. Drawn for right-handed players, mirrored for left-handed.
-function touchButtons(){
- let p=G?.crew?.[kitSlot()],k=opt.touchSize/100,list=[['use',588,268,23],['swap',544,294,15],['heal',604,218,15],['lure',556,240,15],['bag',620,98,12],['map',620,128,12],['quick',620,158,12],['call',620,188,12]];
- list.push(['exchange',512,276,15]);
- let run=['sprint',34,206,15];list.push(run);
- // Bigger buttons move inwards from the edge so they stay on screen.
- return list.map(([a,x,y,r])=>{let R=r*k,X=opt.lefty?640-x:x,edge=X>320?640-X-r:X-r,inX=X>320?-1:1;X+=inX*max(0,R-r)*(edge<20?1:.5);return [a,clamp(X,R+2,638-R),clamp(y,38+R,326-R),R]})
+// Everything is measured in game units, but it may lie outside the 640 x 360 picture: the black bars
+// beside or below it are the best place for thumbs, because nothing is covered there.
+let safeProbe=null;
+function touchArea(){
+ let b=cv.getBoundingClientRect(),u=b.width/640||1,s=[0,0,0,0];
+ if(!safeProbe&&document.body?.append){safeProbe=document.createElement('div');safeProbe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(safeProbe)}
+ if(safeProbe){let q=getComputedStyle(safeProbe);s=[q.paddingTop,q.paddingRight,q.paddingBottom,q.paddingLeft].map(v=>parseFloat(v)||0)}
+ let size=clamp(min(innerWidth,innerHeight)*.055,20,30)*opt.touchSize/100/u;
+ return {u,left:b.left,top:b.top,L:(s[3]-b.left)/u,R:640+(innerWidth-b.right-s[1])/u,B:360+(innerHeight-b.bottom-s[2])/u,size}
 }
-function touchAt(x,y){return touchButtons().find(([a,X,Y,R])=>Math.hypot(x-X,y-Y)<=R*1.3)}
+// Buttons: [name, x, y, radius]. Four stay put. USE, CALL and MAP come up only when they do something.
+function touchButtons(all=false,A=touchArea()){
+ let p=G?.crew?.[kitSlot()],R=A.size,gap=5/A.u,m=opt.lefty?-A.L:A.R-640,far=opt.lefty?A.R-640:-A.L,bar=A.B-360,list=[],put=(a,x,y,q=R)=>list.push([a,opt.lefty?640-x:x,y,q]);
+ let main=['swap','heal','lure','bag'],row=bar>=2*R+gap;
+ let using=all||p&&(targetAt(p)||[...touches.values()].some(t=>t.a==='use')),lost=all||p&&G.crew.some((q,i)=>q!==p&&!q.quit&&q.hp>0&&!human(i)&&dist(p,q)>150);
+ let left=[];if(!opt.map&&!all)left.push('map');if(lost)left.push('call');
+ if(row){
+  let y=360+bar/2;main.forEach((a,i)=>put(a,640+m-R-gap-i*(2*R+gap),y));
+  if(using)put('use',640+m-R*1.25-gap,322-R*1.25,R*1.25);left.forEach((a,i)=>put(a,R+gap-far+i*(2*R+gap),y))
+ }else{
+  // One column up the edge. With a wide enough bar it never touches the picture.
+  let low=m>=1.8*R?A.B-gap:326,room=low-(m>=1.8*R?36:92);R=min(R,room/main.length/2-gap/2);
+  let x=640+m-R-gap;main.forEach((a,i)=>put(a,x,low-R-i*(2*R+gap),R));
+  if(using)put('use',x-R*2.4-gap,min(low,326)-R*1.2,R*1.2);left.forEach((a,i)=>put(a,R+gap-far,190-i*(2*R+gap),R))
+ }
+ return list
+}
+function touchAt(x,y){let best=null,near=1.3;for(let b of touchButtons()){let d=Math.hypot(x-b[1],y-b[2])/b[3];if(d<near){near=d;best=b}}return best}
 function touchPoint(e){let b=cv.getBoundingClientRect();return [(e.clientX-b.left)*640/b.width,(e.clientY-b.top)*360/b.height]}
+const smallMap=(x,y)=>{let k=min(106/mapW,58/mapH);return opt.map&&x>-4&&x<mapW*k+10&&y>36&&y<mapH*k+46};
 function touchDown(e){
  if(e.pointerType!=='touch')return;
- touchSeen=true;touchMode=true;audio();if(!inPlay()||!touchShown())return;
+ touchSeen=true;touchMode=true;audio();if(!inPlay()||!touchShown()||modalOpen())return;
  e.stopImmediatePropagation();e.preventDefault();
  let [x,y]=touchPoint(e);hasMouse=false;padMode=true;
  pointer=[x,y];let b=buttons.find(b=>inside(b.x,b.y,b.w,b.h));pointer=[-1,-1];
  if(showMap){showMap=false;return}
  let tb=touchAt(x,y);
  // Game buttons on screen (pause, orders) win over the sticks, but not over touch buttons.
- if(tb){let a=tb[0];touches.set(e.pointerId,{kind:'button',a});
+ if(tb){let a=tb[0];touches.set(e.pointerId,{kind:'button',a,at:performance.now()});
   if(a==='bag'){padMode=false;quick=false;toggleBag()}
-  else if(a==='quick'){padMode=false;quick=true;keys={};down={};focus=-1}
   else if(a==='map')mapPress();
-  else if(a!=='sprint')touchTaps[a]=true;
+  else if(a!=='swap')touchTaps[a]=true;
   beep(520,.03,.012,'square');return}
  if(b){padMode=false;click(b);padMode=true;return}
- if(y<36||y>328)return;
- let left=opt.lefty?x>=320:x<320;
+ if(smallMap(x,y)){mapPress();mapSince=0;return}
+ if(y<36&&x>0&&x<640)return;
+ let left=opt.lefty?x>=320:x<320,kind=left?'move':'aim';
  // One thumb steers, the other attacks. Each stick starts wherever the thumb lands.
- if(left&&![...touches.values()].some(t=>t.kind==='move'))touches.set(e.pointerId,{kind:'move',x0:x,y0:y,x,y});
- else if(!left&&![...touches.values()].some(t=>t.kind==='aim'))touches.set(e.pointerId,{kind:'aim',x0:x,y0:y,x,y})
+ if(![...touches.values()].some(t=>t.kind===kind))touches.set(e.pointerId,{kind,x0:x,y0:y,x,y});touchKnow[kind]=true
 }
-function touchMove(e){let t=touches.get(e.pointerId);if(!t||e.pointerType!=='touch')return;e.stopImmediatePropagation();e.preventDefault();if(t.kind!=='button')[t.x,t.y]=touchPoint(e)}
-function touchUp(e){if(e.pointerType!=='touch')return;if(touches.delete(e.pointerId)){e.stopImmediatePropagation();e.preventDefault()}}
-cv.addEventListener?.('pointerdown',touchDown,{capture:true});cv.addEventListener?.('pointermove',touchMove,{capture:true});
-for(let n of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener?.(n,touchUp,{capture:true});
+function touchMove(e){let t=touches.get(e.pointerId);if(!t||e.pointerType!=='touch')return;e.stopImmediatePropagation();e.preventDefault();if(t.kind!=='button'){[t.x,t.y]=touchPoint(e);if(t.kind==='move')runCheck(t)}}
+function touchUp(e){
+ if(e.pointerType!=='touch')return;let t=touches.get(e.pointerId);if(!t)return;touches.delete(e.pointerId);e.stopImmediatePropagation();e.preventDefault();
+ if(t.a==='swap'&&!t.done&&e.type==='pointerup')touchTaps.swap=true
+}
+window.addEventListener?.('pointerdown',touchDown,{capture:true});window.addEventListener?.('pointermove',touchMove,{capture:true});
+for(let n of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener?.(n,touchUp,{capture:true});
+// No page scrolling, zooming or long-press menus while thumbs are on the bars beside the picture.
+window.addEventListener?.('touchstart',e=>{if(e.cancelable&&touchShown()&&inPlay()&&!modalOpen())e.preventDefault()},{capture:true,passive:false});
 window.addEventListener('keydown',()=>{touchMode=false},{capture:true});
 cv.addEventListener?.('pointerdown',e=>{if(e.pointerType==='mouse')touchMode=false},{capture:true});
-const stickReach=28;
-function stick(t){let dx=t.x-t.x0,dy=t.y-t.y0,n=Math.hypot(dx,dy);return n<3?[0,0,0]:[dx/max(n,stickReach),dy/max(n,stickReach),n]}
+let touchKnow={},stickReach=28;
+const HOLD=380,runAt=()=>stickReach*1.4;
+function stick(t){let dx=t.x-t.x0,dy=t.y-t.y0,n=Math.hypot(dx,dy);return n<3?[0,0,0]:t.run?[dx/n,dy/n,n]:[dx/max(n,stickReach),dy/max(n,stickReach),n]}
+// Pushing the move stick past its rim runs. Near the edge of the screen the rim comes closer, so it can always be reached.
+function runCheck(t){
+ let A=touchArea();stickReach=A.size*1.4;let dx=t.x-t.x0,dy=t.y-t.y0,n=Math.hypot(dx,dy);if(n<3){t.run=false;return}
+ let u=dx/n,v=dy/n,top=-A.top/A.u,space=min(u<0?(t.x0-A.L)/-u:u>0?(A.R-t.x0)/u:999,v<0?(t.y0-top)/-v:v>0?(A.B-t.y0)/v:999),go=clamp(space-14/A.u,stickReach*.65,runAt());
+ t.run=n>=go*(t.run?.85:1);if(t.run)touchKnow.run=true;
+ // The base trails after the thumb, so turning round never needs a long drag back.
+ let far=runAt()*1.2;if(n>far){t.x0=t.x-u*far;t.y0=t.y-v*far}
+}
 // Called once a frame after the controllers are read.
 function touchTick(){
  if(!touchShown()||!inPlay()||!G){touches.clear();touchTaps={};return}
  let held=a=>[...touches.values()].some(t=>t.kind==='button'&&t.a===a),mv=[...touches.values()].find(t=>t.kind==='move'),am=[...touches.values()].find(t=>t.kind==='aim');
+ // Tap the weapon for the next one. Hold it to drop, or throw if the stick is pushed.
+ for(let t of touches.values())if(t.a==='swap'&&!t.done&&performance.now()-t.at>HOLD){t.done=true;touchTaps.exchange=true}
  let [x,y]=mv?stick(mv):[0,0],ax=0,ay=0,fire=!!am;
  if(am){let [u,v,n]=stick(am);
   if(opt.touchStyle==='Simple'||n<8){let me=G.crew[kitSlot()],foe=closest(me,mobs,min(220,(gunInfo(me)[5]||40)+24),q=>q.hp>0&&los(me,q));if(foe){let a=Math.atan2(foe.y-me.y,foe.x-me.x);ax=cos(a);ay=sin(a)}}
   if(opt.touchStyle!=='Simple'&&n>=8){ax=u;ay=v}}
- let t={ax,ay,x,y,holdUse:held('use'),use:!!touchTaps.use,swap:!!touchTaps.swap,heal:!!touchTaps.heal,exchange:!!touchTaps.exchange,lure:!!touchTaps.lure,call:!!touchTaps.call,sprint:held('sprint'),fire};
+ let t={ax,ay,x,y,run:!!mv?.run,holdUse:held('use'),use:!!touchTaps.use,swap:!!touchTaps.swap,heal:!!touchTaps.heal,exchange:!!touchTaps.exchange,lure:!!touchTaps.lure,call:!!touchTaps.call,sprint:false,fire};
  // The game applies the controller dead zones. A thumb past 3 pixels should always count, so lift short pushes over them.
  let lift=(u,v,d)=>{let n=Math.hypot(u,v);return n&&n<d?[u*d/n,v*d/n]:[u,v]};
  [t.x,t.y]=lift(x,y,opt.dead/100+.03);[t.ax,t.ay]=lift(ax,ay,opt.aimDead/100+.03);
- let real=pads[0];pads[0]=real?{...real,ax:real.ax||t.ax,ay:real.ay||t.ay,x:real.x||t.x,y:real.y||t.y,holdUse:real.holdUse||t.holdUse,use:real.use||t.use,swap:real.swap||t.swap,heal:real.heal||t.heal,exchange:real.exchange||t.exchange,lure:real.lure||t.lure,call:real.call||t.call,sprint:real.sprint||t.sprint,fire:real.fire||t.fire}:t;
+ let real=pads[0];if(real)for(let k in t)t[k]=real[k]||t[k];pads[0]=real?{...real,...t}:t;
  if(!held('map')&&touchHit==='map')mapRelease();touchHit=held('map')?'map':null;
  touchTaps={}
 }
+const bagRows=['...kkkk...','..k....k..','.kkkkkkkk.','kaaaaaaaak','kallllllak','kaaaaaaaak','kkkkkkkkkk','kaakllkaak','kaakkkkaak','kaaaaaaaak','.kkkkkkkk.'],boltRows=['....kkkk','...kllk.','..kllk..','.kllkkk.','kllllak.','.kkkalk.','..kalk..','.kalk...','.kak....','.kk.....'];
+function touchIcon(a,p,x,y,R){
+ let z=max(1,round(R/9));
+ if(a==='swap')weaponIcon(p.w[p.eq],x,y-1,3,R*1.5);
+ else if(a==='heal')icon(2,round(x-4*z),round(y-4*z),z);
+ else if(a==='bag')sprite(bagRows,round(x-5*z),round(y-5.5*z),{k:ink,a:'#b9764a',l:'#ffcc59'},z);
+ else if(a==='lure'){sprite(boltRows,round(x-4*z),round(y-5*z),{k:ink,a:'#4a7bff',l:'#9fe9ff'},z);for(let d of [-1,1])for(let j=-3;j<=3;j++)r(x+d*(R*.62+(3-abs(j))*.9)-1,y+j*R*.11,2,2,blue)}
+ else mid(a==='use'?'USE':a==='call'?'CALL':'MAP',x,y-3,a==='use'?mint:ivory,1,R*2-4);
+ let n=a==='heal'?p.pack[2]:a==='lure'?p.pack[5]:null;
+ if(n!=null){let X=round(x+R*.62),Y=round(y+R*.6);oval(X,Y,6,6,ink);mid(String(n),X,Y-3,n?ivory:red)}
+}
+// The controls have a see-through sheet of their own over the whole window, bars included.
+let sheet=null,sheetUsed=false;
 function touchDraw(){
- if(!touchShown()||!inPlay()||!G||showMap)return;
- c.save();c.globalAlpha=opt.touchAlpha/100;
- for(let [a,x,y,R] of touchButtons()){
-  let on=[...touches.values()].some(t=>t.kind==='button'&&t.a===a),big=a==='use';
-  oval(x,y,round(R),round(R),on?gold:ink);oval(x,y,round(R)-2,round(R)-2,on?'#5a4a2a':big?'#1d4e57':dark);
-  mid(touchNames[a],x,y-3,on?ivory:big?mint:a==='exchange'?gold:ivory,1,R*2-4)}
- for(let t of touches.values()){if(t.kind==='button')continue;let [u,v]=stick(t);oval(t.x0,t.y0,stickReach,stickReach,'#ffffff22');oval(t.x0,t.y0,stickReach-2,stickReach-2,'#0b112680');oval(round(t.x0+u*stickReach),round(t.y0+v*stickReach),11,11,t.kind==='aim'?red:mint)}
- // Faint hints where the sticks go, until a thumb lands.
- if(![...touches.values()].some(t=>t.kind==='move')){let x=opt.lefty?560:80;oval(x,270,stickReach,stickReach,'#ffffff14');mid('MOVE',x,267,faint)}
- if(![...touches.values()].some(t=>t.kind==='aim')){let x=opt.lefty?150:470;mid(opt.touchStyle==='Simple'?'HOLD TO ATTACK':'DRAG TO AIM / ATTACK',x,300,faint)}
- c.restore()
+ let show=touchShown()&&inPlay()&&G&&!showMap;
+ if(!show){if(sheetUsed){sheet.style.display='none';sheetUsed=false}return}
+ if(!sheet){sheet=document.createElement('canvas');sheet.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100dvh;aspect-ratio:auto;pointer-events:none';document.body.append(sheet)}
+ if(!sheetUsed){sheet.style.display='block';sheetUsed=true}
+ let A=touchArea(),w=Math.ceil(innerWidth/A.u*2),h=Math.ceil(innerHeight/A.u*2),old=c,p=G.crew[kitSlot()];
+ if(sheet.width!==w||sheet.height!==h){sheet.width=w;sheet.height=h}
+ c=sheet.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);c.imageSmoothingEnabled=false;c.setTransform(2,0,0,2,A.left/A.u*2,A.top/A.u*2);c.globalAlpha=opt.touchAlpha/100;stickReach=A.size*1.4;
+ for(let [a,x,y,R] of touchButtons(false,A)){
+  let t=[...touches.values()].find(t=>t.a===a),none=a==='heal'&&!p.pack[2]||a==='lure'&&!p.pack[5];
+  c.save();if(none)c.globalAlpha*=.5;
+  oval(round(x),round(y),round(R),round(R),t?gold:a==='use'?mint:edge);oval(round(x),round(y),round(R)-1,round(R)-1,t?'#3a3322':'#101a33');
+  c.globalAlpha=none?.45:min(1,opt.touchAlpha/100+.3);touchIcon(a,p,x,y,R);
+  if(a==='swap'&&t&&!t.done){let k=clamp((performance.now()-t.at-90)/(HOLD-90),0,1);for(let j=0;j<k*28;j++){let q=-1.57+j*.2244;r(x+cos(q)*(R+2)-1,y+sin(q)*(R+2)-1,3,3,gold)}if(k>0)mid(touches.size&&[...touches.values()].some(q=>q.kind==='move')?'THROW':'DROP',x-(opt.lefty?-1:1)*(R+20),y-3,gold)}
+  c.restore()
+ }
+ for(let t of touches.values()){if(t.kind==='button')continue;let [u,v]=stick(t),q=stickReach,k=t.run?1.4:1;
+  disc(t.x0,t.y0,q,'#0b1126',.5);hoop(t.x0,t.y0,q,t.kind==='aim'?red:mint,1.5);
+  if(t.kind==='move'){fade(t.run?1:.45,()=>hoop(t.x0,t.y0,runAt(),p.windOff?red:t.run?gold:edge,2));if(t.run||!touchKnow.run)mid(p.windOff?'WINDED':'RUN',t.x0,t.y0-runAt()-10,p.windOff?red:gold)}
+  disc(t.x0+u*q*k,t.y0+v*q*k,q*.38,t.kind==='aim'?red:t.run?gold:mint,.9)}
+ // Hints go away for good once each stick has been used.
+ let side=x=>opt.lefty?640-x:x;
+ if(!touchKnow.move)mid('LEFT THUMB: MOVE. PUSH FURTHER TO RUN.',side(150),300,ivory,1,250);
+ if(!touchKnow.aim)mid(opt.touchStyle==='Simple'?'HOLD HERE TO ATTACK':'RIGHT THUMB: AIM AND ATTACK',side(455),300,ivory,1,220);
+ c=old
 }
 // Phones held upright show the game very small.
 function touchUpright(){
