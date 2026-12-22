@@ -3,7 +3,7 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ashline">
 <meta name="theme-color" content="#100e1c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<script>window.ashWeb="2.9.1"</script>
+<script>window.ashWeb="2.9.2"</script>
 <title>Ashline — Neon Run</title>
 <style>
 *{box-sizing:border-box}body{margin:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;background:#100e1c;height:100dvh;overflow:hidden;display:grid;place-items:center;color:#fff1cd;font:16px/1.45 Consolas,monospace}
@@ -3259,7 +3259,7 @@ function enter(route){
  attacks=[];mist=[];ride=newRide();for(let p of G.crew)p.aboard=false;for(let p of G.crew)p.exposure=p.poison=0;G.order=0;raidSerial++;swarmRemainder=5;G.route=route;mobs=[];crates=[];fx=[];pools=[];shots=[];dust=[];lastPath={};drops=[];stains=[];rally=0;rings=[];swarmClock=0;lureReady=0;elapsed=taken=shake=0;deco=null;safeSet=null;
  layout();safeSet=reachSet();
  let id=G.sites[route],kind=planOf[id],size={station:.62,store:.8,town:.9,arena:.85,farm:.9}[kind]||1.12;
- G.crew.forEach((p,i)=>Object.assign(p,{x:rig.x-4+33*i,y:rig.y-15+(i%2)*4,cd:0,inv:0,sw:0,cut:null,gun:false,flip:false,moving:false,auto:0,energy:capacity(p),sprinting:false,windOff:false,restDelay:0,angle:0,panic:0,reaction:0,left:false,asked:-99,still:0,detour:null,sorted:0,shutAt:0,fetch:null,turned:0,heard:-9,combo:0,lastHit:-9}));
+ G.crew.forEach((p,i)=>Object.assign(p,{x:rig.x-4+33*i,y:rig.y-15+(i%2)*4,cd:0,inv:0,sw:0,cut:null,gun:false,flip:false,moving:false,auto:0,energy:capacity(p),sprinting:false,windOff:false,restDelay:0,angle:0,panic:0,reaction:0,left:false,asked:-99,still:0,detour:null,out:null,shun:null,flee:0,smoke:0,sorted:0,shutAt:0,fetch:null,turned:0,heard:-9,combo:0,lastHit:-9}));
  alarm=max(50,planTime[kind]-G.level*2)+(charm(2)?15:0);goal=quota(route);spawnWait=12;
  let b=rng(G.seed+G.level*997+route*31+id),v=sites[id];makeMissions(route,b);G.met=1;G.short=false;let want=round(34*min(1.1,size+.08)),rooms=spots.filter(s=>!s.hall),area=rooms.reduce((n,s)=>n+min(42000,s.w*s.dep),0),gunDue=1,toolDue=1;
  for(let s of shuffle(b,rooms)){
@@ -3580,19 +3580,23 @@ function gasLine(p,q,n=dist(p,q)||1){
 function shutDoorBy(p){return closest(p,doors.filter(s=>s.manual&&!s.opened).map(s=>({x:s.door,y:s.gate+4,s})),46,q=>abs(q.x-p.x)<q.s.n+14&&abs(q.y-p.y)<24)?.s}
 // The shortest walk to clean ground, round furniture and through doors, away from monsters and close to the player.
 function leaveGas(p,friend,v,dt){
- if(!mist.length||!gasAt(p,4)){p.out=null;return false}
- if(!p.out||(p.out.t-=dt)<=0||dist(p,p.out)<4){
+ if(!mist.length){p.out=null;return false}
+ // Once on the way out, keep going for a moment even if a corner gives shelter.
+ if(gasAt(p,4))p.flee=elapsed+.6;else if(!p.out||!(p.flee>elapsed)){p.out=null;return false}
+ // Still breathing it on arrival, or wedged on the way: that spot was no good, so try another.
+ if(p.out&&dist(p,p.out)<2){p.shun={x:p.out.x,y:p.out.y,t:elapsed+1.5};p.out=null}
+ if(!p.out||(p.out.t-=dt)<=0){
   p.out=null;let src=nearCell(p);if(src==null)return false;
   let from=new Map([[src,-1]]),far=new Map([[src,0]]),list=[src],best=Infinity,end=-1,found=0;
   for(let j=0;j<list.length&&j<900&&found<40;j++){let k=list[j],q=nav[k];
-   if(!gasAt(q,6)&&!inPool(q.x,q.y)&&q.near.every(i=>!gasAt(nav[i],6))){found++;let foe=closest(q,mobs,60,e=>e.hp>0&&e.mode==='hunt'),s=far.get(k)*8+dist(q,friend)*.35+(foe?(60-dist(q,foe))*1.2:0);if(s<best){best=s;end=k}continue}
+   if(!gasAt(q,6)&&!inPool(q.x,q.y)&&dist(q,p)>10&&!(p.shun&&p.shun.t>elapsed&&dist(q,p.shun)<14)&&q.near.every(i=>nav[i].near.every(j=>!gasAt(nav[j],6)))){found++;let foe=closest(q,mobs,60,e=>e.hp>0&&e.mode==='hunt'),s=far.get(k)*8+dist(q,friend)*.35+(foe?(60-dist(q,foe))*1.2:0);if(s<best){best=s;end=k}continue}
    for(let i of q.near)if(!from.has(i)){from.set(i,k);far.set(i,far.get(k)+1);list.push(i)}}
   if(end<0)return false;let k=end;while(from.get(k)!==src&&from.get(k)>=0&&!los(p,nav[k],6))k=from.get(k);
   p.out={x:nav[k].x,y:nav[k].y,t:.45}
  }
  let n=dist(p,p.out)||1,f=min(1,v/n),x=p.x,y=p.y;step(p,(p.out.x-p.x)*f,(p.out.y-p.y)*f);p.still=0;
  // A shut door is no reason to stand and choke.
- if(Math.hypot(p.x-x,p.y-y)<min(v,n)*.5){let s=shutDoorBy(p);if(s)openDoor(s,p);else p.out=null}
+ if(Math.hypot(p.x-x,p.y-y)<min(v,n)*.5){let s=shutDoorBy(p);if(s)openDoor(s,p);else{p.shun={x:p.out.x,y:p.out.y,t:elapsed+1.5};p.out=null}}
  return true
 }
 // Follow the path, walk round spills, open what is shut, notice when the feet stop and work loose.
