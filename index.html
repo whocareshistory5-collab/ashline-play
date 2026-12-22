@@ -3,7 +3,7 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ashline">
 <meta name="theme-color" content="#100e1c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<script>window.ashWeb="2.9.3"</script>
+<script>window.ashWeb="2.9.6"</script>
 <title>Ashline — Neon Run</title>
 <style>
 *{box-sizing:border-box}body{margin:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;background:#100e1c;height:100dvh;overflow:hidden;display:grid;place-items:center;color:#fff1cd;font:16px/1.45 Consolas,monospace}
@@ -216,7 +216,7 @@ let raidSerial=0,swarmRemainder=5,journal=false;
 function swarmCount(n){swarmRemainder+=n;let plus=floor(swarmRemainder/10);swarmRemainder%=10;return n+plus}
 const orders=['Follow','Quiet'];
 function commandCrew(){
- if(isGuest()||page!=='raid'||bagOpen||quick)return;
+ if(isGuest()||G.market||page!=='raid'||bagOpen||quick)return;
  let lead=G.crew[kitSlot()];if(!lead.hp)lead=G.crew.find(q=>q.hp);if(!lead)return;
  let mode=G.order=G.order?0:1;rally=0;
  for(let p of G.crew){p.escort=p.trailHeading=p.coverTarget=undefined;p.reaction=0;p.detour=null}
@@ -264,8 +264,8 @@ function crewBook(){
   txt(live.filter(q=>q!==p).map(q=>{let n=p.bonds?.[q.uid]||0;return q.name+' '+(n>=0?'+':'')+n}).join('    '),594,y+6,tan,1,'right');
   for(let j=0;j<2;j++)txt(p.memories?.[j]?.text||(!j?'A clean slate.':''),61,y+18+j*11,j?faint:ivory,1,'left',1,526)
  });
- txt(G.talk?.[0]||'The fire crackles.',32,286,gold);txt(G.talk?.[1]||'',32,298,ivory);
- txt('Trust 3+ / a friendly chat eases irritation',32,322,mint);
+ if(!journalJobs()){txt(G.talk?.[0]||'The fire crackles.',32,286,gold);txt(G.talk?.[1]||'',32,298,ivory)}
+ txt('Trust 3+ / a friendly chat eases irritation',32,errands().length?338:322,mint);
  button(480,310,130,24,'Back to camp',()=>journal=false);buttons.at(-1).local=true
 }
 const works=[
@@ -480,6 +480,7 @@ function siteArt(){
  }
 }
 function districtArt(){
+ if(G.market)return;
  let rg=node().region,b=rng(G.seed+113*G.level),snow=rg==='sierra',sea=rg==='coast'||rg==='river',neon=rg==='city'||G.sites[G.route]===22;
  for(let i=0;i<135;i++){
   let x=27+b(mapW-54),y=45+b(mapH-65);
@@ -579,8 +580,9 @@ function burst(p,col,count=7){for(let i=0;i<count;i++)dust.push({x:p.x,y:p.y-7,u
 function spirit(n){G.bag[5]=clamp(G.bag[5]+n,0,100)}
 // Bots cannot read a boss like a person can, so blows land softer on them.
 const BOTGUARD=.75;
-function hurt(p,n,acid=false){if(p.inv>0||p.hp<=0||p.aboard&&!vanOpen)return;if(G.crew.includes(p)&&!human(G.crew.indexOf(p)))n*=BOTGUARD;n=max(1,round((n-(charm(1)?2:0)-G.armor)*(acid&&p.perk==0?.5:1)*(G.mode=='Hard road'?1.35:1)));p.hp=max(0,p.hp-n);p.inv=.68;shake=.11;mark(p,'-'+n,red);burst(p,red);beep(112,.14,.05,'sawtooth',46);if(!p.hp){spirit(-5);upset(p,9)}}
+function hurt(p,n,acid=false){if(p.inv>0||p.hp<=0||p.aboard&&!vanOpen)return;if(p.gang)n*=.55;else if(G.crew.includes(p)&&!human(G.crew.indexOf(p)))n*=BOTGUARD;n=max(1,round((n-(charm(1)?2:0)-G.armor)*(acid&&p.perk==0?.5:1)*(G.mode=='Hard road'?1.35:1)));p.hp=max(0,p.hp-n);p.inv=.68;shake=.11;mark(p,'-'+n,red);burst(p,red);beep(112,.14,.05,'sawtooth',46);if(p.gang){if(!p.hp)gangDown(p);return}if(!p.hp){spirit(-5);upset(p,9)}}
 function hit(e,d,p,k=5,w=-1){
+ if(e.gang)return gangHit(e,d,p,k);
  if(e.hp<=0||e.shell>0)return;
  if(e.t===0&&!e.boss&&e.opening>0&&!p?.dot)d*=1.35;if(!p?.dot&&(!e.flash||e.flash<=0||d>=40))fx.push({x:e.x,y:e.y-32,m:String(round(d)),col:d>=50?gold:ivory,life:.46});e.hp-=d;e.flash=.095;if(!p?.dot)roused(e,p);burst(e,colors[e.t],3);
  if(e.boss&&e.hp<=0&&nextForm(e))return;
@@ -591,7 +593,7 @@ function hit(e,d,p,k=5,w=-1){
  if(trait(w)==='Stun')time=.72;if(trait(w)==='Stagger')time=.42;
  if(!(e.resist>0)){e.stun=time;e.resist=time+.38;if(time>.10){e.rush=e.wind=0;e.cd=max(.28,e.cd)}}
  }
- if(e.hp<=0){splat(e);G.kills++;if(G.kills%8==0)stock(4,1);burst(e,colors[e.t],12);beep(190,.14,.035,'triangle',53);if(e.t==5){spawn(e.x,e.y,7);spawn(e.x,e.y,7)}if(e.boss)bossFell(e)}}
+ if(e.hp<=0){splat(e);if(!p?.gang){G.kills++;if(G.kills%8==0)stock(4,1)}burst(e,colors[e.t],12);beep(190,.14,.035,'triangle',53);if(e.t==5){spawn(e.x,e.y,7);spawn(e.x,e.y,7)}if(e.boss)bossFell(e)}}
 function closest(p,arr,range=1000,test=()=>true){let best=null;for(let q of arr){let n=dist(p,q);if(n<range&&test(q)){best=q;range=n}}return best}
 function bullet(p,q,d,evil=false,shift=0){let a=Math.atan2(q.y-p.y,q.x-p.x)+shift,v=evil?99:272;shots.push({x:p.x,y:p.y,u:v*cos(a),v:v*sin(a),d,evil,life:evil?2.5:.78})}
 function power(){return !crates.some(a=>a.relay&&!a.used)}
@@ -624,6 +626,7 @@ function obstruction(x,y,u,v,pad=0){
 // and large boss variants. Their elevation is visual, walls still stop fire.
 const bodies=new Map();
 function bodyOf(e){
+ if(e.gang)return PERSON;
  let z=e.boss?3:e.t===7?1:2,key=e.t*4+z;
  if(bodies.has(key))return bodies.get(key);
  let rows=monsters[e.t],ox=floor(rows[0].length*z/2),bands=[];
@@ -647,7 +650,7 @@ function moveShot(a,dt,prey){
  if(a.life<=0)return;
  let duration=min(dt,a.life),u=a.u*duration,v=a.v*duration,x=a.x,y=a.y;
  let stop=obstruction(x,y,u,v,1),contacts=[];
- for(let e of a.evil?prey:mobs){
+ for(let e of a.evil?a.gang?prey.filter(q=>!q.gang):prey:a.gang?mobs:allFoes()){
    if(e.hp<=0||a.pierce?.includes(e.id))continue;
    let X=e.prevX??e.x,Y=e.prevY??e.y,scale=dt?duration/dt:0;
    let dx=(e.x-X)*scale,dy=(e.y-Y)*scale;
@@ -718,7 +721,7 @@ function advanceSwing(p,dt){
  let to=clamp(1-p.sw/p.swing,0,1),from=s.t;
  // Subdivide even at low frame rates so the tip never skips over a target.
  let count=max(1,Math.ceil((to-from)*arms[id][5]*swingOf(id).arc*3.7));
- let targets=mobs.filter(e=>e.hp>0&&dist(p,e)<arms[id][5]+60&&!s.hit.includes(e.id));
+ let targets=(s.ai?allFoes():mobs.concat(gang())).filter(e=>e.hp>0&&dist(p,e)<arms[id][5]+60&&!s.hit.includes(e.id));
  for(let i=1;i<=count;i++){
    let k=i/count,t=from+(to-from)*k,pose=swingPose(s,t);
    if(!pose.active)continue;
@@ -766,6 +769,7 @@ function advanceSwing(p,dt){
 }
 
 function tick(dt){
+ if(G.market)return marketTick(dt);
  for(let e of mobs){e.prevX=e.x;e.prevY=e.y}
 elapsed+=dt;shake-=dt;spawnWait-=dt;rally=max(0,rally-dt);if(Object.keys(lastPath).length>48||pools.length&&floor(elapsed*2)!==floor((elapsed-dt)*2))lastPath={};doorTick();
 if(deco&&(deco.life-=dt)<=0)deco=null;mist=mist.filter(m=>(m.life-=dt)>0);
@@ -786,7 +790,7 @@ if(!p.sprinting&&!p.restDelay&&p.sw<=0)p.energy=min(capacity(p),p.energy+dt*stam
  if(!human(i)&&abs(p.x-ox)>.1&&p.sw<=0)p.flip=p.x<ox;p.moving=dist(p,{x:ox,y:oy})>.1;if(p.sprinting&&Math.random()<dt*16)dust.push({x:p.x+rand(7)-3,y:p.y-1,u:rand(30)-15,v:-18-rand(16),life:.26,col:'#8a7e94'});
 if(!human(i)&&p!==lead)for(let q of live)if(q!=p&&dist(q,p)<16)step(p,(p.x-q.x||.1)*dt*4,(p.y-q.y||.1)*dt*4)
 }
-live=live.filter(p=>p.hp);if(!live.length)return fail("The spores took the last survivor.");fieldTick(live,dt);swarmSense(dt,live);missionTick(dt,live);let prey=live.filter(p=>!p.aboard).concat(civilians());for(let e of [...mobs])if(e.hp>0)mobTick(e,prey,dt);mutantTick(prey,dt);
+live=live.filter(p=>p.hp);if(!live.length)return fail("The spores took the last survivor.");fieldTick(live,dt);swarmSense(dt,live);missionTick(dt,live);let prey=live.filter(p=>!p.aboard).concat(civilians(),gang());for(let e of [...mobs])if(e.hp>0)mobTick(e,prey,dt);mutantTick(prey,dt);gangTick(dt,live);
 for(let a of shots)moveShot(a,dt,prey);
 acidTick(prey,dt);
 for(let a of fx){a.life-=dt;a.y-=dt*19}
@@ -921,7 +925,7 @@ r(0,332,640,28,ink);r(0,332,640,1,'#423348');
 for(let i=0;i<3;i++){r(40+i*7,342,4,4,team[i]);r(39+i*7,347,6,4,team[i])}
 txt('1-4 PLAYERS  /  ONLINE + LOCAL',68,343,faint);txt('70 TOWNS  /  '+endingsFound().length+' OF 4 WAYS OUT FOUND',600,343,faint,1,'right');if(appVersion||webVersion)mid('V'+(appVersion||webVersion),322,343,faint);topButtons();updateBanner();webBanner()}
 function bg(title,sub){
-scene();r(0,0,640,360,'#070e21ea');txt(title,27,20,'#000000',2.5);txt(title,26,18,ivory,2.5);txt(sub,613,24,gold,1,'right');r(26,46,588,1,edge)}
+if(page==='shop'&&inMarket())shopScene();else{scene();r(0,0,640,360,'#070e21ea')}txt(title,27,20,'#000000',2.5);txt(title,26,18,ivory,2.5);txt(sub,613,24,gold,1,'right');r(26,46,588,1,edge)}
 function makeCrew(){
 if(phoneNow)return phoneCrew();
 bg('Assemble crew','01 / DEPARTURE');let p=draft[seat];
@@ -965,9 +969,10 @@ strikeTick();for(let p of pools)puddle(p);
 doorsAtNight();drawFixtures();drawVan();siteArt();for(let s of stains)smear(s);
 for(let a of drops)pickupArt({...a,t:6});
 for(let a of crates)if(!a.used)pickupArt(a);
-drawWrecks(later);drawMissions(later);drawClouds();drawMutantAttacks();strikeGround();if(deco)transmitterArt(deco);
-for(let e of [...mobs,...G.crew.filter(p=>!p.aboard)].sort((a,b)=>a.y-b.y)){
+drawLively();drawWrecks(later);drawMissions(later);drawClouds();drawMutantAttacks();strikeGround();if(deco)transmitterArt(deco);
+for(let e of [...mobs,...gang(),...marketFolk(),...G.crew.filter(p=>!p.aboard)].sort((a,b)=>a.y-b.y)){
 let x=round(e.x),y=round(e.y);oval(x,y,11,4,'#00092399');
+if(e.gang){drawRival(e,x,y,later);continue}if(e.folk){drawFolk(e,x,y,later);continue}
 if(e.t!==undefined){
 let jam=inWave(e),dance=!e.boss&&e.t===1&&e.wind>0;
  tall(e,x+(jam?round(sin(clock*48)*2):dance?round(sin(clock*17)*5):0),y-(dance?abs(round(cos(clock*17)*5)):0),true);
@@ -978,14 +983,14 @@ let hp=e.hp,mx=e.max,boss=e.boss,wind=e.wind;later.push(()=>{senseMark(e,x,y,G.c
 let i=G.crew.indexOf(e),a=team[i];if(e.quit)continue;if(e.exposure>=1.8){for(let j=0;j<3;j++){let d=clock*6+j*2.094;r(x+cos(d)*12,y-29+sin(d)*4,3,2,gold)}later.push(()=>{r(x-18,y+5,36,11,ink);mid('Dizzy',x,y+7,gold)})}if(!e.hp){icon(2,x-4,y-9);mid('DOWN',x,y-20,red);continue}
 if(e.sprinting)for(let j=0;j<3;j++){let d=10+j*4,X=x-cos(e.angle)*d,Y=y-4-sin(e.angle)*d+j*2;line(X,Y,X-cos(e.angle)*6,Y-sin(e.angle)*6,j?blue:mint)}
  oval(x,y,12,5,ink);oval(x,y,11,4,e.inv>0&&floor(e.inv*12)%2?red:a);oval(x,y,9,3,ink);{let [u,v,lean]=lunge(e);c.save();c.translate(x+u,y+v);c.rotate(lean);tall(e,0,0,false);c.restore()}
-hand(e,x,y);later.push(()=>{c.save();c.translate(x,y);c.scale(1,1/tilt);nameTag(e,0,0,i);c.restore()});
+if(!G.market)hand(e,x,y);if(!G.market||kitSlot()===i&&!marketTarget(e))later.push(()=>{c.save();c.translate(x,y);c.scale(1,1/tilt);nameTag(e,0,0,i);c.restore()});
 
 }}
 lintels();strikeAir();for(let a of shots){if(a.evil){shotArt(a);continue}gunShot(a)}
 for(let a of dust)r(a.x,a.y,2,2,a.col);
 weatherFX();c.restore();lightFX();view();drawRings();for(let f of later)f();
 for(let a of fx){if(!opt.words&&/^(SPLAT|OOF|POP|BONK|SQUISH|WHAM|CRACK)!$/.test(a.m))continue;let w=a.m.length*6+6,x=clamp(a.x,w/2,mapW-1-w/2);r(x-w/2,a.y-2,w,11,ink);mid(a.m,x,a.y,a.col)}
-c.restore();
+c.restore();if(worldOnly)return;
 r(0,0,640,36,ink);for(let i=0;i<4;i++){let x=9+i*75,p=G.crew[i];hero(p,x+6,26);{let alert=alerts(p),flip=alert.length&&clock*.8%2<1;txt(flip?alert[floor(clock*.4)%alert.length]+'!':p.name,x+17,4,flip?red:team[i],1,'left',1,47);}
  if(p.quit){r(x+16,14,50,15,p.dead?'#82223a':'#503547');txt(p.dead?'DIED':'LEFT',x+21,18,ivory);continue}
  meters(p,x+17,12,49,3);txt(human(i)?'P'+(i+1):'BOT',x+17,24,team[i]);txt(p.hp,x+65,24,statColor('HP',p),1,'right')}
@@ -1021,7 +1026,7 @@ window.onpointerup=()=>fireMouse=false;
 let mapSince=0;
 function mapPress(){showMap=!showMap;mapSince=showMap?performance.now():0}
 function mapRelease(){if(showMap&&mapSince&&performance.now()-mapSince>350)showMap=false;mapSince=0}
-function esc(){if(optOver){if(capture)capture=null;else closeOptions();return}if(showMap&&page==='raid'&&!bagOpen&&!quick){showMap=false;return}if(journal){journal=false;return}if(desk){desk=false;return}if(quick){quick=false;return}if(page==='intro')return finishFilm();if(bagOpen)return toggleBag();if(isGuest())return quitRoom();if(page=='raid')pause();else if(page=='exit'||page=='pause')go('raid');else if(page=='shop')go('camp');else if(page=='loadout'){if(loadSel){loadSel=null;focus=-1}else openFork()}else if(page=='help')go(back);else if(page==='news')closeNews();else if(page=='online')endRoom('','home');else if(['confirm','create','fork','route','stuck','camp','won','lost'].includes(page))go('home')}
+function esc(){if(optOver){if(capture)capture=null;else closeOptions();return}if(showMap&&page==='raid'&&!bagOpen&&!quick){showMap=false;return}if(journal){journal=false;return}if(desk){desk=false;return}if(quick){quick=false;return}if(page==='intro')return finishFilm();if(bagOpen)return toggleBag();if(isGuest())return quitRoom();if(page=='raid')pause();else if(page=='exit'||page=='pause')go('raid');else if(page=='shop')shopBack();else if(page=='loadout'){if(loadSel){loadSel=null;focus=-1}else openFork()}else if(page=='help')go(back);else if(page==='news')closeNews();else if(page=='online')endRoom('','home');else if(['confirm','create','fork','route','stuck','camp','won','lost'].includes(page))go('home')}
 window.onkeydown=e=>{if(modalOpen())return;if(capture){e.preventDefault();if(!e.repeat)captureKey(e);return}if(e.altKey||e.metaKey||e.ctrlKey&&!/^Control/.test(e.code))return;let raw=e.code,k=gameKey(raw);if(raw==='Escape'||raw==='F11')k=raw;if(k=='F11'){if(!e.repeat&&window.chrome?.webview){e.preventDefault();full()}return;}e.preventDefault();if(e.repeat)return;padMode=false;if(controls[0].slice(0,4).includes(k)||inPlay()&&(room||G.players===1)&&/^(Arrow(Up|Down|Left|Right)|Numpad[24568])$/.test(k))hasMouse=false;audio();if(page==='intro'&&['Enter','Space','Escape'].includes(k))return finishFilm();if(k=='Escape')return esc();if(k=='KeyM'&&inPlay())return mapPress();if(k=='Tab'&&!optOver&&page==='raid'){quick=false;return toggleBag()}if(k=='Digit0')return toggleSound();if(!inPlay()){k=raw;if(k=='Enter'||k=='Space'||k==='NumpadEnter')click(buttons[max(0,focus)]);else if(['Tab','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(k)&&buttons.length){let d=e.shiftKey||k=='ArrowUp'||k=='ArrowLeft'?-1:1;focus=(focus+d+buttons.length)%buttons.length}return}
 if(showMap&&k==='KeyB'){showMap=false;mapSince=0;return}
 if(k==='KeyV')return commandCrew();if(k){keys[k]=true;down[k]=true}}
@@ -1081,7 +1086,7 @@ function padMenus(edge,b,x,y,hit,held){
   // B means back while the map is up. It must never drop a weapon the player cannot see.
   if(showMap&&(edge(PAD.B)||hit('exchange'))){showMap=false;mapSince=0;menuFrame=true;return}
   if(hit('orders'))commandCrew();if(hit('map'))mapPress();else if(mapSince&&padMapDown&&!held('map'))mapRelease();padMapDown=held('map');
-  if(hit('quick')){quick=true;keys={};down={};focus=G.crew[kitSlot()].eq+1;menuFrame=true;audio()}
+  if(hit('quick')&&!G.market){quick=true;keys={};down={};focus=G.crew[kitSlot()].eq+1;menuFrame=true;audio()}
   return
  }
  if(page==='intro'){if(edge(PAD.A)||edge(PAD.B))finishFilm();return}
@@ -1290,7 +1295,7 @@ function districts(){return new Set(crates.filter(a=>a.used&&!a.relay&&!a.salvag
 function camera(){
  let party=G.crew.filter((p,i)=>human(i)&&p.hp>0),me=G.crew[kitSlot()];
  if(room||!party.length)party=[me.hp>0?me:G.crew.find(p=>p.hp>0)||me];
- let xs=party.map(p=>p.aboard?vanSpot.x:p.x),ys=party.map(p=>p.aboard?vanSpot.y:p.y),z=min(1.65,640/(max(...xs)-min(...xs)+108),292/tilt/(max(...ys)-min(...ys)+75));z=clamp(z*opt.zoom/100,.47,2.2);
+ let xs=party.map(p=>p.aboard?vanSpot.x:p.x),ys=party.map(p=>p.aboard?vanSpot.y:p.y-(G.market?100:0)),z=min(G.market?1.1:1.65,640/(max(...xs)-min(...xs)+108),292/tilt/(max(...ys)-min(...ys)+75));z=clamp(z*opt.zoom/100,.47,2.2);
  cam={x:round(clamp((min(...xs)+max(...xs))/2-320/z,0,max(0,mapW-640/z))),y:round(clamp((min(...ys)+max(...ys))/2-146/z/tilt,0,max(0,mapH-292/z/tilt))),z}
 }
 function gunInfo(p){return arms[p.w[p.eq]]}
@@ -1314,7 +1319,7 @@ function attack(p,angle){
  p.cut={id,power,angle:p.angle,side:cos(p.angle)<0?-1:1,t:0,x:p.x,y:p.y,ai,hit:[],spent:false,prop:false};
  beep(160,.09,.04,'triangle',53)}
 }
-function explode(a){makeNoise(a,430);for(let f of fittings)if(f.hp&&dist(f,a)<70&&clearTo(a,f))smash(f,120,true);for(let e of mobs)if(dist(a,e)<70)hit(e,a.d,a,10);burst(a,gold,32);shake=.18;flashes.push({x:a.x,y:a.y,r:150,life:.35,max:.35});beep(128,.38,.09,'sawtooth',33)}
+function explode(a){makeNoise(a,430);for(let f of fittings)if(f.hp&&dist(f,a)<70&&clearTo(a,f))smash(f,120,true);for(let e of allFoes().slice())if(dist(a,e)<70)hit(e,a.d,a,10);burst(a,gold,32);shake=.18;flashes.push({x:a.x,y:a.y,r:150,life:.35,max:.35});beep(128,.38,.09,'sawtooth',33)}
 function equipAction(i,op,index,to){
  if(page!='raid'||!Number.isInteger(index)||index<0)return;
  let p=G.crew[i],q=G.crew[to];if(!p||!p.hp||!Number.isInteger(to)||index>=p.w.length)return;
@@ -1374,7 +1379,7 @@ function night(){if(phoneNow)return phoneCamp();if(journal)return crewBook();
  ['HP','FED','SLEEP','IRR'].forEach((k,j)=>txt(statText(k,p),[212,262,312,368][j],y+4,statColor(k,p)));let bad=k=>statLevel(k,p)===2?'danger':'';
  button(400,y-3,62,20,'1 Food',()=>{eat(p);checkpoint()},bad('FED'));button(466,y-3,62,20,'1 Med',()=>{heal(p);checkpoint()},bad('HP'));button(532,y-3,72,20,p.napped?'Rested':'Sleep',()=>nap(i),p.napped?'':bad('SLEEP'))});
  button(27,265,145,26,'Stew / 3 food',rest);
- if(shopOpen())button(183,265,146,26,'Merchant',()=>go('shop'),'main');else txt('Trade at havens / after alphas',186,275,faint,1,'left',1,146);
+ if(shopOpen())button(183,265,146,26,shopLabel(),enterMarket,'main');else txt('No trader here tonight',186,275,faint,1,'left',1,146);
  button(337,265,275,26,'Train + repair / '+G.crew.reduce((a,p)=>a+(p.quit?0:p.points),0)+' points',openBench,'main');
  button(27,304,95,28,room?'Leave':'Title',()=>go('home'));
  {let tip=campAdvice();txt(tip||'Everyone is in good shape.',130,314,tip?red:mint,1,'left',1,168)}button(305,304,108,28,'Crew journal',()=>journal=true);buttons.at(-1).local=true;
@@ -1388,41 +1393,6 @@ function breakCamp(){
    if(G.rests>0&&tired.length)ask('Unused bunks',G.rests+' free. Still awake: '+tired.map(p=>p.name+' ('+p.sleep+')').join(', ')+'. Under 50 sleep reduces all skills.',[['Back to camp',dismiss],['Leave anyway',()=>{dismiss();leave()}]]);
    else leave()
 }
-function musicShop(){
- if(phoneNow)return phoneShop();
- stepTitle('Merchant');txt((node().kind==='haven'?'Haven market':'Traders follow the alpha')+' / prices in scrap',28,103,gold,1.5);
- let cost=prices(),own=onHand();['3 food','2 fuel','Medical kit','9mm pack x8','Freq shock','Blade +5','Armour +1','Shotgun','Mixed ammo','Bazooka'].forEach((v,i)=>{let x=28+299*(i%2),y=119+floor(i/2)*29,maxed=i===5&&G.weapon>=4||i===6&&G.armor>=4;
- button(x,y,280,26,'',()=>trade(i));txt(v,x+10,y+9,ivory);txt(own[i],x+98,y+9,mint,1,'left',1,118);txt(maxed?'MAX':cost[i]+' scrap',x+270,y+9,maxed?faint:cost[i]>G.bag[4]?red:gold,1,'right')});
- button(28,266,280,25,'Sell 4 food / +1 scrap',()=>trade(10));button(327,266,280,25,'Sell 1 kit / +2 scrap',()=>trade(11));
- button(28,305,115,27,'Back',()=>go('camp'));txt('Goods go in the van. Boot '+bootUsed()+' of '+bootSize()+'. Sort gear before the next raid.',157,315,faint)
-}
-function prices(){return [5,7,10,5,12,18+10*G.weapon,22+12*G.armor,30,14,60]}
-function onHand(){
- let who=w=>{let a=G.crew.filter(p=>!p.quit&&p.w.includes(w)).map(p=>p.name+(p.w.filter(v=>v===w).length>1?' x2':'')),n=G.van.w.filter(v=>v.w===w).length;if(n)a.push('boot'+(n>1?' x'+n:''));return a.length?'Have: '+a.join(', '):'Have 0'};
- let rounds=G.van.ammo.reduce((a,n)=>a+n,0)+G.crew.reduce((a,p)=>a+(p.quit?0:p.ammo.reduce((x,n)=>x+n,0)),0);
- return ['Have '+G.bag[0],'Have '+G.bag[1],'Have '+G.bag[2],'Have '+G.bag[3],'Have '+G.toys,'Level '+G.weapon+' of 4','Level '+G.armor+' of 4',who(7),G.crew.some(q=>q.hp&&!q.quit&&q.w.some(isGun))||G.van.w.some(q=>isGun(q.w))?'Have '+rounds+' rounds':'Need a gun',who(9)]
-}
-function trade(i){
- if(!shopOpen())return;let cost=prices()[i],b=G.bag;
- if(i===10||i===11){let k=i===10?0:2,n=k?1:4;if(b[k]<n)return notify('Need '+n+' '+lootNames[k]);stock(k,-n);stock(4,k?2:1);checkpoint();beep(660);return}
- if(b[4]<cost)return notify('Need '+cost+' scrap');
- if(i==5&&G.weapon>=4||i==6&&G.armor>=4)return notify('Fully upgraded');
- if(i==7||i==9){let w=i==7?7:9,boot=bootRoom('w',w)>0,p=G.crew.find(p=>!p.quit&&p.w.length<6&&!atCopyLimit(p,w));if(!boot&&!p)return notify('Boot and hands are full');if(boot)G.van.w.push({w,left:null});else p.w.push(w);let n=packs[slot(w)],put=min(n,bootRoom(3,slot(w)));G.van.ammo[slot(w)]+=put;(p||G.crew.find(p=>!p.quit)).ammo[slot(w)]+=n-put;notify(arms[w][0]+(boot?' is in the boot':' went to '+p.name))}
- if(i===8){
-  let live=G.crew.filter(p=>!p.quit&&p.hp>0),sold=0,served=new Set();
-  for(let p of live)for(let j of new Set(p.w.filter(isGun).map(slot))){
-   let n=ceilTime(packs[j]/2);p.ammo[j]+=n;sold+=n;served.add(j)
-  }
-  if(live.length)for(let j of new Set(G.van.w.map(a=>a.w).filter(isGun).map(slot))){
-   if(served.has(j))continue;
-   let n=ceilTime(packs[j]/2),put=min(n,bootRoom(3,j));G.van.ammo[j]+=put;live[0].ammo[j]+=n-put;sold+=n
-  }
-  if(!sold)return notify('No matching guns. Scrap kept.');
-  recount();notify('Delivered '+sold+' rounds / crew and boot')
- }
- if(i<3)stock(i,[3,2,1][i]);if(i==3)stock(3,8);if(i==4)stock(6,1);if(i==5)G.weapon++;if(i==6)G.armor++;
- stock(4,-cost);checkpoint();beep(750,.18,.06,'square',1150)
-}
 function playerControl(id,p,dt,speed){
  let u=hosting()&&id!==0?remoteInput(id):localInput(id);if(p.aboard)return rideInput(p,u,dt);
  let n=max(1,Math.hypot(u.dx,u.dy)),x0=p.x,y0=p.y;
@@ -1435,6 +1405,7 @@ function playerControl(id,p,dt,speed){
  p.sprinting=true;p.restDelay=.48;p.energy=max(0,p.energy-27*dt);
  if(p.energy<.01){p.energy=0;p.windOff=true;mark(p,'Winded',tan)}
  }
+ if(G.market){if(u.use)interact(p);if(Number.isFinite(u.angle)){p.angle=u.angle;p.flip=cos(p.angle)<0}else if(u.dx||u.dy){p.angle=Math.atan2(u.dy,u.dx);if(u.dx)p.flip=u.dx<0}return}
  if(u.swap)cycle(p);if(u.heal)heal(p);if(u.lure)lure(p);if(u.call)callCrew(p);
  let held=u.holdUse&&!u.exchange&&!u.fire&&targetAt(p),pump=held?.pump;
  if(pump)drainPump(pump,p,dt);else if(held?.wreck)stripCar(held.wreck,p,dt);
@@ -1460,11 +1431,12 @@ function drawStatus(){
  r(0,328,640,32,ink);
  let loc=spotAt(p);
  txt('STOP '+G.level+' / '+(loc?.label||nodeName()),7,332,loc?.swarm?red:ivory,1,'left',1,161);
- if(G.roadside)txt(ride.fixed?'GET IN AND GO':'ROADSIDE REPAIR',174,332,ride.fixed?mint:gold);else txt('ITEMS '+taken+'/'+goal+'  AREAS '+districts()+'/'+ZONES+(onEnd()&&G.bossWin!==G.level?' + BOSS':'')+(onEnd()&&!power()?' + RELAY':''),174,332,okColor());
- if(G.crew.some((p,i)=>!human(i)&&p.hp)){let s=(isGuest()?'Bots':(padMode?padName('orders'):keyName('KeyV')))+' / '+orders[G.order||0];if(!isGuest())button(435,328,94,15,s,commandCrew);else txt(s,437,332,mint)}txt(elapsed>=alarm?'SWARM!':'Swarm in '+Math.ceil(alarm-elapsed)+'s',632,332,red,1,'right');
+ if(G.market)txt('TRADER STOP',174,332,gold);else if(G.roadside)txt(ride.fixed?'GET IN AND GO':'ROADSIDE REPAIR',174,332,ride.fixed?mint:gold);else txt('ITEMS '+taken+'/'+goal+'  AREAS '+districts()+'/'+ZONES+(onEnd()&&G.bossWin!==G.level?' + BOSS':'')+(onEnd()&&!power()?' + RELAY':''),174,332,okColor());
+ if(G.market){if(!isGuest())button(500,328,136,15,'Back to camp',leaveMarket)}else{if(G.crew.some((p,i)=>!human(i)&&p.hp)){let s=(isGuest()?'Bots':(padMode?padName('orders'):keyName('KeyV')))+' / '+orders[G.order||0];if(!isGuest())button(435,328,94,15,s,commandCrew);else txt(s,437,332,mint)}txt(elapsed>=alarm?'SWARM!':'Swarm in '+Math.ceil(alarm-elapsed)+'s',632,332,red,1,'right')}
  txt('P'+(mySeat()+1)+' '+a[0]+' / '+a[1]+(isGun(p.w[p.eq])?' '+p.ammo[slot(p.w[p.eq])]:wearLimit[p.w[p.eq]]?' '+wear(p,p.w[p.eq]):''),7,347,gold);
  drawStats(p,208,347);
  let heading=(abs(p.y-vanSpot.y)>39?p.y>vanSpot.y?'N':'S':'')+(abs(p.x-vanSpot.x)>47?p.x>vanSpot.x?'W':'E':'');
+ if(G.market){if(hasMouse&&opt.mouseAim&&inPlay()){let [x,y]=pointer;for(let j of [-7,3]){r(x+j,y,5,1,ivory);r(x,y+j,1,5,ivory)}}if(opt.map||showMap)mini();return}
  if(p.exposure>0)return txt(p.exposure>=1.8?'DIZZY / SPEED AND STAMINA DOWN':'SPORES / MOVE TO CLEAR AIR',632,347,p.exposure>=1.8?red:gold,1,'right',1,177);
  if(opt.hints||ready()&&!byVan(p)||p.sprinting||p.windOff)txt(ready()&&!byVan(p)?(padMode?padName('use'):keyName('KeyE'))+' AT VAN'+(heading?' / '+heading:''):p.sprinting?'SPRINT   -27 STA/S':p.windOff?'WINDED   RECOVER TO 24':(touchMode&&!padRaw.length?'':(padMode?padName('heal'):keyName('KeyF'))+' KIT '+p.pack[2]+'   '+(padMode?padName('lure'):keyName('KeyR'))+' SHOCK '+p.pack[5]),632,347,faint,1,'right',1,250);
  if(hasMouse&&opt.mouseAim&&inPlay()){let [x,y]=pointer;for(let j of [-7,3]){r(x+j,y,5,1,ivory);r(x,y+j,1,5,ivory)}}
@@ -1686,7 +1658,7 @@ function eventPage(){
 const strangers=['Mags','Ollie','Vera','Roy','Sage','Doc','Rita','Finch','Joe','Dottie','Sam','Kay','Monty','Gus','Ada','Art','Zig','Bud','Lou','Dale','Cleo','Bert','Dawn','Oz'];
 const boasts=['I collect spare parts. Mostly from things that used to work.','That noise? Your fan belt. Or a very small horse.','I saved a man with a shoelace once. Lovely shoes.','I open jars for a living. Doors cost extra.','I can read a map upside down. Long story.','I made a bunk bed out of two beds. Proud of it.','I found these keys in a pocket. Not mine, granted.','I hit a moving target last week. It was my lunch.','I can make soup from practically anything. Try me.','I take requests. I also reserve the right to ignore them.','I got a cat down from a tree during the blast. Twice.','I can track anything on foot. Except my old dog.','I can fix a gun. Your driving is beyond me.'];
 function roadside(){
- campTalk();let haven=node().kind==='haven';G.candidate=null;G.rests=(haven?4:2)+(hasUp('bunk')?1:0);G.crew.forEach(p=>p.napped=false);
+ campTalk();let haven=node().kind==='haven';G.candidate=null;G.rests=(haven?4:2)+(hasUp('bunk')?1:0);G.crew.forEach(p=>p.napped=false);shops();
  if(haven||G.crew.some(p=>p.quit)||Math.random()<.46){
  let role=rand(13),p={name:pick(strangers.filter(n=>!G.crew.some(q=>q.name===n))),role,look:rand(7),dye:rand(7),skin:rand(5),perk:rand(5),flaw:rand(5)};
  initStats(p,0);p.level=1+rand(2+floor(G.level/3));p.max+=3*(p.level-1);p.hp=min(p.max,p.max-rand(46)+2*best(10)+(has(10)?8:0));p.anger=rand(38);p.sleep=49+rand(52);p.fed=50+rand(51);if(role!==12&&G.level>=4&&!rand(4)){p.w.push(6+rand(3));supply(p,p.w[1],3)}
@@ -2058,7 +2030,7 @@ function venueGear(kind,site,swarm,b){
  let a={pump:[22,27,42,0],gear:[0,3,4,22,26,27,42,43],sport:[33,34,35,36,37,47],computer:[39,39,25,27,30],pet:[40,40,25,43],shelf:[38,41,29,5],table:[38,29,41],bed:[23,46,38,45],tree:[43,1,28,48],seats:[44,38,30,46],rack:[2,4,24,31,32]}[kind];
  return pickSeed(b,a||[1,5,25,28,38,43,45])
 }
-function shopOpen(){return node().kind==='haven'||G.bossWin===G.level-1}
+
 // Follow the path, notice when the feet stop getting anywhere, and work loose.
 const champions=[
  ['The Bellhop','Luggage slam','Charging checkout'],
@@ -2197,7 +2169,7 @@ const KINDS={
  start:{n:'Ground zero',d:'Where the blast began. Nothing left but the road south.'},
  town:{n:'Town',d:'Pick one of two sites to scavenge before you move on.'},
  hazard:{n:'Hot zone',d:'Extra monsters and swarms, but richer hauls and more rare gear.'},
- haven:{n:'Safe haven',d:'No raid. Merchant open, four bunks, a sure recruit and a free patch-up.'},
+ haven:{n:'Safe haven',d:'No raid. Two traders, four bunks, a sure recruit and a free patch-up.'},
  relay:{n:'Relay town',d:'Switch on the power relay during the raid for bonus scrap.'},
  alpha:{n:'Alpha den',d:'An alpha guards this stop. Beat it and traders find you next stop.'},
  end:{n:'Way out',d:'Final stand. Beat the guardian, power the relay and cross to freedom.'}};
@@ -2336,7 +2308,7 @@ function hasRelay(){if(G?.roadside)return false;let n=node();return n.kind==='re
 function hotZone(){return !G?.roadside&&node().kind==='hazard'}
 function revealRange(){return 2+(G.scan||0)+floor(best(4)/4)+floor(best(11)/5)+(G.crew.some(p=>p.role===11&&p.hp>0)?1:0)}
 function scouted(n){return n.tier<=G.level+revealRange()||G.path.includes(n.id)}
-function fuelFor(l){return max(min(1,l.fuel),l.fuel+vehFuel(l)-(G.level%3===0&&(has(1)||best(1)>=6)?1:0)-(charm(7)?1:0))}
+function fuelFor(l){return max(min(1,l.fuel),l.fuel+vehFuel(l)-(G.level%3===0&&(has(1)||best(1)>=6)?1:0)-(charm(7)?1:0))+(parcel(1)?1:0)}
 function danger(n){return n.kind==='haven'?0:min(5,1+floor((n.tier-1)/5)+(['hazard','alpha','end'].includes(n.kind)?1:0))}
 function openerText(){let n=node();if(n.id==='calexico'||n.opener==null)return BLURB[n.id]||'';return openers[n.opener]}
 function endingsFound(){try{return JSON.parse(localStorage.ashEndings||'[]')}catch{return []}}
@@ -2349,7 +2321,7 @@ function pickStory(){
 // Old v7 saves ran straight down Highway 395, so they map onto the spine.
 function migrateSave(g){
  if(!g)return g;for(let p of [...(g.crew||[]),g.candidate])if(p)p.fed??=90;
- for(let e of g.echo||[])e.at=min(20,e.at);g.charms??=[];g.missions=null;g.car??=newCar();delete g.roadside;if(!g.van){g.van=newVan();for(let p of g.crew||[])if(!p.quit)for(let k of [0,1,4]){g.van.pack[k]+=p.pack[k];p.pack[k]=0}}
+ for(let e of g.echo||[])e.at=min(20,e.at);g.charms??=[];g.missions=null;g.car??=newCar();delete g.roadside;endMarket(g);if(!g.van){g.van=newVan();for(let p of g.crew||[])if(!p.quit)for(let k of [0,1,4]){g.van.pack[k]+=p.pack[k];p.pack[k]=0}}
  if(g.node)return g;let lv=clamp(g.level||1,1,20);
  g.node=SPINE[lv-1];g.path=SPINE.slice(0,lv);g.used=[...Array(lv-1).keys()];g.story=max(0,lv-2);g.go=null;if(g.phase==='won')g.ending='calexico';return g
 }
@@ -2378,7 +2350,7 @@ function reachTown(say,s=null){
  if(!G.bag[5]||G.crew.every(p=>!p.hp))return fail('The van rolled to a stop in the middle of nowhere. Nobody got out.');
  for(let e of G.echo.filter(e=>e.at==G.level)){if(e.gift){let s=openGift(e);G.report+=s;log(s.trim());continue}stock(e.t,e.n);if(!e.n)G.risk=-1;G.report+=' '+e.msg;log(e.msg)}if(charm(5)){stock(0,2);G.report+=' The cool box held 2 food.'}
  if(n.kind==='haven'){for(let p of G.crew)if(!p.quit){p.hp=min(p.max,p.hp+15);upset(p,-10)}spirit(4);elapsed=0;taken=0;for(let a of PARTS)car()[a[0]]=min(100,car()[a[0]]+12);G.report+=' Safe haven! Crew patched up, van looked over.'}
- G.report+=vehicleStop(n);recount();pickStory();G.phase='event';go('event');checkpoint()
+ G.report+=vehicleStop(n)+errandNews();recount();pickStory();G.phase='event';go('event');checkpoint()
 }
 function kindColor(k){return {start:red,town:ivory,hazard:red,haven:mint,relay:blue,alpha:gold,end:gold}[k]||faint}
 const KIND_ART={
@@ -2564,7 +2536,7 @@ function addLight(sx,sy,rad,str=1,dir=null,spread=.42){
 }
 function lightFX(){
  if(!fxLight)return;
- lightVal.fill(0);let z=cam.z,S=(x,y)=>[(x-cam.x)*z,36+(y-cam.y)*z*tilt],amb=regionOf().amb*(G.mode==='Hard road'?1.08:1);
+ lightVal.fill(0);let z=cam.z,S=(x,y)=>[(x-cam.x)*z,36+(y-cam.y)*z*tilt],amb=regionOf().amb*(G.mode==='Hard road'?1.08:1)*(G.market?.45:1);
  for(let p of G.crew){if(p.quit)continue;let [x,y]=S(p.x,p.y-8);if(!p.hp){addLight(x,y,26*z,.5);continue}
   addLight(x,y,60*z,.95);addLight(x,y,170*z,.95,p.angle??(p.flip?Math.PI:0),.44);
   if(p.sw>.08&&p.fired)addLight(x+cos(p.angle)*14*z,y+sin(p.angle)*12*z,70*z,1.2)}
@@ -2893,7 +2865,7 @@ function openDoor(s,by){
  if(s.opened)return;s.opened=true;dropBarrier(s);lastPath={};
  beep(173,.17,.034,'triangle',440);mark({x:s.door,y:s.gate},'OPEN',mint);if(by)makeNoise(by,45)
 }
-function doorway(s){return [...G.crew.filter(p=>p.hp>0),...mobs.filter(e=>e.hp>0)].some(p=>abs(p.x-s.door)<s.n+8&&abs(p.y-s.gate-4)<14)}
+function doorway(s){return [...G.crew.filter(p=>p.hp>0),...mobs.filter(e=>e.hp>0),...gang()].some(p=>abs(p.x-s.door)<s.n+8&&abs(p.y-s.gate-4)<14)}
 function closeDoor(s,by){
  if(!s.opened||s.broken||doorway(s))return false;s.opened=false;s.hp=s.max;walls.push(s.barrier);lastPath={};
  beep(240,.12,.03,'triangle',120);mark({x:s.door,y:s.gate},'SHUT',tan);if(by)makeNoise(by,40);return true
@@ -2903,7 +2875,7 @@ function bashDoor(s,n){
  if(s.hp<=0){s.opened=s.broken=true;dropBarrier(s);lastPath={};mark({x:s.door,y:s.gate},'BROKEN IN',red);burst({x:s.door,y:s.gate},tan,20);shake=.12}
 }
 // Automatic doors slide shut when nobody is close, and a shut door hides whoever is behind it.
-function doorTick(){for(let s of doors)if(!s.manual)s.shut=!G.crew.some(p=>p.hp>0&&abs(p.x-s.door)<40&&abs(p.y-s.gate-4)<34)&&!mobs.some(e=>e.hp>0&&abs(e.x-s.door)<26&&abs(e.y-s.gate-4)<22)}
+function doorTick(){for(let s of doors)if(!s.manual)s.shut=!G.crew.some(p=>p.hp>0&&abs(p.x-s.door)<40&&abs(p.y-s.gate-4)<34)&&![...mobs,...gang()].some(e=>e.hp>0&&abs(e.x-s.door)<26&&abs(e.y-s.gate-4)<22)}
 function throughShut(p,q){for(let s of doors)if(s.shut&&!s.manual){let y=s.gate+4;if((p.y<y)===(q.y<y))continue;let t=(y-p.y)/(q.y-p.y),x=p.x+(q.x-p.x)*t;if(abs(x-s.door)<s.n+1)return true}return false}
 
 // ---------- painting ----------
@@ -2931,7 +2903,7 @@ function blocked(x,y,w,h,gap=26){
 let carSpots=[];
 // Every stop needs a parked car well away from the van, in case there is a vehicle to claim.
 function spareWreck(){
- if(G.roadside)return;let far=()=>carSpots.some(q=>Math.hypot(q.x+36-vanSpot.x,q.y+48-vanSpot.y)>200);if(carSpots.length>2&&far())return;let b=rng(G.seed+G.level*41+G.route);
+ if(G.roadside||G.market)return;let far=()=>carSpots.some(q=>Math.hypot(q.x+36-vanSpot.x,q.y+48-vanSpot.y)>200);if(carSpots.length>2&&far())return;let b=rng(G.seed+G.level*41+G.route);
  for(let t=0;t<300;t++){let x=24+b(mapW-140),y=60+b(mapH-150);if(Math.hypot(x+36-vanSpot.x,y+48-vanSpot.y)<240||blocked(x-16,y-14,106,84))continue;
   if(spots.some(s=>!s.outside&&x+80>s.x-12&&x-8<s.x+s.w+12&&y+60>s.y-24&&y-24<s.y+s.dep+20))continue;let n=carSpots.length;wreck(x,y,b);if(carSpots.length>2&&far())return}
 }
@@ -3163,12 +3135,12 @@ function layout(){
  let key=inside.find(n=>works[id][3].test(n));
  if(key&&key!==first)inside=[first,key,...inside.filter(n=>n!==first&&n!==key)];
  if(id===14)inside=['Screen one','Screen two','Projection',...inside.filter(n=>!['Screen one','Screen two','Projection'].includes(n))];
- let paint=(G.roadside?roadsidePlan:plans[planOf[id]||'store'])(b,v,inside,outside),el=document.createElement('canvas');el.width=mapW;el.height=mapH;let old=c;c=el.getContext('2d');
+ marketFor='';let paint=(G.market?marketPlan:G.roadside?roadsidePlan:plans[planOf[id]||'store'])(b,v,inside,outside),el=document.createElement('canvas');el.width=mapW;el.height=mapH;let old=c;c=el.getContext('2d');
  carSpots=[];ground0(b);wall(rig.x,rig.y,87,42);paint();spareWreck();for(let s of spots)if(!s.outside&&!s.hall)furnish(s,b,84);scatter(b);
  regionGround(b);districtArt();
  // Swarm nests: indoor rooms first, never beside the van.
  let far=spots.filter(s=>!s.hall&&s.w*s.dep>7000&&Math.hypot(s.x+s.w/2-vanSpot.x,s.y+s.dep/2-vanSpot.y)>250),small=planOf[id]==='station',want=(small?1:2)+(hotZone()?1:0)+(G.route&&!small?1:0);
- for(let s of shuffle(b,far).sort((a,z)=>a.outside-z.outside).slice(0,want))s.swarm=true;
+ for(let s of (G.market?[]:shuffle(b,far)).sort((a,z)=>a.outside-z.outside).slice(0,want))s.swarm=true;
  for(let s of spots){
  if(s.signAt){let [X,Y,m,neon]=s.signAt;if(s.swarm){neon=red;m=min(s.w-16,m+16)}box(X-round(m/2),Y-4,m,16,ink,'#152444',2);r(X-round(m/2)+2,Y-2,m-4,1,neon);mid((s.swarm?'! ':'')+s.label,X,Y+1,neon,1,m-6)}
  else if(s.outside){let m=min(s.w-20,s.label.length*6+18),X=s.x+round(s.w/2);box(X-round(m/2),s.y+2,m,15,ink,dark,2);mid((s.swarm?'! ':'')+s.label,X,s.y+6,s.swarm?red:tan,1,m-6)}
@@ -3227,10 +3199,10 @@ function mini(){
  for(let s of doors)q(s.door-s.n,s.gate-4,s.n*2,12,s.broken?tan:s.manual&&!s.opened?red:mint);
  for(let a of crates)if(!a.used)dot(a.x,a.y,a.relay?2:.5+big*.5,a.relay?mint:a.rare||oneOf(a)?gold:isVanFind(a)?tints[a.t]:faint);for(let w of ride.wrecks||[])if(wreckFree(w))dot(w.x+36,w.y+17,1.5+big,'#ff7a2e',true);
  for(let e of mobs)if(e.boss)dot(e.x,e.y,2+big,red,true);
- missionDots(dot,big);if(G.field){let s=G.field.bench;if(s&&!s.used)dot(s.x,s.y,2+big,mint,true);for(let q of G.field.posts)if(!q.done)dot(q.x,q.y,q===nextPost()?3:2,gold,true);}dot(vanSpot.x,vanSpot.y,2+big,mint,true);G.crew.forEach((e,i)=>{if(e.hp)dot(e.x,e.y,1.5+big,team[i],true)});
+ gangDots(dot,big);missionDots(dot,big);if(G.field){let s=G.field.bench;if(s&&!s.used)dot(s.x,s.y,2+big,mint,true);for(let q of G.field.posts)if(!q.done)dot(q.x,q.y,q===nextPost()?3:2,gold,true);}for(let s of inMarket()?standSpots:[])if(s.shop!=null)dot(s.x,s.y-14,2+big,gold,true);dot(vanSpot.x,vanSpot.y,2+big,mint,true);G.crew.forEach((e,i)=>{if(e.hp)dot(e.x,e.y,1.5+big,team[i],true)});
  if(sin(clock*6)>0&&p.hp)dot(p.x,p.y,1,ivory);
  if(showMap){for(let s of spots){if(s.w*k<40)continue;let X=X0+(s.x+s.w/2)*k,Y=Y0+(s.y+s.dep/2)*k,m=min(s.w*k-4,s.label.length*6+4);mid(s.label,X,Y-3,ivory,1,m)}
- r(60,316,520,12,ink);mid('RED / DANGER   GOLD / MISSION OR CROSSING   ORANGE / CAR TO STRIP   MINT / SERVICE OR VAN   BLUE / HOLD',320,319,ivory,1,510)}
+ r(60,316,520,12,ink);mid(G.market?'GOLD / TRADER   MINT / VAN':'RED / DANGER   GOLD / MISSION OR CROSSING   ORANGE / CAR   PURPLE / OTHER CREW   MINT / SERVICE OR VAN   BLUE / HOLD',320,319,ivory,1,510)}
 }
 // ---------- arriving ----------
 const ZONES=3,nearZones=()=>districts()>=ZONES;
@@ -3260,8 +3232,8 @@ function enter(route){
  layout();safeSet=reachSet();
  let id=G.sites[route],kind=planOf[id],size={station:.62,store:.8,town:.9,arena:.85,farm:.9}[kind]||1.12;
  G.crew.forEach((p,i)=>Object.assign(p,{x:rig.x-4+33*i,y:rig.y-15+(i%2)*4,cd:0,inv:0,sw:0,cut:null,gun:false,flip:false,moving:false,auto:0,energy:capacity(p),sprinting:false,windOff:false,restDelay:0,angle:0,panic:0,reaction:0,left:false,asked:-99,still:0,detour:null,out:null,shun:null,flee:0,smoke:0,sorted:0,shutAt:0,fetch:null,turned:0,heard:-9,combo:0,lastHit:-9}));
- alarm=max(50,planTime[kind]-G.level*2)+(charm(2)?15:0);goal=quota(route);spawnWait=12;
- let b=rng(G.seed+G.level*997+route*31+id),v=sites[id];makeMissions(route,b);G.met=1;G.short=false;let want=round(34*min(1.1,size+.08)),rooms=spots.filter(s=>!s.hall),area=rooms.reduce((n,s)=>n+min(42000,s.w*s.dep),0),gunDue=1,toolDue=1;
+ alarm=max(50,planTime[kind]-G.level*2)+(charm(2)?15:0)-(parcel(0)?10:0);goal=quota(route);spawnWait=12;
+ let b=rng(G.seed+G.level*997+route*31+id),v=sites[id];makeMissions(route,b);placeErrand(rng(G.seed+G.level*1511+route));G.met=1;G.short=false;let want=round(34*min(1.1,size+.08)),rooms=spots.filter(s=>!s.hall),area=rooms.reduce((n,s)=>n+min(42000,s.w*s.dep),0),gunDue=1,toolDue=1;
  for(let s of shuffle(b,rooms)){
  let {swarm,block,label,kind}=s,n=clamp(round(want*min(42000,s.w*s.dep)/area),swarm?3:1,5);if(kind==='lane')n=1;
  let bias=/pump|diesel|fuel|oil/i.test(label)?1:/mart|aisle|food|bakery|kitchen|pantry|snack|counter|fryer|diner|grocer|booth/i.test(label)?0:/ward|vet|pharmacy|triage|drug|lab/i.test(label)?2:/press|smelter|machine|parts|tool|hardware|workshop/i.test(label)?4:/armoury|range|gun/i.test(label)?3:v[4];
@@ -3286,7 +3258,7 @@ function enter(route){
  for(let i=0;i<(4+floor(G.level/3))*size;i++){let q=freePoint(60+b(mapW-120),rig.y-30+b(90));if(dist(q,vanSpot)>190)spawn(q.x,q.y,randomMob())}
  if(bossTier()){let q=freePoint(bossSpot.x,bossSpot.y);spawn(q.x,q.y,[0,1,2,6][bossTier()-1],true);let e=mobs.at(-1);if(e?.boss)wakeBoss(e)}
  if(hasRelay()){let s=[...rooms].sort((a,z)=>Math.hypot(z.x+z.w/2-vanSpot.x,z.y+z.dep/2-vanSpot.y)-Math.hypot(a.x+a.w/2-vanSpot.x,a.y+a.dep/2-vanSpot.y))[b(3)];crates.push({...roomPoint(s,b),t:5,relay:true,used:false})}
- balanceAmmo(b);varyLoot(rng(G.seed+G.level*2203+id*71+route));fieldSetup(id);extraAmmo(rng(G.seed+G.level*1709+id*431+route));placeWrecks(rng(G.seed+G.level*911+route));go('raid');notify((hotZone()?'HOT ZONE / ':'')+v[0]+' / '+goal+' items in '+ZONES+' areas'+(G.missions.length?' / Missions: '+G.missions.map(m=>JOBS[m.k].n).join(', '):'')+' / '+(touchMode&&!padRaw.length?'Tap small':padMode?padName('map'):keyName('KeyM'))+' map',5)
+ balanceAmmo(b);varyLoot(rng(G.seed+G.level*2203+id*71+route));fieldSetup(id);extraAmmo(rng(G.seed+G.level*1709+id*431+route));placeWrecks(rng(G.seed+G.level*911+route));placeGang(rng(G.seed*7+G.level*2741+route*17));go('raid');notify((hotZone()?'HOT ZONE / ':'')+v[0]+' / '+goal+' items in '+ZONES+' areas'+(G.missions.length?' / Missions: '+G.missions.map(m=>JOBS[m.k].n).join(', '):'')+' / '+(touchMode&&!padRaw.length?'Tap small':padMode?padName('map'):keyName('KeyM'))+' map',5)
 }
 const ammoYield=j=>[9,5,7,2,9,6,12,6,5][j]+G.route;
 // Independent seed keeps map generation and quest locations unchanged.
@@ -3654,15 +3626,15 @@ function support(p,i,lead,speed,live,dt){if(p.aboard)return;
  p.escort=G.crew.indexOf(friend);
  let called=rally>0&&rallyVan,quiet=G.order===1,goal=called?vanDoor:friend,n=dist(p,goal);
  // Only retaliate at close quarters or cover a teammate under immediate threat.
- let foes=mobs.filter(e=>e.hp>0&&e.mode==='hunt'&&!inWave(e)&&dist(e,p)<96&&los(p,e)&&
-   (dist(e,p)<32||!quiet&&!called&&n<78&&dist(e,goal)<41&&los(goal,e)));
+ let foes=allFoes().filter(e=>e.hp>0&&e.mode==='hunt'&&!inWave(e)&&dist(e,p)<(e.gang?170:96)&&los(p,e)&&
+   (dist(e,p)<32||!quiet&&!called&&n<78&&(e.gang||dist(e,goal)<41&&los(goal,e))));
  let near=foes.filter(e=>dist(e,p)<50);
  botPatch(p,friend,foes);if(!quiet&&n<75&&foes.length)maybeLure(p,friend);shutBehind(p,live);
  // Poison comes first: walk out, and keep hitting back on the way.
  let gassed=!(called&&n>60)&&leaveGas(p,friend,speed*1.3,dt);
  if(!gassed&&dodge(p,speed,dt,goal,p.hp<p.max*.45?8:12))return;
  if(!foes.length)tidyGear(p);
- let foe=closest(p,foes,100);
+ let foe=closest(p,foes,170);
  if(foe?.id!==p.coverTarget){p.reaction=0;p.coverTarget=foe?.id}
 
 
@@ -3735,6 +3707,7 @@ const JOBS={
  alpha:{n:'Defeat the alpha',win:'3 unique items + merchant next'},
  wheels:{n:'Claim a vehicle',win:'Another vehicle to drive or strip'},
  parts:{n:'Van parts',win:'+30 to the two worst van parts, +3 scrap'},
+ errand:{n:'Trader job',win:'Trust and a promised reward'},
  relay:{n:'Restart the relay',win:'+3 fuel, +2 scrap, +4 spirit'}};
 const CHARMS=[['Loaded dice','All damage +8%'],['Guard badge','Hits hurt 2 less'],["Rabbit's foot",'Swarm comes 15s later'],['Soft soles','Crew is 12% quieter'],['Brass lighter','+12 stamina'],['Cool box','+2 food every stop'],['Tin of balm','Kits heal 15 more'],['Road atlas','Each leg uses 1 less fuel']];
 function charm(k){return !!G?.charms?.includes(k)}
@@ -3765,14 +3738,15 @@ function missionTarget(p){
  if(m.k==='wheels'){let t=wheelsTarget(p,m,d);if(t)return t;continue}
  if(m.k==='rescue'&&m.st===1){if(m.hp<=0&&d<30)return {m,text:p.pack[2]?'Patch up '+m.name:m.name+' needs a kit',col:red};continue}
  if(d>30||!los(p,m,0))continue;
- if(carried(m)){if(m.by==null)return {m,text:m.k==='parts'?'Pick up the van parts':'Pick up satellite radio',col:gold}}
+ if(carried(m)){if(m.held!=null)continue;if(m.by==null)return {m,text:m.k==='errand'?'Pick up the '+FETCH[m.who]:m.k==='parts'?'Pick up the van parts':'Pick up satellite radio',col:gold}}
  else if(m.k==='rescue')return {m,text:'Free '+m.name,col:gold};
  else if(!m.st)return {m,text:m.k==='signal'?'Answer the signal / loud':'Crack the cache / loud',col:gold}
  }
 }
 function missionUse(p,m){
  let i=G.crew.indexOf(p);if(m.k==='wheels')return wheelsUse(p,m,i);
- if(carried(m)){let what=m.k==='parts'?'parts':'radio';m.by=i;m.st=1;mark(p,'GOT THE '+what.toUpperCase(),gold);notify(p.name+' has the '+(what==='parts'?'van parts. Get them':'satellite radio. Get it')+' to the van.',4);beep(520,.3,.05,'triangle',1040)}
+ if(m.k==='errand'){if(m.held!=null)return;m.by=i;m.st=1;mark(p,'GOT IT',gold);notify(p.name+' has the '+FETCH[m.who]+'. Get it to the van.',4);beep(520,.3,.05,'triangle',1040)}
+ else if(carried(m)){let what=m.k==='parts'?'parts':'radio';m.by=i;m.st=1;mark(p,'GOT THE '+what.toUpperCase(),gold);notify(p.name+' has the '+(what==='parts'?'van parts. Get them':'satellite radio. Get it')+' to the van.',4);beep(520,.3,.05,'triangle',1040)}
  else if(m.k==='rescue'){
  if(m.st===1){if(!p.pack[2])return notify(m.name+' needs a kit',2);stock(2,-1,p);m.hp=60;m.inv=2;mark(m,'BACK UP',mint);return}
  m.st=1;m.by=i;m.inv=1;mark(m,'THANK YOU!',mint);notify(m.name+' will follow '+p.name+'. Get them to the van.',4);beep(440,.3,.05,'sine',880)}
@@ -3793,6 +3767,7 @@ function finishJob(m,text){
 }
 function learnSome(p,n){let a=shuffle(q=>rand(q),skillNames.map((_,k)=>k).filter(k=>!p.known.includes(k))).slice(0,n);p.known.push(...a);if(a.length)mark(p,a.map(k=>skillNames[k]+' '+base(p,k)).join(' / '),mint)}
 function missionTick(dt,live){
+ huntTick();
  for(let m of jobs()){
  if(m.st>1)continue;
  if(m.k==='alpha'){if(G.bossWin===G.level)m.st=2;continue}
@@ -3800,9 +3775,10 @@ function missionTick(dt,live){
  if(m.k==='wheels'){wheelsTick(m,dt,live);continue}
  let p=G.crew[m.by];
  if(carried(m)&&m.st===1){
- if(!p||p.hp<=0||p.quit){m.by=null;m.st=0;let q=freePoint(m.x,m.y);m.x=q.x;m.y=q.y;notify(m.k==='parts'?'The van parts are on the ground':'The radio is on the ground',3);continue}
+ if(!p||p.hp<=0||p.quit){m.by=null;m.st=0;let q=freePoint(m.x,m.y);m.x=q.x;m.y=q.y;notify(m.k==='errand'?'The '+FETCH[m.who]+' is on the ground':m.k==='parts'?'The van parts are on the ground':'The radio is on the ground',3);continue}
  m.x=round(p.x);m.y=round(p.y);
- if(dist(p,vanSpot)<76&&m.k==='parts'){let low=['eng','tyre','batt','body'].sort((a,b)=>car()[a]-car()[b]).slice(0,2);for(let k of low)car()[k]=min(100,car()[k]+30);stock(4,3);finishJob(m,low.map(partName).join(' and ')+' +30, +3 scrap')}
+ if(m.k==='errand'){if(dist(p,vanSpot)<76)errandAboard(m)}
+ else if(dist(p,vanSpot)<76&&m.k==='parts'){let low=['eng','tyre','batt','body'].sort((a,b)=>car()[a]-car()[b]).slice(0,2);for(let k of low)car()[k]=min(100,car()[k]+30);stock(4,3);finishJob(m,low.map(partName).join(' and ')+' +30, +3 scrap')}
  else if(dist(p,vanSpot)<76){for(let q of G.crew)if(!q.quit&&q.hp>0)q.points++;G.scan=(G.scan||0)+2;stock(4,2);finishJob(m,'Radio aboard. +1 skill point each, map range +2')}
  }else if(m.k==='rescue'&&m.st===1){
  m.inv-=dt;if(m.hp<=0)continue;if(!p||p.hp<=0)p=closest(m,live,9999);if(!p)continue;m.by=G.crew.indexOf(p);
@@ -3853,7 +3829,7 @@ function charmRow(x,y){
  if(tip!=null){box(x-60,y-20,262,16,gold,ink);mid(CHARMS[tip][0]+' / '+CHARMS[tip][1],x+71,y-15,ivory)}
 }
 function star(x,y,z,col){sprite(['...#...','..###..','#######','.#####.','.##.##.','##...##'],round(x-3*z),round(y-3*z),{'#':col},z)}
-function missionDots(dot,big){for(let m of jobs()){if(m.st>1||m.x==null||m.k==='signal'&&!m.st)continue;dot(m.x,m.y,big?2.5:1.5,gold,true);if(m.key&&!m.keys)dot(m.key.x,m.key.y,big?2:1,ivory,true)}}
+function missionDots(dot,big){for(let m of jobs()){if(m.st>1||m.x==null||m.held!=null&&!ride.gang?.seen||m.k==='signal'&&!m.st)continue;dot(m.x,m.y,big?2.5:1.5,gold,true);if(m.key&&!m.keys)dot(m.key.x,m.key.y,big?2:1,ivory,true)}}
 function drawMissions(later){
  for(let m of jobs()){
  if(m.k==='wheels'){drawWheels(m,later);continue}
@@ -3863,8 +3839,10 @@ function drawMissions(later){
  later.push(()=>{mid(m.name,x,y-36,gold);if(m.st){r(x-12,y-27,24,3,ink);r(x-11,y-26,22*m.hp/m.max,1,m.hp<30?red:mint)}else if(near)mid('HELP!',x,y-46,ivory)});continue}
  if(m.k==='parts'&&m.by!=null){later.push(()=>partsArt(x,y-52));continue}
  if(m.k==='radio'&&m.by!=null){later.push(()=>{box(x-9,y-56,18,9,ink,'#41619b');r(x-7,y-54,6,4,mint);line(x+4,y-56,x+8,y-62,gold)});continue}
+ if(m.held!=null)continue;if(m.k==='errand'&&m.by!=null){later.push(()=>{box(x-9,y-58,18,11,ink,'#a86641');r(x-2,y-60,4,2,gold);r(x-7,y-54,14,2,gold)});continue}
  oval(x,y+2,13,5,'#08122baa');
- if(m.k==='parts')partsArt(x,y);
+ if(m.k==='errand'){box(x-11,y-12,22,13,ink,'#a86641',2);r(x-9,y-6,18,2,'#5c4022');r(x-3,y-15,6,3,gold);r(x-2,y-8,4,5,gold)}
+ else if(m.k==='parts')partsArt(x,y);
  else if(m.k==='radio'){box(x-11,y-14,22,15,ink,'#41619b',2);r(x-8,y-11,9,6,mint);r(x-7,y-10,3,1,ivory);r(x+4,y-11,4,2,red);r(x+4,y-7,4,2,gold);poly([[x-4,y-15],[x+10,y-26],[x+12,y-18]],ink);poly([[x-2,y-16],[x+9,y-24],[x+10,y-19]],'#c9d6ea');line(x+4,y-20,x+12,y-27,gold)}
  else if(m.k==='signal'){box(x-9,y-12,18,13,ink,'#6d4a68',2);r(x-6,y-9,5,4,gold);r(x+1,y-9,5,2,mint);line(x,y-12,x,y-40,'#aab6c8',2);for(let j of [-34,-27,-20])r(x-5,y+j,11,1,'#aab6c8');r(x-1,y-43,3,3,sin(clock*8)>0?red:'#6b2431')}
  else{box(x-13,y-15,26,16,ink,'#8a6433',2);r(x-11,y-13,22,3,gold);r(x-11,y-5,22,2,'#5c4022');box(x-4,y-11,8,9,ink,'#aab6c8');r(x-1,y-8,2,3,ink)}
@@ -3876,7 +3854,7 @@ function drawMissions(later){
 function missionHUD(){
  let list=jobs(),me=G.crew[kitSlot()],y=104;if(!list.length)return;if(!me.hp)me=G.crew.find(p=>p.hp>0)||me;
  for(let m of list){
- let done=m.st===2,j=JOBS[m.k],t=done?'Done':m.k==='wheels'?wheelsText(m):carried(m)?m.st?(G.crew[m.by]?.name||'Crew')+(m.k==='parts'?' has them. To the van':' has it. To the van'):'In '+m.room:m.k==='rescue'?m.st?m.hp>0?m.name+' to the van':m.name+' is down':m.name+' / '+m.room:m.k==='cache'?m.st?'Stay close':'In '+m.room:m.k==='alpha'?bossInfo()[0]:m.k==='relay'?'See the map':m.st?'Stay close':'';
+ let done=m.st===2,j=m.k==='errand'?{n:TRADERS[m.who].n+"'s "+FETCH[m.who]}:JOBS[m.k],t=done?'Done':m.st===3?'Taken. Try next stop':m.held!=null?ride.gang?.seen?gangName()+' have it':'In '+m.room:m.k==='wheels'?wheelsText(m):carried(m)?m.st?(G.crew[m.by]?.name||'Crew')+(m.k==='parts'?' has them. To the van':' has it. To the van'):'In '+m.room:m.k==='rescue'?m.st?m.hp>0?m.name+' to the van':m.name+' is down':m.name+' / '+m.room:m.k==='cache'?m.st?'Stay close':'In '+m.room:m.k==='alpha'?bossInfo()[0]:m.k==='relay'?'See the map':m.st?'Stay close':'';
  r(5,y,112,21,'#111224cc');r(5,y,2,21,done?mint:gold);star(14,y+8,1,done?mint:gold);txt(j.n,21,y+3,done?mint:gold,1,'left',1,93);
  if(m.k==='signal'&&!m.st){let n=clamp(6-floor(dist(me,m)/95),0,6);txt('Signal',21,y+12,ivory);for(let i=0;i<6;i++)r(62+i*6,y+17-i,4,2+i,i<n?(n>4?mint:gold):'#39456b')}
  else txt(t,21,y+12,done?mint:ivory,1,'left',1,93);
@@ -4279,7 +4257,7 @@ function touchButtons(all=false,A=touchArea()){
  let p=G?.crew?.[kitSlot()],R=A.size,gap=5/A.u,m=opt.lefty?-A.L:A.R-640,far=opt.lefty?A.R-640:-A.L,bar=A.B-360,list=[],put=(a,x,y,q=R)=>list.push([a,opt.lefty?640-x:x,y,q]);
  let main=['swap','heal','lure','bag'],row=bar>=2*R+gap;
  let using=all||p&&(p.aboard||targetAt(p)||[...touches.values()].some(t=>t.a==='use')),lost=all||p&&G.crew.some((q,i)=>q!==p&&!q.quit&&q.hp>0&&!human(i)&&dist(p,q)>150);
- let left=[];if(!opt.map&&!all)left.push('map');if(lost)left.push('call');if(!all&&p?.aboard)left.push('exchange');
+ if(!all&&G?.market){main=[];lost=false}let left=[];if(!opt.map&&!all)left.push('map');if(lost)left.push('call');if(!all&&p?.aboard)left.push('exchange');
  if(row){
   let y=360+bar/2;main.forEach((a,i)=>put(a,640+m-R-gap-i*(2*R+gap),y));
   if(using)put('use',640+m-R*1.25-gap,322-R*1.25,R*1.25);left.forEach((a,i)=>put(a,R+gap-far+i*(2*R+gap),y))
@@ -4345,7 +4323,7 @@ function touchTick(){
  for(let t of touches.values())if(t.a==='swap'&&!t.done&&performance.now()-t.at>HOLD){t.done=true;touchTaps.exchange=true}
  let [x,y]=mv?stick(mv):[0,0],ax=0,ay=0,fire=!!am;
  if(am){let [u,v,n]=stick(am);
-  if(opt.touchStyle==='Simple'||n<8){let me=G.crew[kitSlot()],foe=closest(me,mobs,min(220,(gunInfo(me)[5]||40)+24),q=>q.hp>0&&los(me,q));if(foe){let a=Math.atan2(foe.y-me.y,foe.x-me.x);ax=cos(a);ay=sin(a)}}
+  if(opt.touchStyle==='Simple'||n<8){let me=G.crew[kitSlot()],foe=closest(me,allFoes(),min(220,(gunInfo(me)[5]||40)+24),q=>q.hp>0&&los(me,q));if(foe){let a=Math.atan2(foe.y-me.y,foe.x-me.x);ax=cos(a);ay=sin(a)}}
   if(opt.touchStyle!=='Simple'&&n>=8){ax=u;ay=v}}
  let t={ax,ay,x,y,run:!!mv?.run,holdUse:held('use'),use:!!touchTaps.use,swap:!!touchTaps.swap,heal:!!touchTaps.heal,exchange:!!touchTaps.exchange,lure:!!touchTaps.lure,call:!!touchTaps.call,sprint:false,fire};
  // The game applies the controller dead zones. A thumb past 3 pixels should always count, so lift short pushes over them.
@@ -4391,7 +4369,7 @@ function touchDraw(){
  // Hints go away for good once each stick has been used.
  let side=x=>opt.lefty?640-x:x;
  if(!touchKnow.move)mid('LEFT THUMB: MOVE. PUSH FURTHER TO RUN.',side(150),300,ivory,1,250);
- if(!touchKnow.aim)mid(opt.touchStyle==='Simple'?'HOLD HERE TO ATTACK':'RIGHT THUMB: AIM AND ATTACK',side(455),300,ivory,1,220);
+ if(!touchKnow.aim&&!G?.market)mid(opt.touchStyle==='Simple'?'HOLD HERE TO ATTACK':'RIGHT THUMB: AIM AND ATTACK',side(455),300,ivory,1,220);
  c=old
 }
 // Phones held upright show the game very small.
@@ -4928,7 +4906,7 @@ function phoneCheck(){
 const footY=()=>room?293:310,FH=42;
 const T=(m,x,y,col=ivory,z=1.5,align='left',limit=9999)=>txt(m,x,y,col,z,align,1,limit);
 function phoneTop(title,bagRow=true,sub=''){
- scene();r(0,0,640,360,'#070e21ea');T(title,12,9,ivory,2,'left',bagRow?300:400);
+ if(page==='shop'&&inMarket())shopScene();else{scene();r(0,0,640,360,'#070e21ea')}T(title,12,9,ivory,2,'left',bagRow?300:400);
  if(bagRow)for(let i=0;i<6;i++){let x=326+i*52;icon(i,x,12);T(G.bag[i],x+13,11,lc[i],1.5,'left',36)}else if(sub)T(sub,628,11,gold,1.5,'right',210);
  r(12,30,616,1,edge)
 }
@@ -4959,7 +4937,7 @@ function phoneCamp(){
   ['HP','FED','SLEEP','IRR'].forEach((k,j)=>{T(k,x+10,75+j*17,faint);T(statText(k,q),x+142,75+j*17,statColor(k,q),1.5,'right')})});
  phoneRow(12,151,616,40,[['Feed '+p.name+' / 1 food',()=>{eat(p);checkpoint()},danger('FED')],['Heal '+p.name+' / 1 med',()=>{heal(p);checkpoint()},danger('HP')],[p.napped?p.name+' is rested':'Sleep / '+G.rests+' bunks free',()=>nap(phonePick),p.napped?'':danger('SLEEP')]]);
  let points=G.crew.reduce((a,q)=>a+(q.quit?0:q.points),0);
- phoneRow(12,199,616,40,[['Stew / 3 food',rest],shopOpen()&&['Merchant',()=>go('shop'),'main'],['Train + repair / '+points,openBench,'main',1,true]]);
+ phoneRow(12,199,616,40,[['Stew / 3 food',rest],shopOpen()&&[shopLabel(),enterMarket,'main'],['Train + repair / '+points,openBench,'main',1,true]]);
  let tip=campAdvice(),news=G.testResult||G.result;T(tip||'Everyone is in good shape.',14,250,tip?red:mint,1.5,'left',612);if(news)T(news,14,269,G.testResult?G.outcome&&!G.outcome.ok?red:mint:gold,1.25,'left',612);
  phoneFoot([[room?'Leave':'Title',()=>go('home'),'',1],['Journal',()=>journal=true,'',1,true],[haven?'Hit the road':'Break camp',breakCamp,'main',2]])
 }
@@ -4968,8 +4946,8 @@ function phoneJournal(){
  G.crew.forEach((p,i)=>{let y=36+i*50;panel(12,y,616,46,p.quit?edge:team[i]);hero(p,30,y+31);T(p.name+' / '+p.nature,50,y+8,team[i],1.5,'left',230);
   T(G.crew.filter(q=>q!==p).map(q=>{let n=p.bonds?.[q.uid]||0;return q.name+' '+(n>=0?'+':'')+n}).join('   '),618,y+8,tan,1.25,'right',320);T(p.memories?.[0]?.text||'A clean slate.',50,y+27,ivory,1.25,'left',568)});
  T('CHARMS',14,242,gold);T((G.charms||[]).map(k=>CHARMS[k]?.[0]).filter(Boolean).join(', ')||'None yet',84,242,ivory,1.5,'left',540);
- T(G.talk?.[0]||'Trust 3+ or a friendly chat eases irritation.',14,264,mint,1.5,'left',612);
- phoneFoot([['Back to camp',()=>journal=false,'main',1,true]])
+ errands().forEach((e,i)=>T(jobName(e)+' / '+jobState(e)+' / '+jobMeet(e),14,262+i*16,gold,1.25,'left',612));if(!errands().length)T(G.talk?.[0]||'Trust 3+ or a friendly chat eases irritation.',14,264,mint,1.5,'left',612);
+ let box=!isGuest()&&errands().find(e=>e.k==='parcel');phoneFoot([box&&['Open the '+['parcel','crate','letter'][box.p]+' / loses trust',()=>openParcel(box),'',1],['Back to camp',()=>journal=false,'main',1,true]])
 }
 
 const phoneSkills=()=>[...combatSkills,...roadSkills];
@@ -4997,12 +4975,6 @@ function phoneBench(){
  phoneFoot([['Back',()=>desk=false,'',1,true],...[[0,'Train'],[1,'Repair'],[2,'Van']].filter(a=>a[0]!==deskMode).map(([i,a])=>[a,()=>deskMode=i,'',1,true]),deskMode!==2&&['About '+p.name,()=>phoneInfo=true,'',1.4,true],more&&[...more.slice(0,2),'main',1.2,true]])
 }
 
-function phoneShop(){
- phoneTop('Merchant');let cost=prices(),own=onHand(),count=w=>'Have '+(G.van.w.filter(a=>a.w===w).length+G.crew.reduce((a,q)=>a+(q.quit?0:q.w.filter(v=>v===w).length),0));own[7]=count(7);own[9]=count(9);
- [...['3 food','2 fuel','Medical kit','9mm pack x8','Freq shock','Blade +5','Armour +1','Shotgun','Mixed ammo','Bazooka'].map((v,i)=>{let maxed=i===5&&G.weapon>=4||i===6&&G.armor>=4;return [v,own[i],maxed?'MAX':cost[i]+' scrap',maxed?faint:cost[i]>G.bag[4]?red:gold]}),['Sell 4 food','Have '+G.bag[0],'+1 scrap',mint],['Sell 1 kit','Have '+G.bag[2],'+2 scrap',mint]].forEach(([v,have,price,col],i)=>{
-  let x=12+(i%3)*207,y=37+floor(i/3)*61;button(x,y,202,55,'',()=>trade(i));T(v,x+11,y+11,ivory,1.75,'left',180);T(have,x+11,y+34,mint,1.25,'left',100);T(price,x+191,y+33,col,1.5,'right',80)});
- phoneFoot([['Back',()=>go('camp')],['Boot '+bootUsed()+' of '+bootSize(),()=>notify('Goods go in the van. Sort gear before the next raid.',3)]])
-}
 
 function phoneItem(x,y,w,h,a,sel,fn){
  let hot=zone(x,y,w,h,fn);box(x,y,w,h,sel?gold:hot?ivory:a.k==='a'?blue:edge,sel?'#443143':a.k==='a'?'#142849':dark);
@@ -5169,6 +5141,7 @@ function goodSave(g){
  if(g.car&&!PARTS.every(([k])=>num(g.car[k])&&g.car[k]>=0&&g.car[k]<=100))return false;
  if(g.car&&!(goodRide(g.car)&&(g.car.up==null||Array.isArray(g.car.up)&&g.car.up.length<=UPS.length&&g.car.up.every(k=>UPS.some(u=>u[0]===k)))))return false;
  if(g.spares!=null&&!(Array.isArray(g.spares)&&g.spares.length===3&&g.spares.every(n=>int(n,0,SPAREMAX+1))))return false;
+ if(!goodShops(g)||!goodErrands(g)||!goodGangs(g)||!goodMarket(g))return false;
  if(g.offer!=null&&!(typeof g.offer==='object'&&goodRide(g.offer)&&PARTS.every(([k])=>num(g.offer[k])&&g.offer[k]>=0&&g.offer[k]<=100)&&(g.offer.price==null||int(g.offer.price,0,200))))return false;
  if(g.phase==='stuck'&&!(g.stuck&&Object.hasOwn(NODE,g.stuck.to)&&(NODE[g.node]?.links||[]).some(l=>l.to===g.stuck.to)&&(g.stuck.k==='dry'?int(g.stuck.miss,1,5):g.stuck.k==='broke'&&['eng','tyre','batt'].includes(g.stuck.part))))return false;
  return g.crew.every(p=>p&&typeof p.name==='string'&&p.name.length<25&&num(p.hp)&&num(p.max)&&Array.isArray(p.w)&&p.w.length>0&&p.w.length<=6&&p.w.every(w=>int(w,0,arms.length)&&arms[w])&&int(p.eq,0,p.w.length)&&nums(p.pack,6)&&nums(p.ammo,1)&&nums(p.ability,skillNames.length)&&Array.isArray(p.known)&&int(p.role,0,roles.length)&&int(p.perk,0,perks.length)&&int(p.flaw,0,flaws.length)&&int(p.look,0,99)&&int(p.dye,0,99)&&int(p.skin,0,99))
@@ -5664,7 +5637,7 @@ function vehicleArt(x,y,v={}){
 function partsArt(x,y){box(x-12,y-13,24,14,ink,'#5a6b8c',2);r(x-10,y-11,20,2,'#aab6c8');oval(x-4,y-15,6,5,ink);oval(x-4,y-15,3,3,'#8792a8');r(x+4,y-19,3,7,ink);r(x+3,y-20,5,3,gold);r(x-7,y-6,14,3,gold)}
 
 // ---------- the vehicle mission ----------
-const carried=m=>m.k==='radio'||m.k==='parts',wheelName=m=>VEH[m.veh].n.toLowerCase(),wheelTime=m=>m.keys?2.5:max(6,13-best(1)*.6)*(has(1)?.8:1);
+const carried=m=>m.k==='radio'||m.k==='parts'||m.k==='errand',wheelName=m=>VEH[m.veh].n.toLowerCase(),wheelTime=m=>m.keys?2.5:max(6,13-best(1)*.6)*(has(1)?.8:1);
 function placeWheels(m,b,rooms){
  let list=carSpots.map(q=>({...q,at:freePoint(q.x+36,q.y+48)})).filter(q=>q.at&&dist(q.at,{x:q.x+36,y:q.y+44})<26&&dist(q.at,vanSpot)>170&&canReach(q.at)).sort((p,q)=>dist(q.at,vanSpot)-dist(p.at,vanSpot)).slice(0,4);
  if(!list.length)return false;let q=list[b(list.length)],kinds=Object.keys(VEH).filter(k=>k!==(car().kind||'camper'));
@@ -5843,6 +5816,592 @@ function curioPic(k){
 }
 function vanFindArt(a){a.t===9?sparePic(a.ammo):curioPic(a.ammo)}
 </script>
+<script>/*part:traders*/
+'use strict';
+// TRADERS: six people with their own stock, money and memory. Two stalls at a haven, one after an alpha, sometimes one at camp.
+const TRADERS={
+ wrench:{n:'Wrench',job:'Road mechanic',hi:'If it rattles, I can make it rattle less.',yes:'Fine. You drive a hard bargain.',no:'My prices just went up. Keep talking.',look:{look:3,dye:0,skin:1,role:1},wants:['arms','food','kit']},
+ doc:{n:'Doc Marrow',job:'Field medic',hi:'You look terrible. Good for business.',yes:'Discount. Do not tell the others.',no:'Insult me and it costs extra.',look:{look:5,dye:1,skin:0,role:2},wants:['food','part','arms']},
+ sarge:{n:'Sarge',job:'Arms dealer',hi:'Everything on this table works. Mostly.',yes:'Ha! You have nerve. Take it off.',no:'Wrong tone, soldier.',look:{look:1,dye:6,skin:2,role:3},wants:['kit','food','part']},
+ bea:{n:'Mama Bea',job:'Camp cook',hi:'Sit. Eat. Then we talk money.',yes:'For you, sweetheart, a little less.',no:'And I gave you the good chair.',look:{look:4,dye:4,skin:3,role:8},wants:['kit','part','arms']},
+ magpie:{n:'The Magpie',job:'Finder of odd things',hi:'Ask me what it does. Not where I got it.',yes:'You have an eye. I like that.',no:'Oh, now it is suddenly priceless.',look:{look:6,dye:3,skin:0,role:9},wants:['part','arms','food']},
+ dusty:{n:'Dusty',job:'Peddler',hi:'Bit of this, bit of that, none of it cursed.',yes:'Go on then. Before I think about it.',no:'Dusty has feelings, you know.',look:{look:2,dye:2,skin:4,role:0},wants:['kit','food']}};
+const TRUST=['Stranger','Regular','Friend','Family'],TRUSTAT=[0,30,80,150],SHOPNEWS=[['Quiet roads. Fair prices today.',[],1],['Fuel is short. It costs half again.',['fuel'],1.5],['A tanker turned up. Fuel is cheap.',['fuel'],.65],['Bad harvest. Food costs half again.',['food'],1.5],['Somebody found a truck of tins. Food is cheap.',['food'],.6],['Fever up the road. Kits cost half again.',['kit'],1.5],['Army surplus. Ammo is cheap.',['nine','ammo'],.65]];
+// name, how many you get, base price in scrap
+const WARES={food:['Food',3,5],fuel:['Fuel',2,7],kit:['Medical kit',1,10],nine:['9mm pack',8,5],shock:['Freq shock',1,12],ammo:['Mixed ammo',1,14],blade:['Blade +5',1,18],armour:['Armour +1',1,22],manual:['Skill manual',1,34],part:['Part',1,9],curio:['Find',1,10],charm:['Charm',1,45],arm:['Weapon',1,20]};
+const CURIOPRICE=[14,6,10,9,13,14,12],FLOOR=.45;
+let shopTab=0,stall=0,sellPage=0;
+const armPrice=w=>uniqueArms.includes(w)?70:w===9?60:rareArms.includes(w)?45:isGun(w)?({6:20,7:30,8:34,13:26,14:28}[w]||32):round(6+arms[w][2]/8);
+const armWorth=(w,left)=>w===49?0:max(1,round((uniqueArms.includes(w)?20:rareArms.includes(w)?12:isGun(w)?6:2)*(wearLimit[w]&&left!=null?left/wearLimit[w]:1)));
+const trustPoints=id=>G.trust?.[id]||0,trustLevel=id=>TRUSTAT.filter(n=>trustPoints(id)>=n).length-1;
+const sellKind=k=>k==='arm'?'arms':k;
+function shops(){if(!isGuest()&&G.shopAt!==G.level)openTrading();return G.shops||[]}
+function shopOpen(){return shops().length>0}
+const shopLabel=()=>{let a=shops();return a.length>1?'Visit the market':'Visit '+TRADERS[a[0].id].n};
+function openTrading(){
+ let b=rng(G.seed*5+G.level*389+node().idx),haven=node().kind==='haven',due=[...new Set(errands().filter(e=>e.by===G.level).map(e=>e.to))],n=haven?2:G.level>1&&G.bossWin===G.level-1||G.level>2&&b(100)<40?1:0;
+ G.shopAt=G.level;G.shops=[];stall=shopTab=sellPage=0;
+ let list=shuffle(b,Object.keys(TRADERS).filter(k=>!(G.lastTrader||[]).includes(k)));
+ // Somebody waiting for a job is always here.
+ list=[...due,...list.filter(k=>!due.includes(k))];n=min(2,max(n,due.length));
+ if(n)G.lastTrader=list.slice(0,n);
+ for(let id of list.slice(0,n))G.shops.push(makeShop(id,b,haven));
+ let jb=rng(G.seed*11+G.level*631+node().idx);for(let s of G.shops)if(jb(100)<75)s.job=makeJob(s,jb)
+}
+function makeShop(id,b,haven){
+ let t=TRADERS[id],want=t.wants[b(t.wants.length)],guns=shuffle(b,[6,7,8,13,14]),x=[];
+ let add=(k,n,j)=>x.push({k,n,...(j==null?{}:{j})});
+ add('food',id==='bea'?6:2);add('fuel',id==='wrench'?5:2);add('kit',id==='doc'?5:2);
+ if(id==='wrench'){add('part',1,0);add('part',2,1);add('part',2,2);add('curio',1,0);add('blade',1)}
+ if(id==='doc'){add('curio',1,5);add('curio',2,2);add('shock',2);add('manual',1);add('armour',1)}
+ if(id==='sarge'){add('nine',4);add('ammo',3);add('arm',1,guns[0]);add(...(b(3)?['arm',1,guns[1]]:['arm',1,9]));add(b(2)?'blade':'armour',1)}
+ if(id==='bea'){add('curio',2,3);add('curio',1,2);add('nine',1);add('curio',1,1)}
+ if(id==='magpie'){let c=newCharm(),w=newUnique();if(b(2)&&c!=null)add('charm',1,c);else if(w!=null)add('arm',1,w);add('curio',2,4);add('curio',1,6);add('manual',1);add('shock',1)}
+ if(id==='dusty'){add('nine',2);add('shock',1);add('part',1,b(3));add('arm',1,guns[0]);add(b(2)?'blade':'armour',1);add('curio',1,b(7))}
+ x=x.filter(a=>sellKind(a.k)!==want);
+ // Friends get to see what is under the counter.
+ if(trustLevel(id)>1&&x.length<9&&!x.some(a=>a.k==='charm')){let c=newCharm(),w=newUnique();if(c!=null&&(w==null||b(2)))x.push({k:'charm',n:1,j:c,rare:1});else if(w!=null)x.push({k:'arm',n:1,j:w,rare:1})}
+ let deals=x.map((a,i)=>i).filter(i=>!['food','fuel','kit'].includes(x[i].k)&&!x[i].rare);if(deals.length)x[deals[b(deals.length)]].deal=1;
+ let s={id,x:x.slice(0,9),want,news:b(SHOPNEWS.length),hag:0,luck:b(100),purse:12+b(10)+floor(G.level/2)+(haven?8:0)};
+ s.swap=makeSwap(s,b);return s
+}
+// One straight swap a visit: something you have plenty of for something they sell. No scrap changes hands.
+const SWAPS={food:1.7,kit:6,fuel:3.5,part:6};
+function makeSwap(s,b){
+ let gets=s.x.filter(a=>!['food','fuel','blade','armour'].includes(a.k)&&!a.rare&&basePrice(a)>8);if(!gets.length)return null;
+ let get=gets[b(gets.length)],worth=basePrice(get),list=[];
+ for(let k of ['food','kit','fuel'])if(k!==get.k)list.push({k,n:clamp(ceilTime(worth*.9/SWAPS[k]),1,12)});
+ if(get.k!=='part')list.push({k:'part',j:1+b(2),n:clamp(ceilTime(worth*.9/6),1,4)});
+ let can=list.filter(a=>wareCount(a.k,a.j)>=a.n+(a.k==='fuel'?3:0)),pickFrom=can.length?can:list;
+ return {give:pickFrom[b(pickFrom.length)],get:{k:get.k,...(get.j==null?{}:{j:get.j})}}
+}
+function basePrice(a){return a.k==='part'?[13,9,9][a.j]:a.k==='curio'?CURIOPRICE[a.j]:a.k==='arm'?armPrice(a.j):a.k==='blade'?18+10*G.weapon:a.k==='armour'?22+12*G.armor:WARES[a.k][2]}
+function priceOf(s,a){
+ let base=basePrice(a),news=SHOPNEWS[s.news],m=(a.deal?.6:1)*(news[1].includes(a.k)?news[2]:1)*(s.hag>0?.85:s.hag<0?1.1:1)*(1-.05*trustLevel(s.id));
+ return max(1,ceilTime(base*max(FLOOR,m)-1e-6))
+}
+const wareName=a=>a.k==='part'?SPARES[a.j][1]:a.k==='curio'?CURIOS[a.j][0]:a.k==='charm'?CHARMS[a.j][0]:a.k==='arm'?arms[a.j][0]:WARES[a.k][0];
+const wareLabel=a=>a.k==='nine'?'9mm x8':(WARES[a.k][1]>1?WARES[a.k][1]+' ':'')+wareName(a);
+function wareCount(k,j){recount();return k==='food'?G.bag[0]:k==='fuel'?G.bag[1]:k==='kit'?G.bag[2]:k==='nine'?G.bag[3]:k==='shock'?G.toys:k==='part'?spares()[j]:k==='arm'?G.van.w.filter(a=>a.w===j).length+G.crew.reduce((n,p)=>n+(p.quit?0:p.w.filter(w=>w===j).length),0):0}
+// What it does, or how many you already have.
+function wareNote(a){
+ if(a.k==='curio')return CURIOS[a.j][1];if(a.k==='charm')return CHARMS[a.j][1];if(a.k==='manual')return '+1 combat skill';
+ if(a.k==='blade')return 'Level '+G.weapon+' of 4';if(a.k==='armour')return 'Level '+G.armor+' of 4';
+ if(a.k==='ammo')return 'Rounds for every gun you own';
+ return 'Have '+wareCount(a.k,a.j)
+}
+function takeArm(w){
+ let boot=bootRoom('w',w)>0,p=G.crew.find(p=>!p.quit&&p.hp>0&&p.w.length<6&&!atCopyLimit(p,w));if(!boot&&!p)return 'Trunk and hands are full';
+ if(boot)G.van.w.push({w,left:null});else addWeapon(p,w);
+ if(isGun(w)){let j=slot(w),n=packs[j],put=min(n,bootRoom(3,j));G.van.ammo[j]+=put;(p||G.crew.find(p=>!p.quit&&p.hp>0)).ammo[j]+=n-put}
+}
+function mixedAmmo(){
+ let live=G.crew.filter(p=>!p.quit&&p.hp>0),sold=0,served=new Set();
+ for(let p of live)for(let j of new Set(p.w.filter(isGun).map(slot))){let n=ceilTime(packs[j]/2);p.ammo[j]+=n;sold+=n;served.add(j)}
+ if(live.length)for(let j of new Set(G.van.w.map(a=>a.w).filter(isGun).map(slot))){if(served.has(j))continue;let n=ceilTime(packs[j]/2),put=min(n,bootRoom(3,j));G.van.ammo[j]+=put;live[0].ammo[j]+=n-put;sold+=n}
+ return sold
+}
+// Hands the goods over. Returns the reason if it cannot.
+function giveWare(a,p){
+ let {k,j}=a;
+ if(k==='food')stock(0,3);else if(k==='fuel')stock(1,2);else if(k==='kit')stock(2,1);else if(k==='nine')stock(3,8);else if(k==='shock')stock(6,1);
+ else if(k==='ammo'){if(!mixedAmmo())return 'No guns to load'}
+ else if(k==='blade'){if(G.weapon>=4)return 'Fully upgraded';G.weapon++}
+ else if(k==='armour'){if(G.armor>=4)return 'Fully upgraded';G.armor++}
+ else if(k==='part'){if(spares()[j]>=SPAREMAX)return 'No room for another '+SPARES[j][2];spares()[j]++}
+ else if(k==='curio')a.said=openCurio(j,p);
+ else if(k==='manual')lootUnique(p,{t:8});
+ else if(k==='charm'){if(charm(j))return 'You already have one';(G.charms??=[]).push(j)}
+ else if(k==='arm')return takeArm(j)
+}
+function earnTrust(id,n){
+ let old=trustLevel(id);(G.trust??={})[id]=min(999,trustPoints(id)+n);let now=trustLevel(id);if(now<=old)return '';
+ stock(2,1);return TRADERS[id].n+' trusts you more: '+TRUST[now]+'. Prices fall 5%, and here is a free kit.'
+}
+function sellList(s){
+ let hot=k=>s.want===k?2:1,news=SHOPNEWS[s.news],m=k=>hot(k)*(news[1].includes(k)&&news[2]>1?1.5:1),out=[];
+ let add=(k,n,label,have,price,extra={})=>{if(have>=n)out.push({k,label,have:'Have '+have,price:max(1,floor(price)),hot:s.want===k,...extra})};
+ add('food',4,'4 food',G.bag[0],m('food'));add('kit',1,'1 kit',G.bag[2],2*m('kit'));add('fuel',1,'1 fuel',G.bag[1],m('fuel'));add('shock',1,'1 shock',G.toys,3);
+ SPARES.forEach((a,j)=>add('part',1,a[1],spares()[j],(j?3:4)*m('part'),{j}));
+ G.van.w.forEach((a,i)=>{if(a.w!==49)out.push({k:'arms',label:arms[a.w][0],have:'In the trunk',price:armWorth(a.w,a.left)*hot('arms'),hot:s.want==='arms',boot:i,w:a.w})});
+ G.crew.forEach((p,c)=>{if(!p.quit&&p.hp>0&&p.w.filter(w=>w!==49).length>1)p.w.forEach((w,i)=>{if(w!==49&&i!==p.eq)out.push({k:'arms',label:arms[w][0],have:p.name+"'s bag",price:armWorth(w,p.wear[w])*hot('arms'),hot:s.want==='arms',crew:c,slot:i,w})})});
+ for(let a of out)a.price=min(a.price,s.purse);return out
+}
+const haggleOdds=id=>min(90,40+best(9)*5+(has(9)?10:0)+trustLevel(id)*8);
+// Every deal goes through here, on the host or in solo play. who is the seat that asked.
+function shopAction(who,op,at,i,tag){
+ let s=shops()[at];if(page!=='shop'||isGuest()||!s||!Number.isInteger(i))return;
+ let t=TRADERS[s.id],p=G.crew[who]?.hp>0&&!G.crew[who].quit?G.crew[who]:G.crew.find(q=>q.hp>0&&!q.quit),say='';if(!p)return;
+ if(op==='buy'){
+  let a=s.x[i];if(!a||a.n<1)return notify('Sold out');let cost=priceOf(s,a);if(G.bag[4]<cost)return notify('Need '+cost+' scrap');
+  delete a.said;let why=giveWare(a,p);if(why)return notify(why);
+  a.n--;stock(4,-cost);say=earnTrust(s.id,cost);notify(say||a.said||'Bought '+wareLabel(a)+(a.k==='arm'?'. It is in the trunk or a free hand':''),say?5:3);delete a.said;beep(750,.18,.06,'square',1150)
+ }else if(op==='sell'){
+  let a=sellList(s)[i];if(!a||tag!==sellTag(a))return;if(s.purse<1)return notify(t.n+' has no scrap left');
+  if(a.crew!=null&&hosting()&&who!==a.crew&&human(a.crew))return notify('That is '+G.crew[a.crew].name+"'s to sell");
+  if(a.k==='food')stock(0,-4);else if(a.k==='kit')stock(2,-1);else if(a.k==='fuel')stock(1,-1);else if(a.k==='shock')stock(6,-1);else if(a.k==='part')spares()[a.j]--;
+  else if(a.boot!=null)G.van.w.splice(a.boot,1);else{let q=G.crew[a.crew],item=takeOut(q,a.slot);if(item?.count)q.ammo[slot(a.w)]+=item.count}
+  s.purse-=a.price;stock(4,a.price);say=earnTrust(s.id,ceilTime(a.price/2));notify(say||'Sold '+a.label+' / +'+a.price+' scrap',say?5:2);beep(660,.12,.05,'triangle',880)
+ }else if(op==='haggle'){
+  if(s.hag)return notify('You already haggled today');s.hag=s.luck<haggleOdds(s.id)?1:-1;practice(p,9,4);notify(s.hag>0?'"'+t.yes+'" Everything 15% off':'"'+t.no+'" Everything 10% dearer',4);beep(s.hag>0?620:180,.3,.05,'triangle',s.hag>0?1100:90)
+ }else if(op==='swap'){
+  let w=s.swap;if(!w)return;let g=w.give;if(wareCount(g.k,g.j)<g.n)return notify('Need '+swapText(g));
+  let get={...w.get},why=giveWare(get,p);if(why)return notify(why);
+  if(g.k==='part')spares()[g.j]-=g.n;else stock({food:0,fuel:1,kit:2}[g.k],-g.n);
+  s.swap=null;say=earnTrust(s.id,8);notify(say||'Swapped for '+wareLabel(get),4);beep(520,.2,.05,'triangle',1040)
+ }else if(op==='job'){if(!s.job||tag!==jobTag(s.job))return;takeJob(s)
+ }else if(op==='hand'){let e=errands()[i];if(!e||tag!==jobTag(e))return;finishErrand(s,e,p)
+ }else return;
+ recount();checkpoint()
+}
+const sellTag=a=>[a.k,a.j,a.w,a.boot,a.crew,a.slot].join(),swapText=g=>g.n+' '+(g.k==='part'?g.n>1?['engines','tyres','batteries'][g.j]:SPARES[g.j][2]:g.k==='kit'?g.n>1?'kits':'kit':g.k);
+function shopDo(op,i=0,tag){let at=min(stall,shops().length-1);if(isGuest())sendHost({t:'shop',op,at,index:i,tag,rev:room.rev});else shopAction(mySeat(),op,at,i,tag)}
+const own=()=>{buttons.at(-1).local=true};
+
+// ---------- pages ----------
+function musicShop(){
+ followStall(); let list=shops();if(!list.length)return go('camp');stall=min(stall,list.length-1);
+ if(phoneNow)return phoneShop();
+ let s=list[stall],t=TRADERS[s.id],lv=trustLevel(s.id),news=SHOPNEWS[s.news],top=87;stepTitle(list.length>1?inMarket()?PLACES[placeHere()]:'Haven market':inMarket()?PLACES[placeHere()]:'Trader');
+ if(list.length>1){list.forEach((a,i)=>{button(27+i*82,87,78,20,TRADERS[a.id].n,()=>{stall=i;sellPage=0},i===stall?'main':'');own()});top=112}
+ panel(27,top,160,286-top,gold,dark);r(34,top+8,44,52,'#1d2742');r(34,top+50,44,10,'#3a2c3f');hero(t.look,56,top+57,2.5);
+ txt(t.n,86,top+10,gold,1.4,'left',1,96);txt(t.job,86,top+26,faint,1,'left',1,96);txt(TRUST[lv],86,top+39,mint);
+ for(let i=0;i<4;i++)r(86+i*13,top+50,10,4,i<=lv?mint:edge);
+ let y=top+70;wrap(s.hag>0?t.yes:s.hag<0?t.no:t.hi,35,y,24,ivory,1,11);y+=36;wrap(news[0],35,y,24,news[2]===1?faint:news[2]<1?mint:red,1,11);
+ if(list.length<2)txt('5% off for each trust step',35,y+30,faint,1,'left',1,146);
+ txt('Wants '+({arms:'weapons',food:'food',kit:'med kits',part:'van parts'}[s.want])+' / pays double',35,256,gold,1,'left',1,146);txt('Has '+s.purse+' scrap to spend',35,270,s.purse?tan:red,1,'left',1,146);
+ if(s.hag)txt(s.hag>0?'15% off today':'10% dearer today',107,301,s.hag>0?mint:red,1,'center');else{button(27,291,160,24,'Haggle / '+haggleOdds(s.id)+'%',()=>shopDo('haggle'));own()}
+ ['Buy','Sell',jobTab(s)].forEach((a,i)=>{button(197+i*84,87,80,20,a,()=>{shopTab=i;sellPage=0},shopTab===i?'main':'');own()});
+ txt('Trunk '+bootUsed()+' of '+bootSize(),612,94,faint,1,'right');
+ if(shopTab===2)shopJobs(s);else if(!shopTab){s.x.forEach((a,i)=>{let x=197+(i%2)*209,Y=112+floor(i/2)*35,cost=priceOf(s,a),out=a.n<1;if(out)panel(x,Y,205,31);else{button(x,Y,205,31,'',()=>shopDo('buy',i));own()}
+   txt(wareLabel(a),x+8,Y+6,out?faint:a.rare?gold:ivory,1.15,'left',1,118);txt(wareNote(a),x+8,Y+19,out?edge:mint,1,'left',1,a.deal&&!out?120:140);
+   txt(out?'Sold out':cost+' scrap',x+197,Y+6,out?faint:cost>G.bag[4]?red:gold,1.15,'right');if(!out)txt(a.deal?'Deal / '+a.n+' left':a.n+' left',x+197,Y+19,a.deal?gold:faint,1,'right')})}
+ else sellGrid(s,10,(a,i,k)=>{let x=197+(k%2)*209,Y=112+floor(k/2)*35;button(x,Y,205,31,'',()=>shopDo('sell',i,sellTag(a)));own();txt(a.label,x+8,Y+6,ivory,1.15,'left',1,125);txt(a.have,x+8,Y+19,mint,1,'left',1,125);txt('+'+a.price+' scrap',x+197,Y+6,a.price?gold:faint,1.15,'right');if(a.hot)txt('Wanted',x+197,Y+19,gold,1,'right')},()=>txt('Nothing to sell. Weapons in hand are not listed.',204,124,faint));
+ if(!shopTab){if(s.swap){let g=s.swap.give,ok=wareCount(g.k,g.j)>=g.n;button(197,291,414,24,'Swap / give '+swapText(g)+' for '+wareLabel(s.swap.get),()=>shopDo('swap'),ok?'main':'');own()}else txt('No more swaps today',404,301,faint,1,'center')}
+ else if(shopTab===1&&sellPages(s,10)>1){button(197,291,414,24,'More / page '+(sellPage+1)+' of '+sellPages(s,10),()=>sellPage=(sellPage+1)%sellPages(s,10));own()}
+ if(isGuest())txt('The host closes the shop.',28,330,faint);else if(inMarket()){button(27,321,78,24,'Step back',shopBack);button(109,321,78,24,'To camp',leaveMarket)}else button(27,321,115,24,'Back',shopBack);
+ txt('Stock and prices change with every trader.',612,330,faint,1,'right')
+}
+const sellPages=(s,n)=>max(1,ceilTime(sellList(s).length/n));
+function sellGrid(s,n,one,none){let all=sellList(s);sellPage=min(sellPage,sellPages(s,n)-1);if(!all.length)return none();all.slice(sellPage*n,sellPage*n+n).forEach((a,k)=>one(a,sellPage*n+k,k))}
+function phoneShop(){
+ let list=shops(),s=list[stall],t=TRADERS[s.id],lv=trustLevel(s.id),news=SHOPNEWS[s.news];phoneTop(inMarket()?PLACES[placeHere()]:list.length>1?'Market':'Trader');
+ panel(12,34,616,40,gold,dark);hero(t.look,34,70,1.9);T(t.n,58,40,gold,1.6,'left',130);T(TRUST[lv]+' / has '+s.purse,58,58,mint,1.25,'left',130);
+ T(s.hag>0?t.yes:s.hag<0?t.no:t.hi,196,40,ivory,1.25,'left',424);T(news[0]+' Wants '+({arms:'weapons',food:'food',kit:'med kits',part:'van parts'}[s.want])+', pays double.',196,58,news[2]===1?faint:news[2]<1?mint:red,1.25,'left',424);
+ let tabs=[['Buy',()=>{shopTab=0},shopTab?'':'main'],['Sell',()=>{shopTab=1;sellPage=0},shopTab===1?'main':''],[jobTab(s),()=>{shopTab=2},shopTab===2?'main':'']];
+ if(list.length>1)tabs.push(['See '+TRADERS[list[1-stall].id].n,()=>{stall=1-stall;sellPage=0},'',1.5]);
+ tabs.push([s.hag?s.hag>0?'15% off':'10% dearer':'Haggle '+haggleOdds(s.id)+'%',()=>shopDo('haggle'),'',1.5]);
+ if(shopTab===1&&sellPages(s,9)>1)tabs.push(['Page '+(sellPage+1)+' of '+sellPages(s,9),()=>sellPage=(sellPage+1)%sellPages(s,9),'',1.4]);
+ phoneRow(12,79,616,34,tabs.map(a=>[a[0],a[1],a[2],a[3]||1,true]));
+ let cell=(k,name,note,price,col,extra,fn)=>{let x=12+(k%3)*207,y=118+floor(k/3)*50;if(fn){button(x,y,202,46,'',fn);own()}else panel(x,y,202,46);T(name,x+10,y+8,fn?ivory:faint,1.5,'left',182);T(note,x+10,y+28,mint,1.25,'left',112);T(price,x+192,y+27,col,1.4,'right',74);if(extra)T(extra,x+192,y+8,gold,1.1,'right',50)};
+ if(shopTab===2)phoneJobs(s);else if(!shopTab)s.x.forEach((a,i)=>{let cost=priceOf(s,a),out=a.n<1;cell(i,wareLabel(a),wareNote(a),out?'Sold out':cost+' scrap',out?faint:cost>G.bag[4]?red:gold,a.deal&&!out?'DEAL':'',out?null:()=>shopDo('buy',i))});
+ else sellGrid(s,9,(a,i,k)=>cell(k,a.label,a.have,'+'+a.price+' scrap',a.price?gold:faint,a.hot?'WANTED':'',()=>shopDo('sell',i,sellTag(a))),()=>T('Nothing to sell. Weapons in hand are not listed.',16,130,faint,1.5));
+ let g=s.swap?.give,foot=[];if(!isGuest()){foot.push(['Back',shopBack]);if(inMarket())foot.push(['To camp',leaveMarket])}
+ foot.push(s.swap?['Give '+swapText(g)+' for '+wareLabel(s.swap.get),()=>shopDo('swap'),wareCount(g.k,g.j)>=g.n?'main':'',3,true]:['No more swaps today',()=>{},'',3,true]);phoneFoot(foot)
+}
+// A saved trader is only trusted if every number in it can be used.
+function goodShops(g){
+ let int=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<hi,ware=a=>a&&Object.hasOwn(WARES,a.k)&&(a.k==='part'?int(a.j,0,3):a.k==='curio'?int(a.j,0,CURIOS.length):a.k==='charm'?int(a.j,0,CHARMS.length):a.k==='arm'?int(a.j,0,arms.length)&&a.j!==49:true);
+ if(g.trust!=null&&!(typeof g.trust==='object'&&Object.entries(g.trust).every(([k,n])=>Object.hasOwn(TRADERS,k)&&int(n,0,1000))))return false;
+ if(g.lastTrader!=null&&!(Array.isArray(g.lastTrader)&&g.lastTrader.length<4))return false;
+ return g.shops==null||Array.isArray(g.shops)&&g.shops.length<3&&g.shops.every(s=>s&&Object.hasOwn(TRADERS,s.id)&&Array.isArray(s.x)&&s.x.length<10&&s.x.every(a=>ware(a)&&int(a.n,0,20))&&['arms','food','kit','part'].includes(s.want)&&int(s.news,0,SHOPNEWS.length)&&int(s.hag,-1,2)&&int(s.luck,0,100)&&int(s.purse,0,200)&&(s.swap==null||ware(s.swap.give)&&['food','kit','fuel','part'].includes(s.swap.give.k)&&int(s.swap.give.n,1,20)&&ware(s.swap.get)))
+}
+</script>
+<script>/*part:errands*/
+'use strict';
+// ERRANDS: jobs from traders. Each one names a stop, and whoever is waiting for it is certain to be there.
+const FETCH={wrench:'toolbox',doc:'surgery case',sarge:'dog tags',bea:'recipe tin',magpie:'music box',dusty:'lucky hat'};
+const PARCELS=[['Ticking parcel','Swarm comes 10s sooner'],['Heavy crate','Each road burns 1 more fuel'],['Sealed letter','Weighs nothing']];
+const ERRANDS=2,errands=()=>G?.errands||[];
+const theirs=e=>TRADERS[e.id].n+"'s "+FETCH[e.id];
+const partWord=(j,n)=>n>1?['engines','tyres','batteries'][j]:SPARES[j][2],needText=e=>e.n+' '+(e.w.k==='part'?partWord(e.w.j,e.n):{food:'food',kit:e.n>1?'med kits':'med kit',shock:e.n>1?'freq shocks':'freq shock'}[e.w.k]);
+const jobName=e=>e.k==='bring'?'Bring '+needText(e):e.k==='parcel'?PARCELS[e.p][0]+' for '+TRADERS[e.to].n:e.k==='fetch'?'Find '+theirs(e):'Clear '+e.n+' monsters';
+const jobMeet=e=>TRADERS[e.to].n+' waits at stop '+e.by,jobReward=e=>'Pays '+wareLabel({...e.pay,n:1});
+const hunted=e=>min(e.n,max(0,G.kills-(e.from||0)));
+const jobReady=e=>e.k==='bring'?wareCount(e.w.k,e.w.j)>=e.n:e.k==='parcel'?true:e.k==='fetch'?!!e.st:hunted(e)>=e.n;
+const jobState=e=>e.k==='bring'?'Have '+min(e.n,wareCount(e.w.k,e.w.j))+' of '+e.n:e.k==='parcel'?PARCELS[e.p][1]:e.k==='fetch'?e.st?'Found. It is in the van':'In the next place you search':hunted(e)+' of '+e.n+' cleared';
+const jobHere=e=>(G.shops||[]).some(s=>s.id===e.to)&&G.shopAt===G.level,jobTag=e=>[e.id,e.k,e.to,e.by].join();
+const parcel=p=>errands().some(e=>e.k==='parcel'&&e.p===p);
+// Fewest roads from here to any ending, so nobody is ever told to wait past the end of the trip.
+function roadsLeft(){
+ let at=[node().id],seen=new Set(at);
+ for(let n=0;n<25;n++){if(at.some(k=>NODE[k].kind==='end'))return n;at=[...new Set(at.flatMap(k=>NODE[k].links.map(l=>l.to)))].filter(k=>!seen.has(k));at.forEach(k=>seen.add(k))}
+ return 0
+}
+function jobPrize(b,rich){
+ let c=newCharm(),w=newUnique(),low=[{k:'curio',j:6},{k:'curio',j:0},{k:'part',j:0},{k:'shock'},{k:'curio',j:4}],high=[{k:'manual'},...(c==null?[]:[{k:'charm',j:c}]),...(w==null?[]:[{k:'arm',j:w}]),{k:'arm',j:rareArms[b(rareArms.length)]},...(G.armor<4?[{k:'armour'}]:[]),...(G.weapon<4?[{k:'blade'}]:[])];
+ let list=rich?high:low;return list[b(list.length)]
+}
+function makeJob(s,b){
+ // Offers on the next table count too, or two people could promise the same stop.
+ let left=roadsLeft(),all=errands().concat((G.shops||[]).map(q=>q.job).filter(Boolean));if(left<2||errands().length>=ERRANDS||all.some(e=>e.id===s.id||e.to===s.id))return null;
+ let busy=all.map(e=>e.by),by=G.level+min(left,2+b(2));while(busy.includes(by)&&by>G.level+1)by--;if(busy.includes(by))return null;
+ let kinds={wrench:['bring','bring','fetch','hunt'],doc:['bring','parcel','fetch'],sarge:['hunt','hunt','parcel','fetch'],bea:['bring','parcel','fetch'],magpie:['fetch','fetch','parcel'],dusty:['bring','parcel','hunt']}[s.id],k=kinds[b(kinds.length)],e={id:s.id,k,to:s.id,by};
+ if(k==='bring'){
+  let wants={wrench:[['part',2,2],['part',1,2],['part',0,1]],doc:[['shock',null,2],['food',null,8]],bea:[['kit',null,3],['part',2,1]],dusty:[['kit',null,2],['part',1,1],['food',null,9]]}[s.id].filter(([k,j])=>!s.x.some(a=>a.k===k&&(j==null||a.j===j)&&!(k==='part')));
+  // Ask for something the crew does not already have in the van.
+  let short=wants.filter(([k,j,n])=>wareCount(k,j)<n);if(!short.length)return null;let [q,j,n]=short[b(short.length)];Object.assign(e,{w:{k:q,...(j==null?{}:{j})},n,pay:jobPrize(b,q==='part'&&(n>1||j===0))})
+ }else if(k==='parcel'){
+  let to=Object.keys(TRADERS).filter(t=>t!==s.id&&!all.some(e=>e.to===t||e.id===t)&&!(G.shops||[]).some(q=>q.id===t));if(!to.length)return null;
+  e.to=to[b(to.length)];e.p=b(3);e.pay=jobPrize(b,e.p<2)
+ }else if(k==='fetch')e.st=0,e.pay=jobPrize(b,true);
+ else{e.n=24+G.level*2+b(8);e.pay=jobPrize(b,b(3)>0)}
+ return e
+}
+function dropTrust(id,n){(G.trust??={})[id]=max(0,trustPoints(id)-n)}
+function takeJob(s){
+ let e=s.job;if(!e)return;if(errands().length>=ERRANDS)return notify('Two jobs at a time. Finish one first');
+ s.job=null;if(e.k==='hunt')e.from=G.kills;(G.errands??=[]).push(e);notify(e.k==='parcel'?PARCELS[e.p][0]+' is in the van. '+jobMeet(e)+'.':jobName(e)+'. '+jobMeet(e)+'.',5);beep(520,.2,.05,'triangle',780)
+}
+function finishErrand(s,e,p){
+ if(!e||e.to!==s.id)return;if(!jobReady(e))return notify(jobName(e)+' / '+jobState(e).toLowerCase());
+ let pay={...e.pay},why=giveWare(pay,p),what=wareLabel(pay);if(why){let n=max(6,round(basePrice(pay)/3));stock(4,n);what=n+' scrap instead'}
+ if(e.k==='bring'){if(e.w.k==='part')spares()[e.w.j]-=e.n;else stock({food:0,kit:2,shock:6}[e.w.k],-e.n)}
+ G.errands.splice(G.errands.indexOf(e),1);G.jobsDone=(G.jobsDone||0)+1;
+ let say=earnTrust(e.id,25);if(e.to!==e.id)say=earnTrust(e.to,15)||say;spirit(2);notify('Job done. You got '+what+'.'+(say?' '+say:''),6);beep(523,.2,.06,'triangle',523);beep(784,.35,.06,'triangle',784,.16)
+}
+// Nobody checks what is in the box. They do find out.
+function openParcel(e){
+ if(isGuest()||e?.k!=='parcel'||!G.errands.includes(e))return;
+ G.errands.splice(G.errands.indexOf(e),1);dropTrust(e.id,40);dropTrust(e.to,20);
+ let got=e.p===0?(stock(6,2),'2 freq shocks'):e.p===1?(addSpare(rand(3)),addSpare(rand(3)),stock(0,3),'2 van parts and 3 food'):(stock(4,12),'12 scrap');
+ notify('Inside: '+got+'. '+TRADERS[e.id].n+' will hear about this.',5);checkpoint()
+}
+// Called on reaching a stop. Missed appointments cost trust, the rest are worth a reminder.
+function errandNews(){
+ let s='';for(let e of [...errands()]){
+  if(e.by<G.level){G.errands.splice(G.errands.indexOf(e),1);dropTrust(e.id,15);s+=' '+TRADERS[e.to].n+' waited at stop '+e.by+' and left. Trust lost.'}
+  else if(e.by===G.level)s+=' '+TRADERS[e.to].n+' is waiting at camp here.'
+ }
+ return s
+}
+// The thing a trader lost turns up in the next place the crew searches.
+function placeErrand(b){
+ let e=errands().find(e=>e.k==='fetch'&&!e.st);if(!e||G.roadside||onEnd()||node().kind==='haven')return;
+ let far=s=>Math.hypot(s.x+s.w/2-vanSpot.x,s.y+s.dep/2-vanSpot.y),rooms=spots.filter(s=>!s.hall).sort((a,z)=>far(z)-far(a)).filter(s=>!jobs().some(m=>m.room===s.label)).slice(0,5);if(!rooms.length)return;
+ let s=rooms[b(rooms.length)];G.missions.push({k:'errand',st:0,t:0,by:null,...roomPoint(s,b),room:s.label,who:e.id})
+}
+function errandAboard(m){
+ let e=errands().find(e=>e.k==='fetch'&&e.id===m.who);if(e)e.st=1;stock(4,1);
+ finishJob(m,(e?theirs(e):'It')+' is in the van.'+(e?' '+jobMeet(e):''))
+}
+function huntTick(){for(let e of errands())if(e.k==='hunt'&&!e.st&&hunted(e)>=e.n){e.st=1;notify(e.n+' monsters cleared. '+jobMeet(e)+'.',4);beep(784,.3,.05,'triangle',1040)}}
+
+// ---------- pages ----------
+const jobsHere=()=>errands().filter(e=>jobHere(e)&&jobReady(e)).length,jobTab=s=>s.job||errands().some(e=>e.to===s.id)?'Jobs !':'Jobs';
+function jobCards(s){
+ let out=errands().map((e,i)=>({e,i,here:e.to===s.id,ok:e.to===s.id&&jobReady(e)}));if(s.job)out.unshift({e:s.job,offer:1});return out
+}
+const jobButton=(a,at)=>a.offer?['Take it',()=>shopDo('job',0,jobTag(a.e)),'main']:a.ok?['Hand over',()=>shopDo('hand',a.i,jobTag(a.e)),'main']:null;
+function shopJobs(s){
+ let list=jobCards(s);if(!list.length)txt('No jobs from '+TRADERS[s.id].n+' today.',204,124,faint);
+ list.forEach((a,k)=>{let y=112+k*59,b=jobButton(a);panel(197,y,414,57,a.offer?gold:a.ok?mint:edge,dark);
+  txt(a.offer?'New job':a.ok?'Ready':'Your job',205,y+6,a.offer?gold:a.ok?mint:faint);txt(jobName(a.e),262,y+5,ivory,1.25,'left',1,340);
+  txt(jobReward(a.e)+' and 25 trust',205,y+20,gold,1,'left',1,300);txt(jobMeet(a.e)+(a.e.by===G.level?' / today':''),205,y+31,a.e.by===G.level?mint:tan,1,'left',1,300);txt(jobState(a.e),205,y+42,mint,1,'left',1,300);
+  if(b){button(521,y+24,82,25,...b);own()}});
+ txt(errands().length+' of '+ERRANDS+' jobs taken. A missed meeting costs trust.',404,301,faint,1,'center')
+}
+function phoneJobs(s){
+ let list=jobCards(s);if(!list.length)T('No jobs from '+TRADERS[s.id].n+' today.',16,130,faint,1.5);
+ list.forEach((a,k)=>{let y=118+k*50,b=jobButton(a);panel(12,y,616,46,a.offer?gold:a.ok?mint:edge,dark);
+  T((a.offer?'New: ':'')+jobName(a.e)+' / '+jobReward(a.e),22,y+7,a.offer?gold:ivory,1.5,'left',b?455:596);T(jobMeet(a.e)+' / '+jobState(a.e),22,y+27,mint,1.25,'left',b?455:596);
+  if(b){button(490,y+5,130,36,...b,1.5);own()}})
+}
+function journalJobs(){
+ if(!errands().length)return false;
+ errands().forEach((e,i)=>{txt(jobName(e)+' / '+jobState(e),32,284+i*12,gold,1,'left',1,300);txt(jobMeet(e)+' / '+jobReward(e),340,284+i*12,ivory,1,'left',1,270)});
+ let e=errands().find(e=>e.k==='parcel');if(e&&!isGuest())button(270,310,200,24,'Open the '+['parcel','crate','letter'][e.p]+' / loses trust',()=>openParcel(e));
+ return true
+}
+function goodErrands(g){
+ let int=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<hi,who=k=>typeof k==='string'&&Object.hasOwn(TRADERS,k),pay=a=>a&&Object.hasOwn(WARES,a.k)&&(a.k==='part'?int(a.j,0,3):a.k==='curio'?int(a.j,0,CURIOS.length):a.k==='charm'?int(a.j,0,CHARMS.length):a.k==='arm'?int(a.j,0,arms.length)&&a.j!==49:true);
+ let job=e=>e&&who(e.id)&&who(e.to)&&int(e.by,1,40)&&pay(e.pay)&&(e.k==='bring'?e.w&&['part','food','kit','shock'].includes(e.w.k)&&pay(e.w)&&int(e.n,1,20):e.k==='parcel'?int(e.p,0,3):e.k==='fetch'?int(e.st,0,2):e.k==='hunt'&&int(e.n,1,200)&&(e.from==null||int(e.from,0,1e6)));
+ return (g.errands==null||Array.isArray(g.errands)&&g.errands.length<=ERRANDS&&g.errands.every(job))&&(g.shops||[]).every(s=>s.job==null||job(s.job))
+}
+</script>
+<script>/*part:rivals*/
+'use strict';
+// RIVALS: other survivors working the same place. Their shared state lives in ride.gang, so guests see it too.
+const GANGS=[['The Rust Dogs','#ff8a4a',4],['Low Road Crew','#8fd0ff',2],['The Magnolias','#f49ad0',3],['Night Jars','#c6a4ff',0]];
+const MOOD=['Neutral','Friendly','Hostile','Leaving'],GCOL=['#ffcc61','#42f4db','#ff5871','#adbed9'],GANGDOT='#c98bff';
+const gang=()=>ride?.gang?.m||[],gangName=()=>GANGS[ride.gang.k][0],hostiles=()=>ride?.gang?.mood===2?gang():[],allFoes=()=>hostiles().length?mobs.concat(hostiles()):mobs;
+const PERSON=[[-8,9-28/.8,8,11]];
+let brains=new Map();
+function placeGang(b){
+ brains=new Map();ride.gang=null;let n=node();if(G.roadside||G.level<3||['haven','end'].includes(n.kind)||bossTier()&&G.level<8)return;
+ let after=jobs().find(m=>m.k==='errand');if(b(100)>=(after?55:30))return;
+ let k=b(GANGS.length),past=G.gangs?.[k]||0,far=s=>Math.hypot(s.x+s.w/2-vanSpot.x,s.y+s.dep/2-vanSpot.y),rooms=spots.filter(s=>!s.hall&&!s.swarm&&far(s)>260).sort((a,z)=>far(z)-far(a));if(!rooms.length)return;
+ let s=rooms[b(min(4,rooms.length))],count=G.level>8?3:2,mood=past<0||G.level>5&&!past&&b(100)<30?2:0,m=[];
+ for(let i=0;i<count;i++){let q=roomPoint(s,b),w=i===0?6:i===1?pickSeed(b,[2,24,33]):pickSeed(b,[7,13,6]),hp=round(150+G.level*8);m.push({gang:1,id:serial++,x:q.x,y:q.y,hp,max:hp,look:b(7),dye:GANGS[k][2],skin:b(5),inv:0,w,angle:b(6),flip:false,moving:false,mode:mood===2?'hunt':'idle',sw:0,flash:0})}
+ ride.gang={k,mood,m,loot:[],deal:gangDeal(b,past),want:after&&mood!==1?1:0,seen:0,done:0,help:-1,t:0,got:0,by0:mood===2?1:0}
+}
+// One plain offer: something useful for food, kits or fuel. Old friends ask for less.
+function gangDeal(b,past){
+ let gets=[{k:'part',j:0},{k:'part',j:1},{k:'part',j:2},{k:'manual'},{k:'arm',j:rareArms[b(rareArms.length)]},{k:'curio',j:4},{k:'curio',j:0}],get=gets[b(gets.length)],worth=basePrice(get)*(past>0?.65:.95),list=['food','kit','fuel'].map(k=>({k,n:clamp(ceilTime(worth/SWAPS[k]),1,{food:14,kit:4,fuel:8}[k])})),can=list.filter(a=>wareCount(a.k)>=a.n+(a.k==='fuel'?3:0));
+ let from=can.length?can:list;return {give:from[b(from.length)],get}
+}
+const lootOf=a=>a.k==='part'?{t:9,ammo:a.j}:a.k==='curio'?{t:10,ammo:a.j}:a.k==='manual'?{t:8}:{t:6,w:a.j,rare:true};
+const heldBy=e=>jobs().find(m=>m.held===e.id);
+function gangRelease(e){let m=heldBy(e);if(!m)return;m.held=null;let q=freePoint(e.x,e.y+6);m.x=q.x;m.y=q.y;return m}
+// What a rival drops is not counted toward the goal, exactly like salvage.
+const spill=(e,o,i=0)=>dropItem(e.x+[0,18,-18,10,-10,26,-26,0][i%8],e.y+[6,2,2,20,20,16,16,28][i%8],{...o,salvage:true});
+function gangDrop(e,all){let g=ride.gang,n=all?g.loot.length:min(1,g.loot.length);for(let i=0;i<n;i++)spill(e,g.loot.shift(),i+1);if(all&&!g.done){g.done=1;spill(e,lootOf(g.deal.get))}}
+function gangDown(e){
+ let g=ride.gang;if(!g?.m.includes(e))return;e.hp=0;g.m.splice(g.m.indexOf(e),1);brains.delete(e.id);gangRelease(e);burst(e,GANGS[g.k][1],14);mark(e,'DOWN',gold);spill(e,{t:6,w:e.w});gangDrop(e,!g.m.length);beep(150,.25,.05,'triangle',60);
+ if(!g.m.length)notify(gangName()+' are finished. They dropped everything',4);
+ else if(g.m.length===1&&g.mood===2){let q=g.m[0];mark(q,'TAKE IT! TAKE IT!',ivory);gangRelease(q);gangDrop(q,true);gangMood(3);notify('The last of '+gangName()+' gave up and ran. Their things are on the ground',5)}
+}
+function gangMood(n){let g=ride.gang;g.mood=n;for(let e of g.m){e.mode=n===2?'hunt':'idle';e.aim=0;let b=brains.get(e.id);if(b)b.goal=null}}
+function gangTurn(p){
+ let g=ride.gang;if(g.mood===2)return;gangMood(2);g.help=-1;(G.gangs??={})[g.k]=-1;spirit(-6);notify('You turned on '+gangName()+'. -6 spirit, and they will remember',4);beep(130,.4,.06,'sawtooth',70)
+}
+// A blow or a shot from the crew. The first swing at somebody peaceful is only a warning.
+function gangHit(e,d,p,k){
+ let g=ride.gang;if(!g||e.hp<=0||p?.gang)return;
+ if(g.mood!==2){if(g.mood===3||mobs.some(m=>m.hp>0&&dist(m,e)<48)||elapsed-(g.warned??-9)<.6)return;let again=elapsed-(g.warned??-99)<20;g.warned=elapsed;if(!again){mark(e,'WATCH IT!',red);notify('Hit them again and it is a fight',2);return}gangTurn(p)}
+ e.hp=max(0,round(e.hp-d));e.flash=.1;fx.push({x:e.x,y:e.y-32,m:String(round(d)),col:d>=50?gold:ivory,life:.46});burst(e,red,4);e.stun=k>=12?.45:.12;e.aim=0;if(!e.hp)gangDown(e)
+}
+function gangWalk(e,q,v,dt){
+ let x=e.x,y=e.y,b=brains.get(e.id);chase(e,q,v*dt);let gone=Math.hypot(e.x-x,e.y-y);e.moving=gone>.05;if(e.moving){e.flip=e.x<x;if(!(e.aim>0))e.angle=round(Math.atan2(e.y-y,e.x-x)*100)/100}
+ if(gone<v*dt*.4){let s=shutDoorBy(e);if(s){openDoor(s,e);return}b.still=(b.still||0)+dt;if(b.still>1.5){b.still=0;b.goal=null;let k=nearCell(e);if(k!=null&&!G.crew.some(p=>p.hp>0&&dist(p,e)<20)){e.x=nav[k].x;e.y=nav[k].y}}}else b.still=0;
+ e.x=round(e.x*10)/10;e.y=round(e.y*10)/10
+}
+// Loose things a rival may take. The crew can always still reach its goal in enough places.
+function gangFind(e){
+ let left=crates.filter(a=>!a.used&&!a.relay&&!a.salvage);if(left.length<=max(0,goal-taken)+5)return null;let per={};for(let a of left)per[a.block]=(per[a.block]||0)+1;
+ let taken2=new Set([...brains.values()].map(b=>b.goal?.a).filter(Boolean));
+ return closest(e,left,900,a=>!a.sx&&per[a.block]>1&&a.t!==7&&a.t!==8&&!taken2.has(a)&&!live2().some(p=>dist(p,a)<60))
+}
+const live2=()=>G.crew.filter(p=>p.hp>0&&!p.quit&&!p.aboard);
+function gangFight(e,b,q,crew,dt){
+ let gun=isGun(e.w),d=dist(e,q),v=70,reach=gun?165:24;
+ e.angle=round(Math.atan2(q.y-e.y,q.x-e.x)*100)/100;e.flip=q.x<e.x;
+ if(e.aim>0){e.aim=max(0,e.aim-dt);e.moving=false;if(e.aim)return;
+  let to=b.aim||q;b.cd=gun?crew?1.9:1:crew?1.35:.8;e.sw=.18;
+  if(gun){bullet(e,crew?to:q,crew?7+G.level*.4:20+G.level*1.6,crew);let a=shots.at(-1);a.w=crew?undefined:e.w;a.gang=1;if(crew){a.u*=1.5;a.v*=1.5;a.life=1.5}makeNoise({x:e.x,y:e.y},gunNoise[e.w]*.4);beep(300,.1,.03,'sawtooth',50)}
+  else if(d<reach+8){if(crew)hurt(q,8+G.level*.45);else hit(q,26+G.level*1.6,{x:e.x,y:e.y,gang:1},7);beep(160,.09,.03,'triangle',53)}
+  return}
+ b.cd-=dt;
+ if(d<reach&&b.cd<=0){e.aim=crew?.5:.15;b.aim={x:q.x,y:q.y};return}
+ if(gun&&d<58){let a=Math.atan2(e.y-q.y,e.x-q.x),x=e.x+cos(a)*30,y=e.y+sin(a)*30;if(!solid(x,y,8))return gangWalk(e,{x,y},v,dt)}
+ if(d>(gun?130:18))gangWalk(e,q,v,dt);else e.moving=false
+}
+function gangTick(dt,live){
+ let g=ride.gang;if(!g||!g.m.length)return;let crew=live2();
+ if(!g.seen&&g.m.some(e=>crew.some(p=>dist(p,e)<170&&los(p,e)))){g.seen=1;let armed=g.mood===2;notify(armed?gangName()+' got here first, and they are not sharing':gangName()+' are searching here too. Trade, leave them be, or fight',5);mark(g.m[0],armed?'OURS!':'EASY NOW',armed?red:gold);beep(armed?140:420,.3,.05,'triangle',armed?90:560)}
+ if(g.mood===1&&g.help>=0&&((g.t-=dt)<=0||!(G.crew[g.help]?.hp>0))){g.help=-1;g.t=0;mark(g.m[0],'WE ARE EVEN',mint)}
+ // They have an engine running too: full bags or the swarm sends them home.
+ if(g.mood!==3&&g.help<0&&(elapsed>alarm+(g.mood===2?14:0)||g.loot.length>=6))gangMood(3);
+ for(let e of [...g.m]){
+  let b=brains.get(e.id);if(!b)brains.set(e.id,b={cd:1,goal:null,still:0});
+  e.inv=max(0,e.inv-dt);e.flash=max(0,e.flash-dt);e.sw=max(0,e.sw-dt);
+  if((e.stun=max(0,(e.stun||0)-dt))>0||inWave(e)){e.moving=false;e.aim=0;continue}
+  for(let q of g.m)if(q!==e&&dist(q,e)<15)step(e,(e.x-q.x||.3)*dt*3,(e.y-q.y||.3)*dt*3);
+  let m=closest(e,mobs,g.mood===3?50:125,q=>q.hp>0&&(q.mode==='hunt'||dist(q,e)<70)&&los(e,q)),p=g.mood===2?closest(e,crew,e.sees?230:180,q=>los(e,q)&&!throughShut(e,q)):null;
+  if(p&&m&&dist(m,e)<45&&dist(m,e)<dist(p,e))p=null;e.sees=p?1:0;
+  if(p||m){b.goal=null;gangFight(e,b,p||m,!!p,dt);continue}
+  e.aim=0;
+  if(g.mood===3){
+   b.out??=edgePoint()||{x:mapW-20,y:rig.y+30};gangWalk(e,b.out,96,dt);
+   if(dist(e,b.out)<16||(b.gone=(b.gone||0)+dt)>40){let got=heldBy(e);g.m.splice(g.m.indexOf(e),1);if(got){got.st=3;got.x=null;got.held=null}if(!g.m.length&&g.seen)notify(gangName()+' drove off with '+(g.got?g.got+' finds':'nothing')+(got||g.kept?' and the '+FETCH[(got||{who:g.kept}).who]+'. It will turn up again':''),4);else if(got)g.kept=got.who}
+   continue}
+  // Somebody walked up to talk. Stand still and look at them.
+  let guest=g.mood<2&&!(g.done&&g.used)&&closest(e,crew.filter(p=>human(G.crew.indexOf(p))),46,p=>los(e,p));if(guest&&(b.chat=(b.chat||0)+dt)<12){e.moving=false;e.flip=guest.x<e.x;e.angle=round(Math.atan2(guest.y-e.y,guest.x-e.x)*100)/100;continue}if(!guest)b.chat=max(0,(b.chat||0)-dt);
+  if(g.help>=0){let f=G.crew[g.help],i=g.m.indexOf(e),n=dist(e,f);if(n>46+i*14)gangWalk(e,f,n>110?125:92,dt);else e.moving=false;continue}
+  if(!b.goal){
+   let job=g.want&&elapsed>30&&jobs().find(m=>m.k==='errand'&&!m.st&&m.held==null&&m.x!=null);
+   if(job&&e===g.m[0])b.goal={m:job,x:job.x,y:job.y};else{let a=(b.wait=(b.wait||0)-dt)<=0?gangFind(e):null;if(a)b.goal={a,x:a.x,y:a.y};else if(b.wait<=0)b.wait=3}
+   b.t=0}
+  if(!b.goal){e.moving=false;let lead=g.m[0];if(lead!==e&&dist(lead,e)>60)gangWalk(e,lead,60,dt);continue}
+  if(b.goal.a?.used||b.goal.m&&(b.goal.m.st||b.goal.m.held!=null)){b.goal=null;continue}
+  if(dist(e,b.goal)>18){gangWalk(e,b.goal,58,dt);continue}
+  e.moving=false;if((b.t+=dt)<3.5)continue;
+  if(b.goal.m){b.goal.m.held=e.id;mark(e,'GOT IT',gold);if(g.seen)notify(gangName()+' have the '+FETCH[b.goal.m.who]+'. Trade or fight for it',5)}
+  else{let a=b.goal.a;b.wait=4+Math.random()*4;a.used=a.salvage=true;g.got++;g.loot.push({t:a.t,ammo:a.ammo,w:a.w,...(a.rare?{rare:true}:{})})}
+  b.goal=null
+ }
+ for(let m of jobs())if(m.held!=null){let e=g.m.find(e=>e.id===m.held);if(e){m.x=round(e.x);m.y=round(e.y)}else if(m.st<2)m.held=null}
+}
+function gangTarget(p){
+ let g=ride.gang;if(!g||g.mood>1)return null;let e=closest(p,g.m,40,e=>los(p,e));if(!e)return null;
+ if(!g.done)return {gang:e,text:'Trade / '+swapText(g.deal.give)+' for '+wareLabel(g.deal.get)+(g.m.some(heldBy)?' + '+FETCH[g.m.map(heldBy).find(Boolean).who]:''),col:wareCount(g.deal.give.k)>=g.deal.give.n?mint:red};
+ return g.used?null:{gang:e,text:'Ask them to cover you / 1 kit',col:G.bag[2]?mint:red}
+}
+function gangTalk(p,e){
+ let g=ride.gang;if(!g||g.mood>1||!g.m.includes(e))return;
+ if(!g.done){let w=g.deal.give;if(wareCount(w.k)<w.n)return notify('They want '+swapText(w));
+  stock({food:0,fuel:1,kit:2}[w.k],-w.n,p);g.done=1;gangMood(1);(G.gangs??={})[g.k]=1;spill(e,lootOf(g.deal.get));let back=g.m.map(gangRelease).find(Boolean);g.want=0;spirit(2);
+  mark(e,'PLEASURE',mint);notify('Deal done.'+(back?' They handed over the '+FETCH[back.who]+' too.':'')+' Ask again and they will cover you',4);beep(520,.2,.05,'triangle',1040);return}
+ if(g.used)return;if(G.bag[2]<1)return notify('They want a kit for that');
+ stock(2,-1,p);g.used=1;g.help=G.crew.indexOf(p);g.t=50;mark(e,'WITH YOU',mint);notify(gangName()+' will cover '+p.name+' for 50 seconds',4);beep(440,.3,.05,'sine',880)
+}
+function drawRival(e,x,y,later){
+ let g=ride.gang,col=GCOL[g.mood];oval(x,y,12,5,ink);oval(x,y,11,4,col);oval(x,y,9,3,ink);
+ c.save();c.translate(x,y);c.scale(1,1/tilt);c.scale(1.3,1.3);hero({look:e.look,dye:e.flash>0?1:e.dye,skin:e.skin},0,0,1,e.moving?round(sin(clock*18)):0,e.flip);
+ let band=GANGS[g.k][1];r(-5,-17,10,3,band);r(e.flip?5:-8,-16,3,2,band);r(-5,-6,10,2,band);c.restore();
+ hand({x:e.x,y:e.y,w:[e.w],eq:0,skin:e.skin,angle:e.angle||0,flip:e.flip,sw:e.sw,swing:.18,cut:null,fired:isGun(e.w),fireAngle:e.angle},x,y);
+ later.push(()=>{if(e.aim>.2)mid('!',x,y-50,red,1.5);let m=heldBy(e);if(m){box(x-8,y-52,16,10,ink,'#a86641');r(x-2,y-53,4,2,gold)}
+  if(!g.seen)return;if(e===g.m[0]){let s=g.mood===2?gangName():gangName()+' / '+MOOD[g.mood],w=s.length*6+6;r(x-w/2,y-66,w,11,ink);mid(s,x,y-64,col)}if(e.hp<e.max){r(x-12,y+3,24,3,ink);r(x-11,y+4,22*e.hp/e.max,1,col)}})
+}
+const gangDots=(dot,big)=>{if(ride.gang?.seen)for(let e of gang())dot(e.x,e.y,1.5+big,GANGDOT,true)};
+const goodGangs=g=>g.gangs==null||typeof g.gangs==='object'&&!Array.isArray(g.gangs)&&Object.entries(g.gangs).every(([k,n])=>/^[0-3]$/.test(k)&&(n===1||n===-1));
+</script>
+<script>/*part:market*/
+'use strict';
+// MARKET: the trader stop as a place to walk around, drawn by the same engine as a raid. What it looks like depends on the town.
+const PLACES={truck:'Truck stop',farm:'Farm stand',factory:'Factory yard',arms:'Old armoury',forest:'Forest camp',port:'Container port',city:'Night market',desert:'Desert swap meet',dock:'Boat dock'};
+const PLACEOF={reno:'truck',truckee:'forest',carson:'factory',fallon:'arms',slt:'forest',gardner:'farm',hawthorne:'arms',placer:'forest',topaz:'dock',mina:'desert',sac:'factory',bridge:'forest',tonopah:'truck',stockton:'port',leevining:'dock',goldfield:'desert',modesto:'farm',yosemite:'forest',mammoth:'forest',beatty:'desert',merced:'farm',fresno:'farm',bishop:'forest',pahrump:'truck',visalia:'farm',bigpine:'forest',deathvalley:'desert',vegas:'city',bakers:'factory',indep:'arms',stovepipe:'desert',boulder:'factory',tehachapi:'truck',lonepine:'farm',shoshone:'desert',searchlight:'truck',mojave:'factory',olancha:'farm',baker:'truck',needles:'dock',lancaster:'factory',ridgecrest:'arms',kelso:'desert',havasu:'dock',sanfer:'city',kramer:'truck',amboy:'truck',parker:'dock',la:'city',barstow:'truck',twentynine:'arms',quartz:'desert',longbeach:'port',riverside:'city',lucerne:'farm',desertctr:'truck',kofa:'arms',oceanside:'port',palmspr:'city',yucca:'desert',salton:'dock',yuma:'farm',sandiego:'port',indio:'farm',slab:'desert',sanluis:'truck',ferry:'port',elcentro:'farm',airstrip:'arms',calexico:'truck'};
+const placeHere=()=>PLACEOF[node().id]||{valley:'farm',sierra:'forest',city:'city',coast:'port',river:'dock'}[node().region]||'desert';
+let standSpots=[],lively=[],marketFor='',worldOnly=false,shopSeen=0;
+const marketKey=()=>[G.seed,G.level,G.node,(G.shops||[]).map(s=>s.id)].join(),inMarket=()=>!!G?.market;
+
+// ---------- building blocks ----------
+const block=(x,y,w,h)=>wall(round(x),round(y),round(w),round(h)),under=(x,y,w,h=7)=>oval(round(x),round(y),round(w),h,'#050a1c88');
+function semi(x,y,col,tag,flip){
+ x=round(x);y=round(y);block(x,y,160,30);under(x+82,y+30,88,9);let X=flip?x+52:x;box(X,y-36,108,56,ink,col,2);r(X+2,y-34,104,4,'#ffffff44');for(let i=8;i<104;i+=10)r(X+i,y-28,2,44,'#00000033');box(X+16,y-22,76,20,ink,'#f1e6cf',2);mid(tag,X+54,y-16,'#7a3040',1,68);
+ let q=flip?x:x+110;box(q,y-25,48,49,ink,col,2);r(q+2,y-23,44,4,'#ffffff44');box(q+(flip?5:19),y-17,24,18,ink,'#7fb6c4',2);line(q+(flip?10:24),y-3,q+(flip?20:34),y-15,'#c9ecf0');r(q+(flip?2:41),y+8,5,6,'#fff0b0');r(q+3,y+14,42,5,'#aab6c8');box(q+(flip?40:3),y-40,5,18,ink,'#aab6c8');
+ for(let i of flip?[14,66,84,140]:[18,36,122,146]){oval(x+i,y+24,9,9,ink);oval(x+i,y+24,5,5,'#59678c');r(x+i-2,y+22,4,4,faint)}
+}
+function pine(x,y,s=1){
+ x=round(x);y=round(y);let snow=node().region==='sierra';block(x-7,y-6,14,10);under(x+4,y+2,22*s,7);r(x-3,y-14*s,6,16*s,ink);r(x-2,y-13*s,4,14*s,'#6a4636');
+ for(let k=0;k<4;k++){let w=round((25-k*5)*s),Y=round(y-(10+k*13)*s),h=round(18*s);poly([[x-w-1,Y+1],[x,Y-h-1],[x+w+1,Y+1]],ink);poly([[x-w+1,Y],[x,Y-h+1],[x+w-1,Y]],['#1d4a41','#235a4b','#2b6a55','#357a60'][k]);r(x-w+4,Y-2,w-3,2,'#4f9a72');if(snow){poly([[x-w*.5,Y-h*.5],[x,Y-h+1],[x+w*.42,Y-h*.55]],'#dcebfa');r(x-w+3,Y-3,w*.6,2,'#dcebfa')}}
+}
+const stack=(x,y,col=['#a6523d','#c08a3c','#5f7a9a'])=>{block(x,y,46,14);under(x+24,y+14,28,6);for(let [i,j] of [[0,0],[1,0],[.5,1]]){let X=round(x+i*23),Y=round(y-6-j*19);box(X,Y,22,20,ink,col[(i*2+j)%3|0],2);line(X+3,Y+3,X+18,Y+16,'#0004');r(X+2,Y+2,18,2,'#fff3')}};
+const barrel=(x,y,col='#c08a3c')=>{block(x-7,y-4,14,9);under(x+2,y+5,10,4);box(x-7,y-16,14,22,ink,col);r(x-6,y-11,12,2,'#0005');r(x-6,y-3,12,2,'#0005');r(x-5,y-15,3,20,'#fff4')};
+const tyres=(x,y,n=3)=>{block(x-11,y-5,22,10);for(let i=0;i<n;i++){oval(x,y-i*7,12,6,ink);oval(x,y-1-i*7,10,5,'#39435f');oval(x,y-1-i*7,5,2,ink)}};
+const sandbags=(x,y,n)=>{block(x,y,n*15,12);under(x+n*7.5,y+12,n*8,5);for(let j=0;j<2;j++)for(let i=0;i<n-j;i++){let X=x+i*15+j*7;oval(X+8,y+7-j*8,9,6,ink);oval(X+8,y+6-j*8,8,5,'#a8936a');r(X+3,y+3-j*8,8,1,'#d3bf94')}};
+const plank=(x,y,w,h)=>{r(x,y,w,h,ink);for(let j=1;j<h-1;j+=9){r(x+1,y+j,w-2,8,(j/9|0)%2?'#7b5644':'#8a6350');r(x+1,y+j,w-2,1,'#b08566')}};
+function water(x,y,w,h,b){r(x,y,w,h,'#123a5c');for(let i=0;i<w*h/160;i++)r(x+b(max(1,w-22)),y+b(max(1,h-2)),6+b(16),1,i%3?'#2f7596':'#7fd0dc66');block(x,y,w,h-8);lively.push(()=>{for(let i=0;i<14;i++){let X=x+(i*97+clock*9)%(w-24),Y=y+8+i*31%max(1,h-18);r(X,Y,12+i%3*5,1,'#a9ecf088')}})}
+const tent=(x,y,col)=>{block(x,y-10,62,20);under(x+34,y+11,38,7);poly([[x-3,y+11],[x+30,y-36],[x+66,y+11]],ink);poly([[x,y+9],[x+30,y-32],[x+31,y+9]],col);poly([[x+32,y+9],[x+31,y-32],[x+62,y+9]],shadeOf(col));poly([[x+24,y+9],[x+31,y-14],[x+39,y+9]],'#141a33');line(x+30,y-34,x+30,y-42,tan)};
+function fire(x,y){block(x-9,y-5,18,10);under(x,y+4,16,6);for(let i=0;i<8;i++)oval(x+cos(i*.785)*12,y+sin(i*.785)*6,3,3,i%2?'#69708e':'#838aa8');line(x-8,y+2,x+8,y-3,'#7a4a34',3);line(x-8,y-3,x+8,y+2,'#8f5a3e',3);lamps.push({x,y:y-6,r:96,s:1});
+ lively.push(()=>{let k=sin(clock*13+x)*2;glow(x,y-7,34,24,'#ff9a3c');poly([[x-7,y],[x-3+k,y-18],[x+1,y-9],[x+4-k,y-22],[x+8,y]],'#ff7a2e');poly([[x-4,y],[x+k*.5,y-13],[x+5,y]],gold);for(let i=0;i<4;i++){let t=(clock*.8+i*.25)%1;r(x+sin(i*3+clock*2)*7,y-20-t*30,2,2,i%2?gold:'#ff7a2e')}})}
+// Bulbs on a wire, gently out of step.
+function bulbs(x0,x1,y,cols=[gold,'#ff8fb5',mint]){let n=max(3,round((x1-x0)/24)),at=i=>[x0+(x1-x0)*i/n,y+sin(i/n*Math.PI)*14];for(let X of [x0,x1]){block(X-3,y+34,6,8);r(X-2,y-4,4,46,ink);r(X-1,y-3,2,44,'#8b6b55')}for(let i=0;i<n;i++){let [a,b]=at(i),[e,f]=at(i+1);line(a,b,e,f,'#141a33')}for(let i=1;i<n;i++)if(i%3===1)lamps.push({x:at(i)[0],y:at(i)[1]+16,r:58,s:.6});lively.push(()=>{for(let i=1;i<n;i++){let [a,b]=at(i),on=sin(clock*2+i*2.1)>-.75;r(a-2,b+1,4,5,ink);r(a-1,b+2,3,3,on?cols[i%cols.length]:'#6a5a66')}})}
+const signpost=(x,y,m,col)=>{let w=m.length*6+16;block(x-3,y-4,6,8);r(x-2,y-38,5,42,ink);r(x-1,y-37,3,40,'#7d5a48');box(x-w/2,y-58,w,22,ink,dark,2);r(x-w/2+3,y-56,w-6,1,col);mid(m,x,y-50,col);glow(x,y-46,w*.6,18,col);lamps.push({x,y:y-30,r:70,s:.7})};
+function longHouse(x,y,w,h,{col,roof,name,neon=gold,doorCol='#4a3140',lit='#ffc164'}){ // y is the foot of the front wall
+ block(x,y-34,w,36);under(x+w/2,y+3,w*.54,8);box(x,y-h,w,h+2,ink,col,2);for(let j=8;j<h;j+=8)r(x+2,y-h+j,w-4,1,'#0003');poly([[x-8,y-h+4],[x+8,y-h-20],[x+w-8,y-h-20],[x+w+8,y-h+4]],ink);poly([[x-5,y-h+2],[x+9,y-h-18],[x+w-9,y-h-18],[x+w+5,y-h+2]],roof);for(let i=14;i<w-8;i+=13)line(x+i,y-h-17,x+i-3,y-h+1,'#0003');
+ for(let i=16;i<w-34;i+=38){if(abs(i+10-w/2)<26)continue;box(x+i,y-h+14,22,18,ink,lit,2);r(x+i+10,y-h+15,2,16,ink);r(x+i+2,y-h+16,18,2,'#fff1aa');lamps.push({x:x+i+11,y:y+6,r:40,s:.5})}
+ box(x+w/2-13,y-30,26,32,ink,doorCol,2);r(x+w/2+6,y-15,3,3,gold);if(name){let m=name.length*6+18;box(x+w/2-m/2,y-h-12,m,18,ink,'#15223c',2);r(x+w/2-m/2+3,y-h-10,m-6,1,neon);mid(name,x+w/2,y-h-6,neon);glow(x+w/2,y-h-4,m*.6,18,neon)}
+}
+
+// ---------- the nine places. W wide, y is the top of the road, everything behind the stalls stays above 176 ----------
+const PLACEART={
+ truck(b,W,y){r(36,34,W-72,y-60,'#1d2846');for(let i=0;i<420;i++)r(40+b(W-90),38+b(y-70),2+b(10),1,i%2?'#0a122a66':'#8ea4c422');for(let X=52;X<W-60;X+=58){r(X,60,3,96,'#d9c27a88');r(X,60,3,2,ivory)}
+  semi(58,104,'#a8483f','ROAD KING');semi(W/2-70,92,'#3f6f8f','ICE COLD',true);semi(W-226,108,'#c08a3c','FREIGHT');
+  box(W-196,190,150,14,ink,'#c94f56',2);for(let i=0;i<150;i+=14)r(W-195+i,192,7,10,ivory);for(let X of [W-190,W-58])r(X,203,5,30,'#5b6b92');for(let X of [W-160,W-104]){block(X,214,24,14);under(X+12,229,17,5);box(X,196+8,24,26,ink,'#d9584f',2);r(X+4,208,16,8,mint);line(X+23,214,X+29,226,ink,2)}lamps.push({x:W-120,y:216,r:96,s:.9});signpost(58,214,'EATS / FUEL',red);tyres(98,206);barrel(120,202,'#456a94')},
+ farm(b,W,y){for(let Y=190;Y<y-26;Y+=17)for(let [a,z] of [[36,132],[W-138,W-36]]){r(a,Y,z-a,8,'#3b2c36');for(let X=a+4;X<z-4;X+=9){r(X,Y-6,3,8,'#5f9c55');r(X-2,Y-3,7,2,b(4)?'#86bd5e':gold)}}
+  longHouse(70,150,176,86,{col:'#9a3e3c',roof:'#5c3242',name:'BARN',doorCol:'#6d2c30'});for(let X of [92,204]){line(X,112,X+22,146,ivory,2);line(X+22,112,X,146,ivory,2)}
+  silo(W-86,120,'#7e8fa8');silo(W-146,132,'#9a5a4a');let x=W/2-6;block(x,122,78,24);under(x+40,148,46,8);box(x+22,96,30,32,ink,'#3f7f4e',2);box(x+26,100,21,14,ink,'#7fb6c4',2);box(x+46,110,34,26,ink,'#4f9a5c',2);r(x+48,112,30,3,'#a8dc8a');oval(x+18,134,18,17,ink);oval(x+18,134,10,10,gold);oval(x+66,140,10,10,ink);oval(x+66,140,5,5,gold);r(x+70,94,4,17,ink);
+  for(let [X,Y] of [[W/2+92,128],[W/2+132,140],[W/2+112,112],[38,172]])bale(X,Y);fence(58,176,110);let X=W-52;r(X-1,178-34,3,34,'#8a6a4c');r(X-15,155,31,3,'#8a6a4c');box(X-8,152,17,16,ink,'#a6523d');oval(X,146,6,6,'#e2c17e');r(X-9,140,18,3,'#6b4a34');r(X-5,134,10,7,'#6b4a34')},
+ factory(b,W,y){r(36,140,W-72,y-166,'#26304e');for(let X=36;X<W-44;X+=16)r(X,178,9,4,'#caa04a88');
+  let x=56,w=W-112;block(x,40,w,104);box(x,26,w,120,ink,'#39466e',2);for(let j=0;j*8<112;j++)for(let X=x+3-(j%2)*8;X<x+w-4;X+=17)r(max(x+2,X),31+j*8,min(15,x+w-3-X),6,pickSeed(b,['#34416a','#3d4b78','#45507c','#4a3f63']));r(x,26,w,5,'#6d80ae');
+  for(let X=x+20;X<x+w-60;X+=64){let on=b(4);box(X,42,42,26,ink,on?'#ffb454':'#31507a',2);for(let i=8;i<42;i+=9)r(X+i,43,2,24,ink);r(X+2,53,38,2,ink);if(on)lamps.push({x:X+21,y:84,r:46,s:.45})}
+  for(let X of [x+66,x+w/2-30,x+w-130]){box(X,92,62,54,ink,'#8792a8',2);for(let j=98;j<142;j+=7)r(X+2,j,58,2,'#59678c');r(X-3,88,68,5,gold);for(let i=0;i<68;i+=12)r(X-3+i,88,6,5,ink)}
+  for(let X of [x+30,x+w-66]){box(X,-4,30,46,ink,'#7d4a4a',2);r(X-2,2,34,5,'#b5655a');lively.push(()=>{for(let i=0;i<4;i++){let t=(clock*.28+i*.25)%1;oval(X+15+t*26,28-t*22,7+t*9,5+t*6,'#a9a4b850')}})}
+  mid('ASH VALLEY WORKS',W/2,76,gold,1.5);cargo(48,190,92,26,'#8a5a4a','PRESS');stack(W-104,196);let X=W-150;block(X,206,36,14);box(X,184,30,32,ink,gold,2);r(X+4,188,20,13,'#141a33');r(X+30,180,4,38,ink);r(X+34,212,17,4,'#aab6c8');for(let i of [6,24])oval(X+i,218,6,6,ink)},
+ arms(b,W,y){r(36,60,W-72,y-86,'#2c3a45');for(let i=0;i<260;i++)r(40+b(W-90),64+b(y-96),3+b(9),1,i%2?'#12202a66':'#93a88a22');
+  for(let k=0;k<3;k++){let x=60+k*((W-240)/2),w=120;block(x,94,w,40);under(x+60,137,68,8);for(let j=0;j<64;j++){let h=round(w/2*Math.sqrt(max(0,1-((64-j)/64)**2)));r(x+w/2-h,72+j,h*2,1,j<2?ink:['#5d6f52','#667a5a','#56684c'][floor(j/6)%3])}r(x,134,w,3,ink);box(x+38,100,44,36,ink,'#2a3a35',2);r(x+59,101,2,34,ink);box(x+42,86,36,12,ink,'#15223c');mid('0'+(k+1),x+60,89,gold);lamps.push({x:x+60,y:140,r:56,s:.6})}
+  for(let X=36;X<W-36;X+=22){r(X,40,3,26,'#8fa0ba');line(X,42,min(W-38,X+22),62,'#8fa0ba55');line(X,62,min(W-38,X+22),42,'#8fa0ba55')}r(36,40,W-72,2,'#aebbd0');for(let X=40;X<W-40;X+=9)oval(X,37,4,3,X%2?'#aebbd066':'#dfe8f544');block(36,40,W-72,20);
+  sandbags(46,176,7);sandbags(W-160,176,7);let x=W-104;block(x,196,58,20);box(x+14,132,30,24,ink,'#5d6f52',2);r(x+17,138,24,8,'#141a33');for(let i of [15,39])r(x+i,156,4,58,'#7d5a48');line(x+17,160,x+40,210,'#7d5a48',2);r(x+8,126,42,7,ink);r(x+9,127,40,4,'#6b7d5c');lively.push(()=>{let a=sin(clock*.5)*.5+1.9;poly([[x+28,142],[x+28+cos(a-.16)*170,142+sin(a-.16)*120],[x+28+cos(a+.16)*170,142+sin(a+.16)*120]],'#fff3b016')});
+  for(let [X,Y] of [[44,214],[72,222],[56,200]]){block(X,Y,34,13);box(X,Y-10,34,24,ink,'#5d6f52',2);r(X+3,Y-7,28,3,'#93a878');mid('AMMO',X+17,Y,gold,1,28)}},
+ forest(b,W,y){for(let i=0;i<14;i++)pine(30+i*(W-60)/13+b(16)-8,66+(i%3)*22+b(8),.85+(i%3)*.16);for(let i=0;i<4;i++){pine(38+b(26),178+i*48,1);pine(W-40-b(26),186+i*46,1)}
+  longHouse(W/2-64,158,128,58,{col:'#7a5140',roof:'#3f5a52',name:'RANGER HUT',neon:mint});tent(92,168,'#c8703f');tent(W-176,172,'#4a86a0');let x=W/2+84;block(x,150,56,16);for(let [i,j] of [[0,0],[1,0],[2,0],[.5,1],[1.5,1],[1,2]]){oval(x+9+i*18,158-j*13,10,8,ink);oval(x+9+i*18,157-j*13,8,6,'#a9744f');oval(x+9+i*18,157-j*13,4,3,'#dcb083')}fire(W/2-78,214)},
+ port(b,W,y){water(0,0,W,74,b);r(0,72,W,y-90,'#29364f');r(0,72,W,6,'#7f8ca8');for(let X=0;X<W;X+=26)r(X,78,1,y-100,'#0a122a66');for(let X=40;X<W;X+=90){block(X,82,12,8);oval(X+6,86,8,5,ink);box(X,72,12,14,ink,gold)}
+  let s=W/2-150;poly([[s-24,18],[s+300,18],[s+272,64],[s+6,64]],ink);poly([[s-19,21],[s+295,21],[s+269,62],[s+8,62]],'#8a3d44');r(s-14,30,302,4,ivory);box(s+212,-12,54,32,ink,ivory,2);for(let i=0;i<3;i++)r(s+219+i*15,-4,9,8,'#5fb0c8');mid('SEA BRIDE',s+90,42,ivory);
+  let cols=['#a8483f','#3f6f8f','#c08a3c','#4f7f6a','#7a5a8f'];for(let [X,Y] of [[46,122],[152,122],[W-250,122],[W-144,122],[46,164],[W-144,164]]){block(X,Y,96,28);under(X+50,Y+29,56,7);for(let j=0;j<(Y<130?2:1);j++){let Q=Y-12-j*36;box(X,Q,96,38,ink,pickSeed(b,cols),2);r(X+2,Q+2,92,3,'#fff4');for(let i=6;i<92;i+=7)r(X+i,Q+8,2,27,'#0004');mid(pickSeed(b,tags),X+48,Q+16,'#ffffffbb',1,80)}}
+  let x=W/2-8;for(let i of [-52,52]){block(x+i-4,150,10,10);r(x+i-3,46,8,112,ink);r(x+i-1,47,4,110,gold)}r(x-84,40,176,10,ink);r(x-82,42,172,6,gold);for(let i=-78;i<84;i+=14)line(x+i,42,x+i+8,47,ink);lively.push(()=>{let X=round(x+sin(clock*.35)*40);line(X,49,X,92,'#c9d3e6');box(X-13,92,26,13,ink,'#d9584f')});lamps.push({x,y:120,r:90,s:.8})},
+ city(b,W,y){r(0,140,W,y-150,'#262d4d');for(let X=0;X<W;X+=24)for(let Y=146;Y<y-12;Y+=20){r(X,Y,23,1,'#0a122a66');r(X,Y,1,19,'#0a122a66')}
+  let names=shuffle(b,['NOODLES','PAWN','ARCADE','HOTEL','TATTOO','VIDEO','LIQUOR','TACOS']),n=6,w=(W-60)/n;for(let i=0;i<n;i++){let x=round(30+i*w),h=92+b(34),neon=pickSeed(b,['#ff5fb0',mint,gold,'#8d9bff',red]),W2=round(w-6);block(x,96,W2,44);box(x,140-h,W2,h+2,ink,pickSeed(b,['#3a3560','#2f4066','#4a3454','#33506a']),2);for(let Y=140-h+8;Y<78;Y+=17)for(let X=x+9;X<x+W2-14;X+=19){let on=b(3);box(X,Y,12,11,ink,on?pickSeed(b,['#ffc164','#ff9bd0','#8fe3ea']):'#1b2444')}
+   for(let j=0;j<W2-2;j+=10)r(x+1+j,100,min(10,W2-2-j),9,(j/10)%2?neon:ivory);box(x+8,111,W2-40,27,ink,'#ffd98a',2);r(x+10,113,W2-44,4,ivory);box(x+W2-26,110,18,31,ink,'#29203f',2);let m=names[i].length*6+12;box(x+W2/2-m/2,82,m,16,ink,'#120d26',2);lively.push(()=>{let on=sin(clock*3+i*5)>-.93;mid(names[i],x+W2/2,87,on?neon:'#5a4a6a');if(on)glow(x+W2/2,90,m*.6,16,neon)});lamps.push({x:x+W2/2,y:146,r:68,s:.75})}
+  for(let [X,c1] of [[40,'#d9584f'],[W-66,'#3f8fa8']]){block(X,190,26,14);under(X+14,205,18,5);box(X,164,26,40,ink,c1,2);box(X+4,168,18,20,ink,'#bff4ee',2);for(let j=0;j<6;j++)r(X+6+j%3*5,171+floor(j/3)*8,3,5,[red,gold,blue][j%3]);r(X+5,192,11,4,ink);lamps.push({x:X+13,y:196,r:48,s:.8})}},
+ desert(b,W,y){for(let i=0;i<8;i++){let X=b(W),Y=30+b(150);oval(X,Y,60+b(50),8,'#c5774838');r(X-30,Y-5,60,1,'#ffd38966')}longHouse(W/2-86,140,172,64,{col:'#b8704a',roof:'#8a4f3e',name:'SWAP MEET',doorCol:'#3f5f6a'});for(let i=0;i<8;i++)r(W/2-76+i*21,82,8,6,'#6b4030');
+  for(let [X,Y,c1] of [[52,142,'#c9d3e6'],[W-172,146,'#d8b36a']]){block(X,Y-12,118,26);under(X+60,Y+15,68,8);box(X,Y-44,118,56,ink,c1,2);r(X+2,Y-42,114,5,'#fff6');r(X+2,Y-14,114,8,'#c8703f');for(let i of [10,38])box(X+i,Y-34,22,15,ink,'#ffc164',2);box(X+76,Y-36,22,46,ink,'#5a6b8c',2);oval(X+30,Y+12,8,8,ink);oval(X+30,Y+12,4,4,faint);oval(X+94,Y+12,8,8,ink);oval(X+94,Y+12,4,4,faint);lamps.push({x:X+36,y:Y+6,r:58,s:.7})}
+  let x=W/2+122;block(x,120,40,14);for(let i of [2,34])r(x+i,72,5,60,'#7d5a48');line(x+5,76,x+36,130,'#7d5a48',2);box(x-5,38,50,38,ink,'#8a5a4a',2);for(let j=44;j<74;j+=8)r(x-3,j,46,2,'#0004');poly([[x-9,39],[x+20,20],[x+49,39]],ink);poly([[x-5,37],[x+20,23],[x+45,37]],'#a9744f');
+  for(let [X,Y,z] of [[40,196,2],[W-62,204,3],[W-34,176,2],[62,232,2],[W/2-130,120,2]]){block(X+4,Y-5,8*z,8);cactus(X,Y,z,'#23433e','#6fa05a')}barrel(110,196);stack(W-122,202)},
+ dock(b,W,y){water(0,0,W,96,b);r(0,94,W,12,'#b99a72');for(let i=0;i<W/6;i++)r(b(W),96+b(12),3+b(8),1,'#e6cfa466');plank(W/2-26,20,52,96);walls.push({x:0,y:88,w:W/2-26,h:6},{x:W/2+26,y:88,w:W/2-26,h:6});walls.splice(walls.findIndex(w=>w.x===0&&w.y===0&&w.w===W),1,{x:0,y:0,w:W/2-26,h:88},{x:W/2+26,y:0,w:W/2-26,h:88},{x:W/2-26,y:0,w:52,h:22});
+  for(let [X,Y,c1] of [[70,56,'#d9584f'],[188,38,'#f1e6cf'],[W-222,58,'#3f8fa8'],[W-112,36,gold]]){poly([[X-6,Y],[X+76,Y],[X+62,Y+20],[X+6,Y+20]],ink);poly([[X-2,Y+2],[X+71,Y+2],[X+60,Y+18],[X+7,Y+18]],c1);r(X+2,Y+5,64,2,ivory);box(X+22,Y-14,24,17,ink,ivory,2);r(X+26,Y-10,16,7,'#5fb0c8');lively.push(()=>r(X-4+sin(clock+X)*2,Y+21,76,1,'#c9f4f0aa'))}
+  longHouse(64,176,122,52,{col:'#4f7f8a',roof:'#8a4f3e',name:'BAIT'});let x=W-176;block(x,150,120,10);for(let X of [x,x+58,x+114])r(X,122,5,40,'#7d5a48');line(x,126,x+118,126,'#c9b08a');for(let i=0;i<9;i++){line(x+4+i*13,127,x+10+i*13,152,'#d8c39c88');line(x+12+i*13,127,x+4+i*13,152,'#d8c39c88')}for(let i=0;i<3;i++){oval(x+22+i*36,140,6,3,'#9fc4d8');r(x+27+i*36,138,4,5,'#9fc4d8')}stack(W-96,196,['#8a6350','#a9744f','#8a6350']);barrel(52,206,'#3f8fa8');barrel(70,212,'#d9584f')}
+};
+
+// ---------- the six stands. x is the middle, y the foot ----------
+const STANDART={
+ wrench(x,y){block(x-62,y-26,124,24);under(x,y-1,70,9);box(x-62,y-44,64,40,ink,'#c8703f',2);r(x-60,y-42,60,3,'#ffb27a');for(let i=0;i<60;i+=12)r(x-60+i,y-12,6,5,i%24?ink:gold);box(x-2,y-34,30,30,ink,'#c8703f',2);box(x+4,y-30,18,12,ink,'#7fb6c4',2);r(x+24,y-13,4,5,ivory);for(let X of [x-48,x-26,x+15]){oval(X,y-4,8,8,ink);oval(X,y-4,4,4,faint)}line(x-36,y-46,x-62,y-68,ink,4);line(x-36,y-46,x-62,y-68,gold,2);line(x-62,y-66,x-62,y-50,'#c9d3e6');r(x-64,y-50,5,4,'#c9d3e6');
+  box(x+34,y-46,34,30,ink,'#5a4a5c',2);for(let i=0;i<4;i++){r(x+39+i*7,y-41,2,14,'#c9d3e6');r(x+38+i*7,y-42,4,4,[red,gold,mint,blue][i])}box(x+32,y-16,38,8,ink,'#8a6350');for(let i of [34,63])r(x+i,y-8,4,9,'#5c4022');tyres(x-74,y+4,3)},
+ doc(x,y){block(x-56,y-26,112,24);under(x,y-1,66,9);poly([[x-64,y-34],[x-46,y-66],[x+46,y-66],[x+64,y-34]],ink);poly([[x-60,y-36],[x-44,y-63],[x+44,y-63],[x+60,y-36]],'#e9eef6');for(let X=-40;X<44;X+=20)line(x+X,y-62,x+X*1.3,y-37,'#b9c4d8');box(x-58,y-36,116,34,ink,'#ccd6e6',2);box(x-22,y-34,44,32,ink,'#2a3550',2);r(x-14,y-14,28,4,ivory);r(x-14,y-10,28,3,blue);r(x-12,y-7,2,5,faint);r(x+10,y-7,2,5,faint);for(let X of [x-42,x+40]){oval(X,y-20,10,10,ink);oval(X,y-20,9,9,ivory);r(X-2,y-26,5,13,red);r(X-6,y-22,13,5,red)}box(x-8,y-60,16,16,'#0000',ivory);r(x-2,y-58,5,12,red);r(x-6,y-54,13,4,red);glow(x,y-24,40,26,'#bfeaff')},
+ sarge(x,y){block(x-60,y-26,120,24);under(x,y-1,70,9);for(let X of [x-60,x+57])r(X,y-58,4,56,'#6b4a34');for(let i=0;i<9;i++){let X=x-64+i*14;oval(X+8,y-58+i%2*3,12,8,ink);oval(X+8,y-59+i%2*3,11,7,['#4f6348','#6b7d5c','#3d5240'][i%3])}for(let i=0;i<16;i++)r(x-60+i*8,y-52+i%3*2,3,5,'#6b7d5c');box(x-50,y-44,100,26,ink,'#3a2f38',2);for(let i=0;i<4;i++){let X=x-44+i*24;r(X,y-37+i%2*8,20,3,'#aab6c8');r(X,y-36+i%2*8,6,6,'#8a5a44');r(X+9,y-34+i%2*8,3,5,'#59678c')}for(let i=0;i<3;i++){let X=x-56+i*38;box(X,y-18,36,17,ink,'#5d6f52',2);r(X+3,y-15,30,2,'#93a878');r(X+14,y-9,8,4,gold)}r(x+64,y-70,3,72,ink);poly([[x+67,y-69],[x+92,y-62],[x+67,y-54]],red);star(x+76,y-64,1,gold)},
+ bea(x,y){block(x-62,y-26,124,24);under(x,y-1,72,9);box(x-62,y-58,124,54,ink,'#e08a5a',2);r(x-60,y-56,120,4,'#ffc79a');r(x-60,y-14,120,8,'#f1e6cf');box(x-46,y-44,74,24,ink,'#ffdf9a',2);r(x-44,y-42,70,6,ivory);for(let i=0;i<5;i++)box(x-40+i*14,y-32,9,10,ink,[red,'#8a5a44',gold,'#5f9c55',ivory][i]);for(let i=0;i<8;i++){r(x-50+i*10,y-56,10,11,i%2?ivory:red);oval(x-45+i*10,y-45,5,3,i%2?ivory:red)}box(x-50,y-21,82,5,ink,tan);box(x+34,y-46,22,30,ink,'#22304a',2);for(let j=0;j<4;j++)r(x+38,y-41+j*6,14,2,j?ivory:gold);for(let X of [x-42,x+40]){oval(X,y-4,9,9,ink);oval(X,y-4,5,5,faint)}box(x-18,y-68,14,10,ink,'#8792a8');mid('BEA',x+45,y-55,'#7a3040');glow(x-8,y-32,56,24,gold)
+  for(let X of [x-34,x+16]){oval(X,y+20,7,4,ink);oval(X,y+18,7,4,red);r(X-1,y+20,3,7,ink)}lively.push(()=>{for(let i=0;i<3;i++){let t=(clock*.5+i/3)%1;oval(x-11+sin(clock+i*2)*3,y-70-t*22,3+t*4,2+t*3,'#f0eef855')}})},
+ magpie(x,y){block(x-56,y-26,112,24);under(x,y-1,66,9);box(x-54,y-52,108,46,ink,'#6a4a94',2);for(let i=0;i<54;i++){let h=round(18*Math.sqrt(1-((i-27)/27)**2));r(x-54+i*2,y-52-h,2,h+2,i%6<3?'#8d5fb8':'#5a3d84')}r(x-52,y-51,104,3,gold);r(x-52,y-10,104,3,gold);box(x-40,y-44,26,22,ink,'#ffc164',2);r(x-28,y-43,2,20,ink);r(x-39,y-34,24,2,ink);box(x+4,y-46,24,40,ink,'#3f2a5c',2);r(x+22,y-26,3,3,gold);star(x+16,y-36,1.5,mint);oval(x-36,y-2,12,12,ink);oval(x-36,y-2,9,9,gold);oval(x-36,y-2,5,5,'#6a4a94');oval(x+36,y-2,12,12,ink);oval(x+36,y-2,9,9,gold);oval(x+36,y-2,5,5,'#6a4a94');
+  box(x+56,y-24,30,9,ink,'#a6523d');block(x+56,y-14,30,12);r(x+59,y-15,4,14,'#5c4022');r(x+80,y-15,4,14,'#5c4022');oval(x+64,y-28,4,5,mint);box(x+71,y-34,8,11,ink,gold);lively.push(()=>{for(let [i,c1] of [[-50,red],[42,mint],[52,gold]]){let k=sin(clock*2+i)*2;line(x+i,y-54,x+i+k,y-44,ink);oval(x+i+k,y-39,4,5,c1);glow(x+i+k,y-39,16,14,c1)}})},
+ dusty(x,y){block(x-56,y-26,112,24);under(x,y-1,66,9);box(x-54,y-26,108,18,ink,'#8a6350',2);for(let i=-48;i<50;i+=12)r(x+i,y-24,1,14,'#5c4022');for(let i=0;i<48;i++){let h=round(34*Math.sqrt(1-((i-24)/25)**2));r(x-48+i*2,y-26-h,2,h,i%8===0?'#a89a80':'#e2d3b0')}oval(x-20,y-38,15,12,'#3a2f38');box(x+58,y-42,4,22,ink,tan);for(let X of [x-34,x+34]){oval(X,y-6,14,14,ink);oval(X,y-6,11,11,'#a9744f');oval(X,y-6,8,8,'#4a3a40');for(let a=0;a<4;a++)line(X-cos(a*.785)*8,y-6-sin(a*.785)*8,X+cos(a*.785)*8,y-6+sin(a*.785)*8,'#a9744f');oval(X,y-6,3,3,gold)}for(let i=0;i<4;i++){let X=x-42+i*28;line(X,y-24,X,y-18,ink);oval(X,y-14,5,5,[tan,'#8792a8',red,'#8792a8'][i])}stack(x+64,y-14)}
+};
+
+// ---------- the map ----------
+function marketPlan(b){
+ let list=(G.shops||[]).filter(s=>TRADERS[s.id]),W=list.length>1?860:760,k=placeHere();setSize(W,500);let y=390;parkVan(W/2-170,y+22);
+ return ()=>{standSpots=[];lively=[];shopSeen=0;marketFor=marketKey();road(y,82,b);
+  addSpot({label:PLACES[k],x:24,y:24,w:W-48,dep:y-34,kind:'clear',hall:true});PLACEART[k](b,W,y);
+  let at=list.length>1?[W/2-150,W/2+150]:[W/2+(k==='forest'?118:20)];
+  list.forEach((s,i)=>{let x=at[i],Y=272,rug=['#6d3348','#2f5a68','#5d4a7a','#7a5a34'][b(4)];
+   STANDART[s.id](x,Y);oval(x-6,Y+24,52,13,'#050a1c55');box(x-52,Y+14,92,22,ink,rug,2);for(let j=-46;j<36;j+=9)r(x+j,Y+17,4,15,'#ffffff1c');for(let j=-52;j<40;j+=5){r(x+j,Y+11,2,3,ivory);r(x+j,Y+36,2,3,ivory)}
+   lamps.push({x,y:Y+6,r:112,s:1},{x:x-50,y:Y-8,r:54,s:.7});block(x+22,Y+6,12,6);standSpots.push({folk:1,shop:i,id:s.id,x:x+28,y:Y+14,phase:i*2})});
+  bulbs(at[0]-120,at[0]+118,186);if(at[1])bulbs(at[1]-118,at[1]+120,186);
+  // A few people passing through. More of them at a haven.
+  let crowd=node().kind==='haven'?5:2;for(let i=0;i<crowd;i++){let q=null;for(let t=0;t<40&&!q;t++){let X=60+b(W-120),Y=300+b(76);if(!solid(X,Y,10)&&standSpots.every(s=>Math.hypot(s.x-X,s.y-Y)>74)&&!(X>rig.x-30&&X<rig.x+130&&Y>y-34))q={x:X,y:Y}}if(q)standSpots.push({folk:1,x:q.x,y:q.y,home:q.x,look:{look:b(7),dye:b(7),skin:b(5),role:b(13)},phase:b(9),walk:b(3)>0})}
+  bossSpot={x:W-60,y:y+40}
+ }
+}
+function enterMarket(){
+ if(isGuest()||page!=='camp'||!shopOpen())return;
+ G.market={sites:G.sites?[...G.sites]:null,route:G.route??0,n:0,at:0};G.sites=[1,1];G.route=0;
+ attacks=[];mist=[];ride=newRide();raidSerial++;mobs=[];crates=[];fx=[];pools=[];shots=[];dust=[];lastPath={};drops=[];stains=[];rings=[];rally=0;elapsed=taken=goal=shake=0;alarm=1e6;spawnWait=1e6;deco=null;safeSet=null;G.order=0;
+ layout();safeSet=reachSet();
+ G.crew.forEach((p,i)=>{let q=freePoint(vanSpot.x+66+i*17,vanSpot.y-58+(i%2)*9);Object.assign(p,{x:q.x,y:q.y,cd:0,inv:0,sw:0,cut:null,flip:false,moving:false,auto:0,aboard:false,energy:capacity(p),sprinting:false,windOff:false,restDelay:0,angle:0,exposure:0,poison:0,still:0,detour:null})});
+ go('raid');noticeTime=0;notify(PLACES[placeHere()]+'. Walk up to '+(G.shops.length>1?'a trader':TRADERS[G.shops[0].id].n)+' to trade',4)
+}
+function endMarket(g=G){if(!g?.market)return;let a=g.market;if(a.sites)g.sites=a.sites;else delete g.sites;g.route=a.route;delete g.market}
+function leaveMarket(){
+ if(isGuest()||!inMarket())return;
+ // Anything put down at the stall goes back in the van.
+ for(let d of drops)G.van.w.push({w:d.w,left:d.left??null});drops=[];for(let p of G.crew){p.aboard=false;p.cut=null;p.sw=0}
+ endMarket();unload();recount();page='raid';go('camp');checkpoint()
+}
+const shopBack=()=>inMarket()?go('raid'):go('camp');
+function openStall(i){if(isGuest()||!G.shops?.[i])return;if(G.market){G.market.at=i;G.market.n++}go('shop')}
+// Everybody lands on the stall that was opened, then may look at the other one.
+function followStall(){if(G.market&&shopSeen!==G.market.n){shopSeen=G.market.n;stall=G.market.at;shopTab=sellPage=0}}
+function marketTarget(p){
+ let t=closest(p,standSpots,46,s=>s.shop!=null);if(t){let s=G.shops[t.shop],T=TRADERS[t.id];return {stand:t.shop,text:errands().some(e=>e.to===t.id&&jobReady(e))?'Talk to '+T.n+' / hand over the job':'Trade with '+T.n+(s?.job?' / has a job':''),col:gold}}
+ if(byVan(p))return {camp:true,text:'Back to camp',col:mint}
+}
+function marketUse(p,t){if(t?.stand!=null)openStall(t.stand);else if(t?.camp)leaveMarket()}
+function marketTick(dt){
+ elapsed+=dt;shake-=dt;let live=G.crew.filter(p=>p.hp>0&&!p.quit),lead=live.find(p=>human(G.crew.indexOf(p)))||live[0];if(!lead)return leaveMarket();
+ for(let p of live){
+  let i=G.crew.indexOf(p),x=p.x,y=p.y,speed=dt*104;p.cd-=dt;p.inv-=dt;p.sw=0;p.cut=null;p.sprinting=false;p.restDelay=max(0,(p.restDelay||0)-dt);
+  if(human(i)||p===lead){playerControl(human(i)?i:0,p,dt,speed);if(page!=='raid')return}
+  else{let slot=[0,-26,26,-48][i%4],to={x:lead.x+slot,y:lead.y+24},n=dist(p,lead);if(n>58+i*8)chase(p,lead,speed*(n>120?1.4:.95));else if(standSpots.some(s=>s.shop!=null&&dist(s,p)<20))step(p,(p.x-lead.x||1)*dt*2,dt*30);for(let q of live)if(q!==p&&dist(q,p)<17)step(p,(p.x-q.x||.3)*dt*4,(p.y-q.y||.3)*dt*4);if(abs(p.x-x)>.1)p.flip=p.x<x;p.angle=p.flip?Math.PI:0}
+  p.moving=dist(p,{x,y})>.1;if(!p.sprinting&&!p.restDelay)p.energy=min(capacity(p),p.energy+dt*30)
+ }
+ for(let a of fx){a.life-=dt;a.y-=dt*19}for(let a of dust){a.life-=dt;a.x+=a.u*dt;a.y+=a.v*dt;a.v+=dt*193}fx=fx.filter(a=>a.life>0);dust=dust.filter(a=>a.life>0);shots=[]
+}
+const marketFolk=()=>inMarket()?standSpots.map(s=>s.walk?{...s,...stroll(s)}:s):[];
+function stroll(s){let t=clock*.35+s.phase,k=sin(t),X=s.home+k*26;return solid(X,s.y,6)?{}:{x:X,flip:cos(t)<0,moving:abs(cos(t))>.25}}
+function drawFolk(e,x,y,later){
+ let me=G.crew[kitSlot()],T=TRADERS[e.id],near=me&&dist(me,e)<74,who=T?T.look:e.look,flip=T?!!me&&me.x<e.x:e.flip,bob=T||!e.moving?0:round(sin(clock*9+e.phase));
+ if(T){oval(x,y,13,5,ink);oval(x,y,12,4,gold);oval(x,y,10,3,ink)}
+ c.save();c.translate(x,y+(T&&near?round(abs(sin(clock*5))*-2):0));c.scale(1.3,1.3/tilt);hero(who,0,0,1,bob,flip);c.restore();
+ if(!T)return;let s=G.shops?.[e.shop],job=s&&(s.job||errands().some(q=>q.to===e.id&&jobReady(q)));
+ later.push(()=>{let m=T.n,w=m.length*6+8,Y=y-42;r(x-w/2,Y,w,11,ink);mid(m,x,Y+2,gold);if(job)star(x,Y-8+round(sin(clock*4)*2),1.4,gold);
+  if(near&&page==='raid'){let say=T.hi,W=min(190,say.length*6+12),rows=say.length*6+12>190?2:1,h=8+rows*10,X=round(clamp(x-W/2,cam.x+4,cam.x+640/cam.z-W-4)),Q=max(round(cam.y)+5,Y-h-14);box(X,Q,W,h,ink,'#f7ecd2',2);poly([[x-4,Q+h-1],[x+5,Q+h-1],[x,Q+h+6]],'#f7ecd2');wrap(say,X+6,Q+5,floor((W-12)/6),'#2a2340',1,10)}})
+}
+const drawLively=()=>{if(inMarket())for(let f of lively)f()};
+// Menus opened at a stall keep the place in view behind them.
+function shopScene(){
+ if(marketFor!==marketKey()||!ground)layout();let keep=buttons;worldOnly=true;r(0,0,640,36,ink);try{raid()}finally{worldOnly=false}buttons=keep;r(0,0,640,360,'#070e2166');r(0,0,640,phoneNow?31:80,'#070e21c8')
+}
+const goodMarket=g=>g.market==null||typeof g.market==='object'&&(g.market.sites==null||Array.isArray(g.market.sites)&&g.market.sites.length<5&&g.market.sites.every(n=>Number.isInteger(n)&&n>=0&&n<sites.length));
+</script>
 <script>
 'use strict';
 const tilt=.82,goods=['Food','Fuel','Kit','9mm','Scrap','Freq shock','Gear','Charm','Skill manual','Van part','Find'],tints=['#8ddd6a','#ffc257','#ff5364','#68bdff','#c9bdd5','#de91fe','#db9264','#ff9bf0','#8df3ff','#ffb35c','#7fe6ff'];
@@ -5880,7 +6439,7 @@ function drawStats(p,x,y,keys=['HP','FED','STA','SLEEP','IRR'],gap=10){for(let k
 function alerts(p){return p.quit||p.hp<=0?[]:['HP','FED','SLEEP','IRR'].filter(k=>statLevel(k,p)===2).map(k=>statWord[k])}
 function campAdvice(){
  let list=[];for(let p of G.crew)if(!p.quit)for(let a of alerts(p))list.push(p.name+' is '+{Hurt:'badly hurt. Give 1 med.','Hungry -20%':'hungry: 20% weaker. Give food.','Tired -2':p.napped?'still tired. Rest again next stop.':G.rests?'tired: -2 all skills. Give a bunk.':'tired: -2 all skills. No bunks left.',Angry:'close to leaving. Rest or feed.'}[a]);
- let van=vanAdvice();if(van)list.push(van);return list.length?list[floor(clock/3)%list.length]:''
+ let van=vanAdvice();if(van)list.push(van);for(let e of errands())if(jobHere(e)&&jobReady(e))list.unshift(TRADERS[e.to].n+' is here. Hand over the job.');return list.length?list[floor(clock/3)%list.length]:''
 }
 function energyText(p){return p.known.includes(13)?floor(p.energy):floor(p.energy/capacity(p)*100)}
 // The van. Food, fuel and scrap always ride in it. The boot has 25 slots. The same things share a slot:
@@ -5983,6 +6542,7 @@ function stockShelf(a,s,v,b,bias){
 }
 function what(a){return a.t===6?arms[a.w][0]:a.t===3?ammoType[a.ammo]+' x'+ammoYield(a.ammo):a.relay?'Power relay':isVanFind(a)?findName(a):goods[a.t]}
 function targetAt(p){
+ if(G.market)return marketTarget(p);
  let t=primaryTarget(p);
  if(!t?.van&&!t?.trunk)return t;
  // Keep the vehicle action available even if somebody goes down or drops gear here.
@@ -6006,6 +6566,7 @@ function primaryTarget(p,skipVan=false){
  let service=fieldTarget(p);if(service)return service;let loose=closest(p,drops,24,q=>!atCopyLimit(p,q.w)&&los(p,q));if(loose&&hasSpace(p,loose.w))return {loose,text:arms[loose.w][0],col:tints[6]};
  let pump=nearbyPump(p);
  if(pump)return {pump,text:'Hold / Fuel '+pump.fuel+'  '+floor(pump.flow*80)+'%',col:gold};
+ let other=gangTarget(p);if(other)return other;
  let car=wreckAt(p);if(car)return {wreck:car,text:'Hold / Strip the car '+floor(car.t*100)+'%',col:tints[9]};
  let a=reachLoot(p,27);if(a?.t===6&&needsSwap(p,a.w))return swapHint(p,a,false);
  if(a)return {a,text:what(a),col:tints[a.t]};
@@ -6026,13 +6587,14 @@ function collect(p,a,swapped=false){
 }
 function canUseB(p){let t=targetAt(p);return t?.exchange||t?.secondary}
 function interact(p,secondary=false){
- let t=targetAt(p);if(secondary)t=t?.secondary;if(!t)return notify('Move nearer to an item or door',1);
+ let t=targetAt(p);if(G.market)return marketUse(p,t);if(secondary)t=t?.secondary;if(!t)return notify('Move nearer to an item or door',1);
  if(t.pump||t.wreck)return;
  if(t.trunk)return openTrunk(G.crew.indexOf(p));
  if(t.exchange)return swapPickup(p);
  if(t.door)return openDoor(t.door,p);
  if(t.ajar)return closeDoor(t.ajar,p)||notify('Something is in the doorway',1);
  if(t.friend)return heal(t.friend,p);
+ if(t.gang)return gangTalk(p,t.gang);
  if(t.bench)return operate(p);if(t.post)return gateUse(p,t.post);if(t.m)return missionUse(p,t.m);
  if(t.a)return collect(p,t.a);
  if(t.loose){let a=t.loose;addWeapon(p,a.w);if(a.left)p.wear[a.w]=a.left;supply(p,a.w,a.count);drops.splice(drops.indexOf(a),1);recount();mark(p,arms[a.w][0],gold);return}
@@ -6064,7 +6626,7 @@ function bagCommand(actor,m){
  if(['give','ammo','equip','drop','sort'].includes(op)){equipAction(from,op,index,to);recount()}
 }
 function toggleBag(){
- if(page!=='raid')return;trunkMode=false;focus=-1;buttons=[];bagOpen=!bagOpen;quick=false;fireMouse=false;keys={};down={};bagSeat=kitSlot();bagIndex=G.crew[bagSeat].eq;bagMode=0;
+ if(page!=='raid')return;if(G.market)return notify('Bags stay shut at the stall. Trade, or sort them at camp');trunkMode=false;focus=-1;buttons=[];bagOpen=!bagOpen;quick=false;fireMouse=false;keys={};down={};bagSeat=kitSlot();bagIndex=G.crew[bagSeat].eq;bagMode=0;
  let n=G.crew.findIndex(q=>inReach(G.crew[bagSeat],q));shareTo=n<0?(bagSeat+1)%4:n
 }
 function bagPanel(){
@@ -6222,7 +6784,7 @@ function pointerCue(){
  if(quick||bagOpen||page!=='raid')return;
  let p=G.crew[kitSlot()];if(!p.hp||p.aboard)return;
  let t=targetAt(p);if(!t&&!p.pressed)return;
- let key=padMode?padName('use'):keyName('KeyE'),label=t?'E  '+t.text:'SWARM / SLOWED',col=t?.col||red;
+ let key=padMode?padName('use'):touchMode&&!padRaw.length?'USE':keyName('KeyE'),label=t?'E  '+t.text:'SWARM / SLOWED',col=t?.col||red;
  let kw=max(13,key.length*6+3),X=(p.x-cam.x)*cam.z,Y=36+(p.y-cam.y)*cam.z*tilt,w=min(624,label.length*6+9+kw);
  let x=clamp(X-w/2,4,636-w),y=Y>294?max(48,Y-84):Y+12;
  box(x,y,w,18,ink,col,1);box(x+2,y+2,w-4,14,ink,ink);
@@ -6452,7 +7014,7 @@ function glow(x,y,w,h,col){
 }
 let room=null,netSave=null,joining=null,errorLine='',loadingPeer;
 const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'};
-const netKey='ashline-crew-v8',hostPrefix='ashline-v23-',alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const netKey='ashline-crew-v8',hostPrefix='ashline-v24-',alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const hosting=()=>room?.host===true,isGuest=()=>room?.host===false,mySeat=()=>room?.me||0,human=i=>room?room.seats[i]:i<G.players;
 try{netSave=JSON.parse(localStorage.getItem(netKey)||localStorage.getItem('ashline-crew-v7'))}catch{}
 const el=id=>document.getElementById(id),dialogBox=el('popup'),modalOpen=()=>dialogBox.open;
@@ -6505,10 +7067,10 @@ async function ticket(pc,description){
  if(!pc.localDescription||pc.signalingState==='closed')throw Error('closed');
  let text=pc.localDescription.sdp;
  if(!text.includes('a=candidate:'))throw Error('No network route');
- return (description.type==='offer'?'ASH23-':'REPLY23-')+btoa(text)
+ return (description.type==='offer'?'ASH24-':'REPLY24-')+btoa(text)
 }
 function readTicket(str,type){
- let v=str.replace(/\s+/g,''),start=type==='offer'?'ASH23-':'REPLY23-';
+ let v=str.replace(/\s+/g,''),start=type==='offer'?'ASH24-':'REPLY24-';
  if(!v.startsWith(start)||v.length>32000)throw Error('Invalid invite');
  let sdp=atob(v.slice(start.length));
  if(!sdp.includes('m=application ')||/^m=(?!application )/m.test(sdp))throw Error('Not a game');
@@ -6559,9 +7121,9 @@ async function directInvite(){
  }catch{if(room===h&&pc.signalingState!=='closed'){cancel();notify('Invite failed. Check your connection.',4)}}
 }
 function directJoin(){
- directBox('Join direct','Paste the entire ASH23 invite from your host. Only accept invites from people you trust.',[['Make reply',async f=>{
+ directBox('Join direct','Paste the entire ASH24 invite from your host. Only accept invites from people you trust.',[['Make reply',async f=>{
  let offer;
- try{offer=readTicket(f.value,'offer')}catch{el('hint').textContent='Paste a complete ASH23 invite.';return}
+ try{offer=readTicket(f.value,'offer')}catch{el('hint').textContent='Paste a complete ASH24 invite.';return}
  let a=joining={peer:directPeer(),note:'Waiting for host...'};
  let pc=linkFor(a.peer),cancel=()=>endRoom();
  ask('Join direct','Making your reply...',[['Cancel',cancel]]);
@@ -6673,6 +7235,7 @@ function hostLink(h,c){
  else if(m.t==='bag'&&page==='raid')bagCommand(i,m)
  else if(m.t==='trunk'&&page==='raid'&&link.bag)loadAction(i,m)
  else if(m.t==='load'&&page==='loadout')loadAction(i,m)
+ else if(m.t==='shop'&&page==='shop'&&['buy','sell','haggle','swap','job','hand'].includes(m.op)&&(m.at===0||m.at===1))shopAction(i,m.op,m.at,m.index,m.tag)
  else if(m.t==='bench'&&page==='camp'&&!['swap','strip'].includes(m.op))benchAction(i,m.op,m.index)
  });if(c.open)add()
 }
@@ -6723,9 +7286,9 @@ function acceptFrame(h,f){
  if(f.m){
  let id=[G.seed,G.level,G.route,G.node,f.raidSerial].join('-');if(h.world!==id||fittings.some((o,i)=>!o.hp&&f.furniture[i]>0)){layout();h.world=id}
  if(!change&&before)G.crew.forEach((p,i)=>{if(p.sw>0&&before.crew[i].sw<=0)beep(p.fired?390:158,.08,.023,'triangle',60)});
- doors.forEach((s,i)=>{let v=f.doors[i];if(!s.barrier)return;if(!s.opened&&v)dropBarrier(s);else if(s.opened&&!v)walls.push(s.barrier);s.opened=v>0;s.broken=v===2});for(let [i,o] of fittings.entries()){let health=f.furniture[i];if(health!==o.hp){if(!health)removeBarrier(o);o.hp=health;o.flash=clock+.13}}for(let [i,n,t,counted] of f.pumps||[]){fittings[i].counted=counted;fittings[i].fuel=n;fittings[i].flow=t/100}let oldM=new Map(mobs.map(m=>[m.id,m]));
+ doors.forEach((s,i)=>{let v=f.doors[i];if(!s.barrier)return;if(!s.opened&&v)dropBarrier(s);else if(s.opened&&!v)walls.push(s.barrier);s.opened=v>0;s.broken=v===2});for(let [i,o] of fittings.entries()){let health=f.furniture[i];if(health!==o.hp){if(!health)removeBarrier(o);o.hp=health;o.flash=clock+.13}}for(let [i,n,t,counted] of f.pumps||[]){fittings[i].counted=counted;fittings[i].fuel=n;fittings[i].flow=t/100}let oldM=new Map([...mobs,...gang()].map(m=>[m.id,m]));
  mobs=f.m.map(([x,y,t,hp,max,boss,wind,flash,id,stun,mind,look,strike,phase,style,aim,shell,rush,angle,form,opening,turn])=>({x,y,t,hp,max,boss,wind,flash,id,stun,strike,look,mode:['idle','seek','hunt','hunt'][mind],mood:+(mind===3),phase,style,aim,shell,rush,angle,form,opening,turn}));
- h.tween=[];if(!change){for(let p of [...mobs,...G.crew]){let old=p.id===undefined?before.crew[G.crew.indexOf(p)]:oldM.get(p.id);if(old&&dist(old,p)<18)h.tween.push([p,old.x,old.y,p.x,p.y])}}
+ h.tween=[];if(!change){for(let p of [...mobs,...(f.ride?.gang?.m||[]),...G.crew]){let old=p.id===undefined?before.crew[G.crew.indexOf(p)]:oldM.get(p.id);if(old&&dist(old,p)<18)h.tween.push([p,old.x,old.y,p.x,p.y])}}
  crates=f.a.map(([x,y,t,used,relay,rare,block,w,ammo,sx,sy,salvage])=>({x,y,t,used,relay,rare,block,w,ammo,sx,sy,salvage}));
  shots=f.b.map(([x,y,u,v,evil,w])=>({x,y,u,v,evil,w}));pools=f.p.map(([x,y,k])=>({x,y,k}));stains=f.stains;drops=f.drops;fx=f.fx;rings=f.rings||[];dust=[];deco=f.deco;attacks=f.attacks||[];mist=f.mist||[];ride=f.ride||newRide();elapsed=f.elapsed;alarm=f.alarm;taken=f.taken;goal=f.goal;shake=f.shake
  }
@@ -6779,7 +7342,7 @@ function networkHUD(){
  if(page==='create'&&h.cont&&!phoneNow)buttons=buttons.filter(b=>b.y>=300&&b.x!==120||b.y===55&&b.x<410);
  if(page==='create'&&!phoneNow)for(let i=1;i<4;i++)if(h.seats[i]){r(28+i*62,182,54,4,h.ready[i]?mint:red);mid(h.ready[i]?'READY':'EDIT',55+i*62,115,h.ready[i]?mint:red)}
  if(isGuest()&&!bagOpen){
- buttons=buttons.filter(b=>page==='create'&&(phoneNow||!h.cont||b.y>=300&&b.x!==120)||page==='fork'&&b.y===132||page==='event'&&b.y===254||page==='stuck'&&b.w===288||page==='camp'&&(b.x===337||b.local)||page==='route'&&(b.vote||b.local)||page==='loadout');
+ buttons=buttons.filter(b=>page==='create'&&(phoneNow||!h.cont||b.y>=300&&b.x!==120)||page==='fork'&&b.y===132||page==='event'&&b.y===254||page==='stuck'&&b.w===288||page==='camp'&&(b.x===337||b.local)||page==='shop'&&b.local||page==='route'&&(b.vote||b.local)||page==='loadout');
  if(page==='raid')button(600,5,32,24,'X',quitRoom)
  }
  if(page==='raid'){if(isGuest()&&performance.now()-h.last>1500)roomNotice();else if(!bagOpen&&bagHolders().length){let m='Paused / '+bagHolders().map(i=>G.crew[i].name).join(' + ')+' in the bag';r(318-m.length*3-10,47,m.length*6+20,17,ink);mid(m,318,52,gold)}return}
@@ -6794,14 +7357,14 @@ window.addEventListener('pagehide',stopMovie);
 
 function guidedAngle(p,raw,range){
  let best=.14,adjust=0;
- for(let e of mobs){
+ for(let e of allFoes()){
    let d=dist(p,e);if(e.hp<=0||d>range||d<1)continue;
    let a=Math.atan2(e.y-p.y,e.x-p.x)-raw,diff=Math.atan2(sin(a),cos(a)),err=abs(diff);
    if(err<best&&los(p,e)){best=err;adjust=diff*(.16+.032*rank(p,7))}
  }
  if(adjust){
    let corrected=raw+adjust;
-   for(let e of mobs){
+   for(let e of allFoes()){
      if(e.hp<=0||dist(p,e)>range+50)continue;
      let x=p.x-e.x,y=p.y-e.y;
      if(bodyTime(e,x,y,range*cos(raw),range*sin(raw))<=1&&
